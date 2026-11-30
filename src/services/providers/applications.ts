@@ -19,6 +19,7 @@ import type {
   ProviderApplicationOption,
   ProviderApplicationSubmitResult,
 } from "@/types/provider";
+import { logError } from "@/lib/logger";
 
 export type {
   ProviderApplicationInput,
@@ -102,7 +103,7 @@ function getSupabaseDebugPayload(error: unknown) {
 }
 
 function logProviderApplicationSupabaseError(context: string, error: unknown) {
-  console.error(`[FUWU] ${context}`, getSupabaseDebugPayload(error));
+  logError(context, getSupabaseDebugPayload(error));
 }
 
 // Veritabanı kurallarının (tetikleyiciler) reddini ustanın anlayacağı, ne yapacağını söyleyen mesaja çevirir.

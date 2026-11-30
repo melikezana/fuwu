@@ -27,7 +27,7 @@ import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-ana
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { recommendServices } from "@/lib/ai/service-recommendations";
 import { getCommerceCatalog } from "@/services/commerce";
-import { logWarn } from "@/lib/logger";
+import { logError, logWarn } from "@/lib/logger";
 import { checkApiRateLimit, getApiRateLimitHeaders } from "@/lib/security";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
@@ -396,14 +396,14 @@ function logAssistantAnalyzeError(error: unknown) {
   const payload = getAssistantErrorLogPayload(error);
 
   if (error instanceof AssistantStructuredOutputError) {
-    console.error("AI assistant structured output parse failed.", {
+    logError("AI assistant structured output parse failed.", {
       ...payload,
       cause: error.causeError ? getAssistantErrorLogPayload(error.causeError) : null,
     });
     return;
   }
 
-  console.error("AI assistant analyze failed.", payload);
+  logError("AI assistant analyze failed.", payload);
 }
 
 function getAssistantFailureStatus(error: unknown) {

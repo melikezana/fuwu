@@ -46,6 +46,7 @@ jobs:
           test -x "$TEST_POSTGRES_BIN/initdb"
           "$TEST_POSTGRES_BIN/postgres" --version
       - run: npm run typecheck
+      - run: npm run check:backend
       - run: npm run check:lint
       - run: npm run test:unit
       - run: npm run test:unit:coverage

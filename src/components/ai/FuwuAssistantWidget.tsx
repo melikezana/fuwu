@@ -210,12 +210,18 @@ export function FuwuAssistantWidget() {
 
       <div
         className={cn(
-          "fixed right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end md:bottom-5 md:right-5",
-          hasMobileContactBar
-            ? "bottom-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+5.75rem)] md:bottom-[calc(5.75rem+var(--safe-bottom))] lg:bottom-[calc(1rem+var(--safe-bottom))]"
-            : "bottom-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+1rem)] md:bottom-5",
-          isOpen ? "z-[70]" : "",
-          isOpen && view !== "menu" ? "inset-x-0 bottom-0 max-w-none items-stretch md:inset-auto md:w-[min(480px,calc(100vw-2rem))]" : "",
+          "fixed flex flex-col",
+          isOpen ? "z-[70]" : "z-50",
+          // cn sınıfları birleştirir, çakışanları ayıklamaz: konum sınıfları yalnızca bir koldan gelir.
+          // Telefonda Fuwi ve e-posta görünümü alttan tam genişlik açılır (uygulama alt sayfası gibi).
+          isOpen && view !== "menu"
+            ? "inset-x-0 bottom-0 max-w-none items-stretch md:inset-x-auto md:right-5 md:bottom-5 md:w-[min(480px,calc(100vw-2rem))]"
+            : cn(
+                "right-4 max-w-[calc(100vw-2rem)] items-end md:right-5",
+                hasMobileContactBar
+                  ? "bottom-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+5.75rem)] md:bottom-[calc(5.75rem+var(--safe-bottom))] lg:bottom-[calc(1rem+var(--safe-bottom))]"
+                  : "bottom-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+1rem)] md:bottom-5",
+              ),
         )}
       >
         {isOpen ? (

@@ -15,6 +15,7 @@ import {
   type PaymentStatus,
   type ServiceRequestPaymentPreference,
 } from "./constants";
+import { logInfo, logWarn } from "@/lib/logger";
 
 export {
   EMERGENCY_PAYMENT_PREFERENCES,
@@ -89,13 +90,13 @@ function isMissingPaymentsTable(error: unknown) {
 
 function warnPaymentTrackingError(context: string, error: unknown) {
   if (isMissingPaymentsTable(error)) {
-    console.warn("[FUWU] Payment tracking skipped because payments table is missing.", {
+    logWarn("Payment tracking skipped because payments table is missing.", {
       context,
     });
     return;
   }
 
-  console.warn("[FUWU] Payment tracking failed.", {
+  logWarn("Payment tracking failed.", {
     context,
     classification: "payment_tracking_unavailable",
   });
@@ -269,7 +270,7 @@ export async function createPaymentTrackingForCompletedRequest({
     return false;
   }
 
-  console.info("[FUWU] Payment tracking record created.", {
+  logInfo("Payment tracking record created.", {
     actorUserId,
     paymentMethod,
     requestId,

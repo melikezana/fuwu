@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
+import { logWarn } from "@/lib/logger";
 
 type VerificationCodeSupabaseClient = SupabaseClient<Database>;
 
@@ -32,7 +33,7 @@ export async function generateUniqueCustomerVerificationCode(
       .maybeSingle();
 
     if (error) {
-      console.warn("[FUWU] Legacy reference uniqueness check failed.", { code: error.code });
+      logWarn("Legacy reference uniqueness check failed.", { code: error.code });
       return code;
     }
 

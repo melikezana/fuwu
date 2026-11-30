@@ -1,0 +1,282 @@
+/*
+ * FUWU uygulama katmanı: telefonda "web sitesi" değil, mağaza uygulaması hissi.
+ * Renk tokenları değişmez; yalnızca mevcut değişkenler kullanılır.
+ * Kalıplar: yüzen cam alt sekme çubuğu, ikonlu kategori ızgarası, kaydırmalı vitrinler,
+ * alt sayfa (bottom sheet) seçiciler, dokunma geri bildirimi ve kısa metin.
+ */
+
+/* ---------- Ana sayfa ---------- */
+.app-home { padding-bottom: 12px; }
+.app-hero, .app-body { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: 16px; }
+.app-hero { padding-top: 12px; }
+.app-hero-photos { display: none; }
+.app-hero-photo { position: relative; display: block; }
+
+.app-location { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 48px; padding: 4px 14px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-subtle); color: var(--brand-navy); cursor: pointer; touch-action: manipulation; transition: transform .15s ease, box-shadow .2s ease; }
+.app-location:active { transform: scale(.97); }
+.app-location-icon { display: grid; flex-shrink: 0; width: 38px; height: 38px; place-items: center; border-radius: 999px; background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); }
+.app-location-text { display: grid; min-width: 0; text-align: left; }
+.app-location-text small { color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.25; }
+.app-location-text strong { overflow: hidden; font-size: 14px; font-weight: 750; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+
+.app-greeting { margin-top: 18px; color: var(--muted); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.app-title { margin-top: 2px; color: var(--brand-navy); font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+
+.app-search { position: relative; display: flex; align-items: center; gap: 6px; height: 56px; margin-top: 16px; padding: 0 6px 0 46px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 6px 20px rgba(10, 37, 64, .06); transition: border-color .2s ease, box-shadow .2s ease; }
+.app-search:focus-within { border-color: var(--brand-orange); box-shadow: 0 0 0 4px rgba(255, 101, 0, .16); }
+.app-search-icon { position: absolute; left: 16px; color: var(--muted); pointer-events: none; }
+.app-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--foreground); font-size: 16px; }
+.app-search input::placeholder { color: #7a8496; }
+.app-search input:focus-visible { outline: none; }
+.app-search input::-webkit-search-cancel-button { display: none; }
+.app-search-submit { flex-shrink: 0; height: 44px; padding: 0 18px; border-radius: 14px; background: var(--brand-orange); color: var(--brand-navy-deep); cursor: pointer; font-size: 15px; font-weight: 800; touch-action: manipulation; transition: transform .15s ease, background-color .2s ease; }
+.app-search-submit:hover { background: var(--fuwu-orange-hover); }
+.app-search-submit:active { transform: scale(.95); }
+
+.app-chips { display: flex; gap: 8px; margin: 12px -16px 0; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.app-chips::-webkit-scrollbar { display: none; }
+.app-chips a { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--brand-navy); font-size: 13px; font-weight: 700; white-space: nowrap; touch-action: manipulation; transition: transform .15s ease, border-color .2s ease; }
+.app-chips a svg { color: var(--fuwu-accent-ink); }
+.app-chips a:hover { border-color: #ffcba6; }
+.app-chips a:active { transform: scale(.95); }
+
+.app-section { margin-top: 26px; }
+.app-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.app-section-head h2 { color: var(--brand-navy); font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+.app-section-head a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; color: var(--fuwu-accent-ink); font-size: 14px; font-weight: 750; }
+
+/* Kategori ızgarası */
+.app-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.app-tiles > li { animation: app-rise .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.app-tile { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 44px; text-align: center; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.app-tile-icon { display: grid; width: 100%; max-width: 68px; aspect-ratio: 1; place-items: center; border: 1px solid #ffe3cf; border-radius: 22px; background: var(--brand-orange-soft); color: var(--fuwu-orange-hover); transition: transform .15s ease, box-shadow .2s ease; }
+.app-tile-icon.is-more { border-color: var(--border); background: var(--surface); color: var(--brand-navy); }
+.app-tile:hover .app-tile-icon { box-shadow: var(--shadow-card); }
+.app-tile:active .app-tile-icon { transform: scale(.9); }
+.app-tile-label { max-width: 100%; color: var(--brand-navy); font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+
+/* Üç adım rehberi */
+.app-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px 6px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.app-guide li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--brand-navy); font-size: 12.5px; font-weight: 700; line-height: 1.25; text-align: center; }
+.app-guide li + li::before { position: absolute; top: 22px; left: -28%; width: 56%; border-top: 2px dashed #ffcba6; content: ""; }
+.app-guide-icon { position: relative; z-index: 1; display: grid; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); }
+.app-guide-icon b { position: absolute; top: -6px; right: -6px; display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid var(--surface); border-radius: 999px; background: var(--brand-navy); color: #fff; font-size: 10px; font-weight: 800; }
+
+/* Yatay vitrinler */
+.app-rail { display: flex; gap: 12px; margin-inline: -16px; padding: 2px 16px 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.app-rail::-webkit-scrollbar { display: none; }
+.app-rail-item { flex: 0 0 64%; max-width: 260px; scroll-snap-align: start; }
+.app-rail-item.is-narrow { flex-basis: 36%; max-width: 156px; }
+.app-rail-item.is-wide { flex-basis: 82%; max-width: 360px; }
+
+.app-service-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-subtle); touch-action: manipulation; transition: transform .15s ease, box-shadow .2s ease; }
+.app-service-card:hover { box-shadow: var(--shadow-card); }
+.app-service-card:active { transform: scale(.97); }
+.app-service-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-soft); }
+.app-photo-badge { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, .94); color: var(--brand-navy); font-size: 11px; font-weight: 800; }
+.app-service-body { display: grid; flex: 1; align-content: start; gap: 4px; padding: 12px 14px 14px; }
+.app-service-name { display: -webkit-box; overflow: hidden; color: var(--brand-navy); font-size: 15px; font-weight: 800; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.app-service-meta { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.app-service-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; color: var(--brand-navy); font-size: 17px; font-weight: 800; }
+.app-service-price small { color: var(--muted); font-size: 11px; font-weight: 700; }
+
+.app-provider-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; padding: 16px 10px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); text-align: center; touch-action: manipulation; transition: transform .15s ease; }
+.app-provider-card:active { transform: scale(.96); }
+.app-provider-avatar { position: relative; width: 64px; height: 64px; margin-bottom: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-soft); }
+.app-provider-card strong { color: var(--brand-navy); font-size: 14px; font-weight: 800; line-height: 1.3; }
+.app-provider-trade { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.app-provider-rating { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; color: var(--brand-navy); font-size: 12px; font-weight: 800; }
+.app-provider-rating svg { color: var(--fuwu-warning); }
+.app-provider-rating small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.app-demo-badge { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; background: var(--brand-navy); color: #fff; font-size: 10px; font-weight: 800; }
+
+.app-promo { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; height: 100%; min-height: 150px; padding: 16px; overflow: hidden; border-radius: 22px; color: #fff; isolation: isolate; touch-action: manipulation; transition: transform .15s ease; }
+.app-promo:active { transform: scale(.97); }
+.app-promo::after { position: absolute; z-index: -1; right: -36px; bottom: -48px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .08); content: ""; }
+.app-promo.is-navy { background: linear-gradient(135deg, var(--brand-navy-deep), var(--brand-navy)); }
+.app-promo.is-green { background: linear-gradient(135deg, #0b4f38, var(--trust-green)); }
+.app-promo.is-orange { border: 1px solid #ffd9bd; background: linear-gradient(135deg, var(--brand-orange-soft), #ffe2cc); color: var(--brand-navy); }
+.app-promo.is-orange::after { background: rgba(255, 101, 0, .08); }
+.app-promo-icon { display: grid; width: 40px; height: 40px; margin-bottom: 6px; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .14); }
+.app-promo.is-orange .app-promo-icon { background: var(--surface); color: var(--fuwu-accent-ink); }
+.app-promo strong { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.app-promo > span:not(.app-promo-icon):not(.app-promo-cta) { font-size: 13px; font-weight: 500; line-height: 1.45; }
+.app-promo-cta { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 800; }
+
+.app-fuwi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-subtle); }
+.app-fuwi-mascot { width: 52px; height: 52px; }
+.app-fuwi-text h2 { color: var(--brand-navy); font-size: 16px; font-weight: 800; line-height: 1.3; }
+.app-fuwi-text p { margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.app-fuwi-button { display: inline-flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--brand-navy); color: #fff; cursor: pointer; font-size: 15px; font-weight: 800; touch-action: manipulation; transition: transform .15s ease, background-color .2s ease; }
+.app-fuwi-button:hover { background: var(--brand-navy-deep); }
+.app-fuwi-button:active { transform: scale(.97); }
+
+.app-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.app-trust li { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--brand-navy); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.app-trust li > span { display: grid; flex-shrink: 0; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--trust-green-soft); color: var(--trust-green); }
+
+.app-footnote { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.app-notice { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--foreground); font-size: 14px; }
+
+.app-skeleton { display: block; border-radius: 20px; background: linear-gradient(90deg, #f1eee9 0%, #f9f7f3 50%, #f1eee9 100%); background-size: 200% 100%; animation: app-shimmer 1.2s linear infinite; }
+.app-skeleton.is-title { width: 140px; height: 22px; border-radius: 8px; }
+.app-skeleton.is-card { height: 240px; }
+.app-skeleton.is-avatar { height: 170px; }
+
+/* İlçe seçici (alt sayfa) */
+.app-district-search { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; height: 48px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-soft); color: var(--muted); }
+.app-district-search:focus-within { border-color: var(--brand-orange); }
+.app-district-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--foreground); font-size: 16px; }
+.app-district-search input:focus-visible { outline: none; }
+.app-district-empty { padding: 16px 4px; color: var(--muted); font-size: 14px; }
+.app-district-list { display: grid; gap: 4px; }
+.app-district-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px; border-radius: 14px; color: var(--brand-navy); cursor: pointer; font-size: 15px; font-weight: 600; text-align: left; touch-action: manipulation; }
+.app-district-option > span { flex: 1; }
+.app-district-option > svg:first-child { color: var(--muted); }
+.app-district-option:hover { background: var(--surface-soft); }
+.app-district-option.is-selected { background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); font-weight: 800; }
+.app-district-option.is-selected > svg { color: var(--fuwu-accent-ink); }
+
+/* Yalnızca hareket: saydamlık animasyonu metni bir an soluklaştırıp kontrastı düşürüyordu. */
+@keyframes app-rise { from { transform: translateY(10px); } }
+@keyframes app-shimmer { to { background-position: -200% 0; } }
+@keyframes app-sheet-in { from { transform: translateY(100%); } }
+@keyframes app-fade-in { from { opacity: 0; } }
+
+/* ---------- Telefon: uygulama kabuğu ---------- */
+@media (max-width: 767px) {
+  html { -webkit-tap-highlight-color: transparent; }
+  a, button, summary { touch-action: manipulation; }
+
+  /* Kompakt cam başlık */
+  .site-header { border-bottom-color: rgba(10, 37, 64, .06); background: rgba(255, 250, 245, .86); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); }
+  .site-header-nav { min-height: 58px; }
+  .site-mobile-location { display: none !important; }
+  .site-mobile-actions { grid-column: 3; justify-self: end; }
+  .site-icon-button { border-color: transparent; border-radius: 14px; background: rgba(10, 37, 64, .04); }
+  .site-account-button .site-account-text { display: none; }
+
+  /* Yüzen cam alt sekme çubuğu */
+  .mobile-tab-bar { right: 10px; bottom: max(8px, var(--safe-bottom)); left: 10px; padding-bottom: 0; border: 1px solid rgba(10, 37, 64, .08); border-radius: 26px; background: rgba(255, 255, 255, .88); box-shadow: 0 12px 32px rgba(10, 37, 64, .14), 0 1px 0 rgba(255, 255, 255, .7) inset; -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px); user-select: none; -webkit-touch-callout: none; }
+  .mobile-tabs { min-height: 64px; gap: 0; padding: 6px 4px; }
+  .mobile-tab { min-height: 52px; gap: 2px; border-radius: 18px; background: transparent !important; color: #4b5565; transition: color .2s ease, transform .15s ease; }
+  .mobile-tab:active { transform: scale(.9); }
+  .mobile-tab-icon { width: 48px; height: 30px; border-radius: 999px; transition: background-color .25s ease, color .25s ease; }
+  .mobile-tab.is-active .mobile-tab-icon { background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); }
+  .mobile-tab.is-active .mobile-tab-label { font-weight: 800; }
+  .mobile-tab-label { max-width: 100%; overflow: hidden; font-size: 11px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-tab-create { cursor: pointer; }
+  .mobile-tab-create .mobile-tab-icon { width: 50px; height: 50px; margin-top: -24px; border-radius: 18px; background: var(--brand-orange); color: var(--brand-navy-deep); box-shadow: 0 8px 20px rgba(255, 101, 0, .32), 0 0 0 4px #fff; }
+  .mobile-tab-create .mobile-tab-label { color: var(--brand-navy); font-weight: 800; }
+
+  /* Alt sayfa animasyonu */
+  .fuwu-dialog [role="dialog"] { border-radius: 24px 24px 0 0; animation: app-sheet-in .32s cubic-bezier(.2, .8, .2, 1); }
+  .fuwu-dialog > div[aria-hidden="true"] { animation: app-fade-in .2s ease; }
+
+  /* Uygulamada altbilgi kalabalığı olmaz: sekmeler zaten gezinmeyi taşır, yasal bağlantılar katlanır. */
+  .app-footer { padding-block: 8px 16px; border-top: 0; background: transparent; }
+  .app-footer-top, .app-footer-discover { display: none; }
+  .app-footer-contact { justify-content: center; gap: 4px 20px; margin-top: 0; }
+  .app-footer-details { margin-top: 4px; border-bottom: 0; }
+  .app-footer-details summary { color: var(--muted); font-size: 13px; text-align: center; }
+  .app-footer-copyright { margin-top: 6px; font-size: 12px; text-align: center; }
+
+  /* Satın alma / sipariş ayrıntısında alt sekmeler gizlenir; işlem çubuğu ekranın dibine iner (mağaza uygulamalarındaki ödeme akışı gibi). */
+  body:has(:is(.commerce-sticky, .market-mobile-action, .market-request-mobile-action, .mobile-sticky-action)) { --mobile-bottom-nav-height: 0px; --safe-bottom: 0px; }
+  body:has(:is(.commerce-sticky, .market-mobile-action, .market-request-mobile-action, .mobile-sticky-action)) .mobile-tab-bar { display: none; }
+  .commerce-sticky { border-top-color: rgba(10, 37, 64, .08); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); }
+  .commerce-sticky .commerce-button { min-height: 52px; border-radius: 16px; }
+
+  /* Adım göstergesi: tek satır etiket + parçalı çubuk */
+  .booking-progress-label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; color: var(--brand-navy); font-size: 15px; font-weight: 800; }
+  .booking-progress-label span { color: var(--fuwu-accent-ink); font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+  .fusion-booking-progress { margin-bottom: 16px; }
+  .fusion-booking-progress ol { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+  .fusion-booking-progress li { height: 5px; overflow: hidden; border-radius: 999px; background: #ece8e2; font-size: 0 !important; transition: background-color .3s ease; }
+  .fusion-booking-progress li > span { display: none; }
+  .fusion-booking-progress li:is(.is-done, [aria-current="step"]) { background: var(--brand-orange); }
+  .booking-service-heading .commerce-eyebrow, .booking-step-heading .commerce-eyebrow { display: none; }
+  .booking-service-heading h1 { font-size: 22px !important; letter-spacing: -.02em; }
+  .booking-service-heading p:not(.commerce-eyebrow) { font-size: 14px !important; line-height: 1.45; }
+  .booking-step-heading h2 { font-size: 20px; letter-spacing: -.02em; }
+  .booking-step-heading > p:last-child { font-size: 14px !important; line-height: 1.5; }
+
+  /* Sayfa başlıkları: uygulama ekranı gibi kısa; üst etiket ve açıklama paragrafı telefonda gizli */
+  .premium-login-intro .commerce-eyebrow, .market-directory-heading .market-eyebrow, .market-directory-heading h1 + p { display: none; }
+  .premium-login-intro h1, .market-directory-heading h1 { font-size: 26px !important; letter-spacing: -.03em; line-height: 1.2; }
+  .premium-login-intro p { margin-top: 6px; font-size: 14px !important; line-height: 1.5; }
+  .market-directory-header { padding-top: 14px; padding-bottom: 4px; }
+  .market-directory-heading { margin-bottom: 0; }
+  .market-directory-heading > div { flex: 1; min-width: 0; }
+  .market-directory-heading h1 { margin: 0 !important; }
+  .market-directory-heading .market-outline-link { display: none; }
+
+  /* Hizmet kataloğu: kompakt liste satırları */
+  .catalog-page { padding-top: 14px; }
+  .catalog-page .commerce-page-header { margin-bottom: 4px; }
+  .catalog-page .commerce-page-header .commerce-eyebrow,
+  .catalog-page .commerce-page-header > p:not(.commerce-eyebrow) { display: none; }
+  .catalog-page .commerce-page-header h1 { margin: 0; font-size: 26px; letter-spacing: -.03em; }
+  .catalog-page .catalog-category-nav { flex-wrap: nowrap; margin: 12px -18px 0; padding: 2px 18px 6px; }
+  .catalog-page .catalog-category-nav a { min-height: 44px; padding: 8px 14px; font-size: 13px; font-weight: 700; }
+  .catalog-page .commerce-catalog-tools { margin: 8px 0 4px; }
+  .catalog-page .commerce-search { min-height: 50px; border-radius: 16px; }
+  .catalog-page .catalog-results-heading { margin-top: 4px; }
+  .catalog-stage-notice { margin-top: 12px; font-size: 13px; }
+  .catalog-payment-note { font-size: 12px; text-align: center; }
+  .commerce-service-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 10px 0 24px; }
+  .commerce-service-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); border-radius: 18px; transition: transform .15s ease; }
+  .commerce-service-card:active { transform: scale(.985); }
+  .commerce-service-photo { height: 100%; min-height: 136px; aspect-ratio: auto !important; }
+  .commerce-photo-label { right: 6px; bottom: 6px; left: 6px; padding: 3px 6px; border-radius: 8px; font-size: 10.5px !important; text-align: center; }
+  .commerce-service-body { gap: 2px; padding: 12px 12px 12px 14px !important; }
+  .commerce-service-body h3 { font-size: 15px; line-height: 1.3; }
+  .commerce-service-body > p { display: -webkit-box; margin: 2px 0 0 !important; overflow: hidden; font-size: 12.5px !important; line-height: 1.45 !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .commerce-service-body .catalog-scope { display: none; }
+  .commerce-service-body .commerce-meta { margin-top: 4px; font-size: 12px !important; }
+  .commerce-service-body .commerce-price-row { align-items: center; margin: 6px 0 8px; padding-top: 0; border-top: 0; }
+  .commerce-service-body .commerce-price-row small { margin-bottom: 0; font-size: 10.5px !important; }
+  .commerce-service-body .commerce-price-row strong { font-size: 16px; }
+  .commerce-service-body > :is(.commerce-button, .commerce-secondary) { min-height: 44px !important; padding: 8px 14px; border-radius: 12px; font-size: 14px !important; }
+}
+
+@media (max-width: 359px) {
+  .mobile-tab-label { font-size: 10px; letter-spacing: -.02em; }
+  .mobile-tab-icon { width: 40px; }
+  .app-title { font-size: 25px; }
+  .app-tiles { gap: 12px 6px; }
+  .app-tile-label { font-size: 11.5px; }
+}
+
+/* ---------- Tablet ve masaüstü ---------- */
+@media (min-width: 768px) {
+  .booking-progress-label { display: none; }
+  .app-hero { padding-top: 32px; padding-inline: 24px; }
+  .app-body { padding-inline: 24px; }
+  .app-title { font-size: 40px; }
+  .app-search { max-width: 620px; height: 60px; }
+  .app-chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .app-section { margin-top: 40px; }
+  .app-section-head h2 { font-size: 22px; }
+  .app-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px; }
+  .app-tile-icon { max-width: 84px; border-radius: 26px; }
+  .app-tile-label { font-size: 13.5px; }
+  .app-guide { max-width: 720px; margin-inline: auto; padding: 18px 12px; }
+  .app-rail { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; scrollbar-width: thin; }
+  .app-rail-item { flex-basis: 250px; }
+  .app-rail-item.is-narrow { flex-basis: 170px; max-width: 170px; }
+  .app-rail-item.is-wide { flex-basis: 340px; }
+  .app-promos { overflow: visible; }
+  .app-promos .app-rail-item.is-wide { flex: 1 1 0; max-width: none; }
+  .app-fuwi { grid-template-columns: auto minmax(0, 1fr) auto; padding: 20px 24px; }
+  .app-fuwi-button { grid-column: auto; }
+  .app-trust { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .app-hero { display: grid; grid-template-columns: minmax(0, 1fr) 420px; align-items: center; gap: 56px; padding-top: 40px; }
+  .app-title { font-size: 48px; }
+  .app-hero-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; }
+  .app-hero-photo { aspect-ratio: 1; overflow: hidden; border-radius: 26px; box-shadow: var(--shadow-card); }
+  .app-hero-photo:nth-child(even) { transform: translateY(28px); }
+}

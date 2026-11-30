@@ -350,7 +350,6 @@ function logProviderRequestActionFailure({
     supabaseError: getSupabaseErrorLogDetails(error),
   };
 
-  console.error(`[FUWU] Provider request ${context} failed.`, payload);
   logError(`Provider request ${context} failed.`, payload);
 }
 
