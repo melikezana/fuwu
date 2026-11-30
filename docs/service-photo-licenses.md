@@ -1,5 +1,29 @@
 # FUWU hizmet fotoğrafları ve lisans kaydı
 
+## 30 Kasım 2026 · Kategori kutucukları ve "Nasıl çalışır" adımları
+
+Ana sayfadaki kategori kutucukları ve üç adımlık rehber, ikon yerine gerçekçi nesne görselleri kullanır (Getir, Uber, Urban Company gibi uygulamalardaki kategori ızgarası kalıbı). Kutucuk boyutu ve renk tokenları değişmedi.
+
+Görseller FUWU'nun OpenArt hesabında **Seedream 5.5** (text2image, şeffaf arka plan, 1:1, 1K) ile üretildi ve OpenArt'ta "FUWU Örnek Profiller" klasöründe saklanır. Stok fotoğraf değildir; kişi, logo, marka adı veya yazı içermez. Hepsi aynı istem şablonuyla üretildi (stüdyo ışığı soldan üstten, hafif üst açı, yumuşak gölge, FUWU turuncusu #FF6B00 vurgu). Kenarlar kırpıldı, görsel ağırlık eşitlendi (geniş nesneler küçük görünmesin) ve şeffaf WebP olarak kaydedildi.
+
+| Dosya (`public/images/categories/`) | Kategori slug'ları | Nesne |
+| --- | --- | --- |
+| `tesisat.webp` | `tesisat`, `su-tesisati` | Krom batarya ve turuncu saplı boru anahtarı |
+| `elektrik.webp` | `elektrik-hizmeti`, `elektrik` | Yanan ampul ve turuncu saplı tornavida |
+| `temizlik.webp` | `temizlik`, `ev-temizligi` | Sprey şişe, mikrofiber bez, sünger |
+| `boya.webp` | `boya-badana` | Boya kovası ve rulo |
+| `montaj.webp` | `mobilya-montaj` | Akülü matkap, kavela, alyan |
+| `klima.webp` | `klima-beyaz-esya`, `klima`, `beyaz-esya` | Split klima iç ünitesi ve kumanda |
+| `hali.webp` | `hali-yikama` | Yarı rulo kilim desenli halı |
+| `cilingir.webp` | `cilingir` | Kilit göbeği ve anahtarlar |
+| `nakliye.webp` | `nakliye-yardimi`, `nakliye` | Koliler ve el arabası |
+| `bahce.webp` | `bahce-bakimi`, `havuz-bahce-bakimi` | Saksı bitki ve budama makası |
+| `havuz.webp` | `havuz-bakimi` | Havuz kepçesi ve klor şamandırası |
+| `tadilat.webp` | `ev-tadilati`, `tadilat`, `tamirat` | Baret, çekiç, şerit metre |
+| `adim-sec.webp`, `adim-saat.webp`, `adim-ode.webp` | Rehber adımları | Alışveriş çantası; takvim ve saat; kart ve güvenlik kalkanı |
+
+Eşleme `src/lib/category-art.ts` içindedir ve yalnızca birebir slug kabul eder: bilinmeyen kategori başka bir hizmetin görselini almaz, eski ikonuna düşer. "Tümü" kutucuğu ızgarada görünmeyen dört kategorinin minik önizlemesini telefon klasörü gibi gösterir; dört görsel yoksa ızgara ikonu kalır.
+
 ## 29 Ekim 2026 · Mobil deneyim düzeltmesi
 
 [Pexels lisansı](https://www.pexels.com/license/) 29 Ekim 2026'da yeniden okundu. Ücretsiz ticari kullanım, indirme ve uyarlama izni doğrulandı. Kişi veya marka desteği ima edilmez; fotoğraflar gerçek FUWU ustası, müşteri, portföy veya tamamlanmış sipariş olarak sunulmaz.

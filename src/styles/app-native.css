@@ -51,6 +51,14 @@
 .app-tile { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 44px; text-align: center; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
 .app-tile-icon { display: grid; width: 100%; max-width: 68px; aspect-ratio: 1; place-items: center; border: 1px solid #ffe3cf; border-radius: 22px; background: var(--brand-orange-soft); color: var(--fuwu-orange-hover); transition: transform .15s ease, box-shadow .2s ease; }
 .app-tile-icon.is-more { border-color: var(--border); background: var(--surface); color: var(--brand-navy); }
+/* Gerçekçi nesne görseli: kutucuk boyutu ve rengi aynı; görsel ortada, hafif ışık ve basınca tepki. */
+.app-tile-icon.has-art { position: relative; overflow: hidden; background: radial-gradient(120% 95% at 50% 12%, var(--surface) 0%, var(--brand-orange-soft) 68%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
+.app-tile-art { width: 84%; height: 84%; object-fit: contain; pointer-events: none; transition: transform .25s cubic-bezier(.2, .8, .2, 1); -webkit-user-drag: none; }
+.app-tile:hover .app-tile-art { transform: translateY(-2px) scale(1.05); }
+@media (prefers-reduced-motion: reduce) { .app-tile-art { transition: none; } .app-tile:hover .app-tile-art { transform: none; } }
+.app-tile-icon.is-folder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 9px; }
+.app-tile-mini { display: grid; width: 100%; height: 100%; place-items: center; border-radius: 9px; background: var(--brand-orange-soft); }
+.app-tile-mini img { width: 86%; height: 86%; object-fit: contain; pointer-events: none; }
 .app-tile:hover .app-tile-icon { box-shadow: var(--shadow-card); }
 .app-tile:active .app-tile-icon { transform: scale(.9); }
 .app-tile-label { max-width: 100%; color: var(--brand-navy); font-size: 12.5px; font-weight: 700; line-height: 1.2; }
@@ -61,6 +69,8 @@
 .app-guide li + li::before { position: absolute; top: 22px; left: -28%; width: 56%; border-top: 2px dashed #ffcba6; content: ""; }
 .app-guide-icon { position: relative; z-index: 1; display: grid; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); }
 .app-guide-icon b { position: absolute; top: -6px; right: -6px; display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid var(--surface); border-radius: 999px; background: var(--brand-navy); color: #fff; font-size: 10px; font-weight: 800; }
+.app-guide-icon.has-art { background: radial-gradient(120% 95% at 50% 12%, var(--surface) 0%, var(--brand-orange-soft) 68%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); }
+.app-guide-art { width: 86%; height: 86%; object-fit: contain; pointer-events: none; }
 
 /* Yatay vitrinler */
 .app-rail { display: flex; gap: 12px; margin-inline: -16px; padding: 2px 16px 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }

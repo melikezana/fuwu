@@ -1,13 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, CalendarCheck, CreditCard, KeyRound, MessageSquareQuote, ReceiptText, ShieldCheck, ShoppingBag, Wrench } from "lucide-react";
+import { ArrowRight, BadgeCheck, KeyRound, MessageSquareQuote, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
 import { FuwiMascot } from "@/components/ai/FuwiMascot";
 import { OpenAssistantButton } from "@/components/home/OpenAssistantButton";
 import { appRoutes } from "@/lib/constants/navigation";
 
+// Adım görselleri kategori kutucuklarıyla aynı seriden: aynı ışık, açı ve FUWU turuncusu.
 const guideSteps = [
-  { icon: ShoppingBag, label: "Hizmeti seç" },
-  { icon: CalendarCheck, label: "Saatini al" },
-  { icon: CreditCard, label: "Güvenle öde" },
+  { label: "Hizmeti seç", art: "/images/categories/adim-sec.webp" },
+  { label: "Saatini al", art: "/images/categories/adim-saat.webp" },
+  { label: "Güvenle öde", art: "/images/categories/adim-ode.webp" },
 ] as const;
 
 /** Üç adımda satın alma: okumadan anlaşılan yol haritası. */
@@ -15,9 +17,9 @@ export function AppGuide() {
   return (
     <section aria-label="Nasıl çalışır" className="app-section" id="how-it-works">
       <ol className="app-guide">
-        {guideSteps.map(({ icon: Icon, label }, index) => (
+        {guideSteps.map(({ art, label }, index) => (
           <li key={label}>
-            <span className="app-guide-icon"><Icon aria-hidden size={20} /><b>{index + 1}</b></span>
+            <span className="app-guide-icon has-art"><Image alt="" className="app-guide-art" draggable={false} height={132} sizes="44px" src={art} width={132} /><b>{index + 1}</b></span>
             <span>{label}</span>
           </li>
         ))}
