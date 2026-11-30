@@ -47,7 +47,7 @@ export async function AppHome() {
         </figure>
       </div>
       <div className="app-body">
-        <AppCategoryTiles districts={districts} items={tiles} total={ordered.length} />
+        <AppCategoryTiles districts={districts} items={tiles} moreSlugs={ordered.slice(tiles.length).map(category => category.slug)} total={ordered.length} />
         {discovery.unavailable ? <p className="app-notice" role="status">Hizmet bilgileri şu anda yüklenemedi. Biraz sonra yeniden dene.</p> : null}
         <AppGuide />
         <Suspense fallback={<RailSkeleton />}>
