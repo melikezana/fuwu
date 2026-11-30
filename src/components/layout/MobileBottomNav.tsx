@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Activity,
   ScrollText,
+  Sparkles,
   UserRoundSearch,
   type LucideIcon,
 } from "lucide-react";
@@ -21,6 +22,8 @@ import { cn } from "@/lib/utils";
 
 
 type MobileTab = {
+  /** Ortadaki yükseltilmiş eylem: sayfa yerine Fuwi asistanını açar. */
+  action?: "assistant";
   center?: boolean;
   href: string;
   icon: LucideIcon;
@@ -38,19 +41,21 @@ const customerTabs: MobileTab[] = [
   {
     href: appRoutes.catalog,
     icon: Search,
-    label: "Hizmetler",
-    match: [appRoutes.catalog],
+    label: "Keşfet",
+    match: [appRoutes.catalog, appRoutes.providers],
   },
   {
-    href: appRoutes.providers,
-    icon: UserRoundSearch,
-    label: "Ustalar",
-    match: [appRoutes.providers],
+    action: "assistant",
+    center: true,
+    href: "#fuwi",
+    icon: Sparkles,
+    label: "Fuwi",
+    match: [],
   },
   {
     href: appRoutes.orders,
     icon: ClipboardList,
-    label: "Siparişlerim",
+    label: "Siparişler",
     match: [appRoutes.orders, appRoutes.orderTracking],
   },
   {
@@ -103,6 +108,14 @@ export function MobileBottomNav() {
       <div className="mobile-tabs" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
+          if (tab.action === "assistant") {
+            return (
+              <button aria-label="Fuwi asistanını aç" className={cn("mobile-tab", "mobile-tab-create")} key={tab.label} onClick={() => window.dispatchEvent(new CustomEvent("fuwu:open-assistant", { detail: null }))} type="button">
+                <span className="mobile-tab-icon"><Icon aria-hidden="true" className="size-5" /></span>
+                <span className="mobile-tab-label">{tab.label}</span>
+              </button>
+            );
+          }
           const isActive = isRouteActive(pathname, tab);
           return (
             <Link aria-current={isActive ? "page" : undefined} aria-label={tab.label} className={cn("mobile-tab", isActive && "is-active", tab.center && "mobile-tab-create")} href={tab.href} key={tab.label}>

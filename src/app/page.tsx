@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MarketplaceHome } from "@/components/home/MarketplaceHome";
+import { AppHome } from "@/components/app/AppHome";
 import { createPageMetadata, seoConfig } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,6 @@ export const metadata: Metadata = createPageMetadata({
   ],
 });
 
-
 export default function Home() {
-  return <MarketplaceHome />;
+  return <AppHome />;
 }

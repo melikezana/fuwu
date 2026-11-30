@@ -8,6 +8,7 @@ import type {
   AssistantAnalyzeResponse,
   RecommendedProvider,
 } from "@/lib/ai/assistant-schema";
+import { readDistrictPreference } from "@/lib/app/district-preference";
 import { serviceCategories } from "@/lib/constants/services";
 import { buildJobBrief } from "@/lib/ai/job-brief";
 import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
@@ -100,7 +101,8 @@ function LoadingSkeleton() {
 
 export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailRequest }: FuwuAssistantPanelProps) {
   const [message, setMessage] = useState(initialMessage);
-  const [district, setDistrict] = useState("");
+  // Ana sayfada seçilen ilçe asistana da taşınır; müşteri aynı bilgiyi ikinci kez yazmaz.
+  const [district, setDistrict] = useState(readDistrictPreference);
   const [category, setCategory] = useState("");
   const [image, setImageState] = useState<AssistantImageFile | null>(null);
   const [history, setHistory] = useState<ConversationMessage[]>([]);
@@ -174,7 +176,7 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
 
   function resetConversation() {
     setMessage("");
-    setDistrict("");
+    setDistrict(readDistrictPreference());
     setCategory("");
     setImage(null);
     setHistory([]);
