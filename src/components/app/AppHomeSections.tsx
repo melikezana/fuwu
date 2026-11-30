@@ -19,7 +19,7 @@ export function AppGuide() {
       <ol className="app-guide">
         {guideSteps.map(({ art, label }, index) => (
           <li key={label}>
-            <span className="app-guide-icon has-art"><Image alt="" className="app-guide-art" draggable={false} height={132} sizes="44px" src={art} width={132} /><b>{index + 1}</b></span>
+            <span className="app-guide-icon has-art"><Image alt="" className="app-guide-art" draggable={false} height={132} loading="eager" sizes="44px" src={art} width={132} /><b>{index + 1}</b></span>
             <span>{label}</span>
           </li>
         ))}
