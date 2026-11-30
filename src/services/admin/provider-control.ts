@@ -2,6 +2,7 @@ import { getServerAuthContext } from "@/services/auth/server";
 import { hasAdminRole } from "@/services/auth/constants";
 import { isUuid } from "@/lib/utils/validation";
 import { isProviderControlAction, providerControlError, type ProviderControlInput, type ProviderControlResult } from "@/lib/providers/control";
+import { logError } from "@/lib/logger";
 export type ProviderDirectoryRow = {
  id: string; name: string; category: string | null; district: string | null; phone: string; whatsapp: string | null; description: string | null; average_price_min: number | null; average_price_max: number | null; working_hours: string | null; availability: string | null; response_time_minutes: number | null; profile_image_url: string | null;
  is_active: boolean; is_approved: boolean; is_verified: boolean; identity_verified: boolean; phone_verified: boolean; updated_at: string; user_id: string | null;
@@ -37,7 +38,7 @@ export async function runProviderControl(input: ProviderControlInput): Promise<P
  try {
   const { data, error } = await supabase.rpc("admin_provider_action", { p_provider_id: input.providerId, p_action: input.action, p_reason: input.reason.trim(), p_expected_version: input.expectedVersion, p_request_id: input.requestId, p_fingerprint: input.fingerprint ?? null, p_verification_reference: input.verificationReference?.trim() || null, p_record_kind: input.recordKind ?? null, p_details: input.details ?? {} }).abortSignal(AbortSignal.timeout(10000));
   if (error) {
-   console.error("[FUWU] Provider control RPC failed", { providerId: input.providerId, action: input.action, requestId: input.requestId, code: error.code });
+   logError("Provider control RPC failed", { providerId: input.providerId, action: input.action, requestId: input.requestId, code: error.code });
    return providerControlError(error);
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return providerControlError({});
@@ -53,7 +54,7 @@ export async function runProviderControl(input: ProviderControlInput): Promise<P
   if ((input.action === "unpublish" && (current.status !== "hidden" || current.published !== false)) || (input.action === "deactivate" && current.active !== false) || (input.action === "unverify" && current.verified !== false)) return { ok: false, code: "verification_unavailable", message: "Beklenen durum değişikliği doğrulanamadı. Sayfayı yenile." };
   return { ok: true, code: "saved", message: input.action === "unpublish" ? "Usta yayından kaldırıldı." : "İşlem kaydedildi.", detail: input.action === "unpublish" ? "Profil artık müşterilere gösterilmiyor." : "Güncel durum yeniden okunarak gösterilecek.", version: data.version, published: data.published, replayed: data.replayed === true };
  } catch {
-  console.error("[FUWU] Provider control connection unavailable", { providerId: input.providerId, action: input.action, requestId: input.requestId });
+  logError("Provider control connection unavailable", { providerId: input.providerId, action: input.action, requestId: input.requestId });
   return providerControlError({});
  }
 }

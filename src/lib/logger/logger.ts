@@ -78,6 +78,31 @@ function canLogToConsole() {
   return process.env.NODE_ENV !== "production";
 }
 
+// Günlük mesajı koddan gelir ama hata metinleri kullanıcı verisi taşıyabilir: metin içindeki e-posta,
+// telefon ve jeton benzeri parçalar maskelenir; mesajın geri kalanı okunur kalır.
+function sanitizeMessage(message: string) {
+  return message
+    .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g, redactedValue)
+    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, redactedValue)
+    .replace(/\+?\d[\d\s().-]{8,}\d/g, (match) => (match.replace(/\D/g, "").length >= 10 ? redactedValue : match))
+    .slice(0, 500);
+}
+
+// Uyarı ve hatalar üretimde de sunucu günlüğüne (Vercel) düşer: Sentry DSN tanımlı değilse ya da
+// Sentry'ye ulaşılamazsa sorun görünmez kalmasın. Yük her zaman maskelenir (telefon, e-posta, anahtar).
+function writeConsole(level: "warn" | "error", message: string, context?: LogContext) {
+  const payload = createLogPayload(context);
+  if (canLogToConsole()) {
+    console[level](`[FUWU] ${message}`, payload ?? "");
+    return;
+  }
+  try {
+    console[level](JSON.stringify({ level, message: `[FUWU] ${message}`, context: payload ?? null }));
+  } catch {
+    console[level](`[FUWU] ${message}`);
+  }
+}
+
 function captureWarning(message: string, context?: LogContext) {
   try {
     Sentry.captureMessage(message, {
@@ -118,17 +143,10 @@ export function logInfo(message: string, context?: LogContext) {
 
 export function logWarn(message: string, context?: LogContext) {
   captureWarning(message, context);
-
-  if (canLogToConsole()) {
-    console.warn(`[FUWU] ${message}`, createLogPayload(context) ?? "");
-  }
+  writeConsole("warn", sanitizeMessage(message), context);
 }
 
 export function logError(error: unknown, context?: LogContext) {
   captureError(error, context);
-
-  if (canLogToConsole()) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`[FUWU] ${message}`, createLogPayload(context) ?? "");
-  }
+  writeConsole("error", sanitizeMessage(error instanceof Error ? error.message : String(error)), context);
 }

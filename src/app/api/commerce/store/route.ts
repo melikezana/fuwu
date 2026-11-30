@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthContext } from "@/services/auth/server";
 import { isUuid } from "@/lib/utils/validation";
 import { checkRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
+import { logError } from "@/lib/logger";
 async function handlePOST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (origin && origin !== getRequestOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -20,9 +21,9 @@ async function handlePOST(request: NextRequest) {
     : b.mode === "store"
       ? await db.rpc("partner_save_services", { p_provider_id: b.providerId, p_offerings: b.offerings })
       : await db.rpc("commerce_save_store", { p_provider_id: b.providerId, p_offerings: b.offerings, p_hours: b.hours, p_days_off: b.daysOff });
-  if (error) console.error("[FUWU] Partner store save failed", { providerId: b.providerId, code: error.code });
+  if (error) logError("Partner store save failed", { providerId: b.providerId, mode: b.mode ?? "all", code: error.code });
   if (!error) { for (const path of ["/", "/providers", "/services", "/admin/providers", "/provider-dashboard"]) revalidatePath(path); revalidatePath("/providers/[id]", "page"); }
-  return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200 });
+  return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200, headers: { "Cache-Control": "no-store" } });
 }
 
 export const POST = withCommerceApi(handlePOST);

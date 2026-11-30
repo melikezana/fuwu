@@ -1,4 +1,5 @@
 ﻿import { getPublicErrorMessage, handleServiceError } from "@/lib/errors";
+import { logWarn } from "@/lib/logger";
 import { notifyApplicantApprovedBySms } from "@/services/notifications/partner-sms";
 import {
   PROVIDER_APPLICATION_STATUSES,
@@ -464,7 +465,7 @@ function formatAveragePriceRange(
   }
 
   if (typeof minimumPrice === "number") {
-    return `${formatPrice(minimumPrice)} TL ve Ã¼zeri`;
+    return `${formatPrice(minimumPrice)} TL ve üzeri`;
   }
 
   if (typeof maximumPrice === "number") {
@@ -486,7 +487,7 @@ function getProfileName(relation: MaybeProfileRelation, userId: string | null) {
     return "Demo müşteri";
   }
 
-  return `MÃ¼ÅŸteri ${userId.slice(0, 8).toLocaleUpperCase("tr")}`;
+  return `Müşteri ${userId.slice(0, 8).toLocaleUpperCase("tr")}`;
 }
 
 function getProfilePhone(relation: MaybeProfileRelation) {
@@ -499,7 +500,7 @@ function getRequestContactFromDescription(description: string | null) {
     ?.split("\n")
     .map((line) => line.trim())
     .find((line) =>
-      line.toLocaleLowerCase("tr").startsWith("iletiÅŸim:"),
+      line.toLocaleLowerCase("tr").startsWith("iletişim:"),
     );
 
   if (!contactLine) {
@@ -557,7 +558,7 @@ function getRequestPhone(
 
 function getAdminReadError(
   error: unknown,
-  message = "Supabase verisi ÅŸu anda okunamadÄ±.",
+  message = "Supabase verisi şu anda okunamadı.",
 ) {
   const appError = handleServiceError(error, {
     logContext: "Admin Supabase read failed.",
@@ -570,7 +571,7 @@ function getAdminReadError(
 function warnAdminWriteError(context: string, error: unknown) {
   handleServiceError(error, {
     logContext: `Admin Supabase ${context} failed.`,
-    publicMessage: "Admin iÅŸlemi ÅŸu anda tamamlanamadÄ±.",
+    publicMessage: "Admin işlemi şu anda tamamlanamadı.",
   });
 }
 
@@ -601,10 +602,11 @@ function warnAdminServiceRequestAssignmentError(
   payload: Record<string, unknown>,
   error: unknown,
 ) {
-  console.error(`[FUWU] Admin Supabase ${context} failed.`, {
+  // Hata ayrıntısı handleServiceError ile maskelenerek kaydedilir; burada yalnızca hangi kayıtlar olduğu eklenir.
+  logWarn(`Admin Supabase ${context} context.`, {
+    code: getSupabaseErrorLogDetails(error).code,
     providerId,
     requestId,
-    supabaseError: getSupabaseErrorLogDetails(error),
     table: "service_requests",
     payloadKeys: Object.keys(payload),
   });
@@ -1125,7 +1127,7 @@ async function createProviderFromApplication(
   const whatsapp = phone;
   const description =
     sanitizeText(application.introduction ?? "", 1200) ||
-    `${sanitizeText(application.full_name, 120)} FUWU usta baÅŸvurusundan oluÅŸturulan saÄŸlayÄ±cÄ± profili.`;
+    `${sanitizeText(application.full_name, 120)} FUWU usta başvurusundan oluşturulan sağlayıcı profili.`;
   const name = sanitizeText(application.full_name, 120);
 
   if (!name || !phone) {
@@ -1294,7 +1296,7 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardResult> 
     error: firstError
       ? getAdminReadError(
           firstError,
-          "Dashboard istatistikleri ÅŸu anda Supabase'den yÃ¼klenemedi.",
+          "Dashboard istatistikleri şu anda Supabase'den yüklenemedi.",
         )
       : null,
     isConfigured: true,
@@ -1875,11 +1877,11 @@ export async function getAdminAssignableProvidersForRequest(
   const normalizedRequestId = sanitizeText(requestId, 80);
 
   if (!normalizedRequestId) {
-    return createEmptyReadResult("Talep kimliÄŸi alÄ±namadÄ±.");
+    return createEmptyReadResult("Talep kimliği alınamadı.");
   }
 
   if (!isUuid(normalizedRequestId)) {
-    return createEmptyReadResult("Talep kimliÄŸi geÃ§erli deÄŸil.");
+    return createEmptyReadResult("Talep kimliği geçerli değil.");
   }
 
   const adminAccess = await getSupabaseForAdminRead();
@@ -1900,12 +1902,12 @@ export async function getAdminAssignableProvidersForRequest(
 
   if (requestError) {
     return createEmptyReadResult(
-      getAdminReadError(requestError, "Talep iÃ§in atanabilir ustalar okunamadÄ±."),
+      getAdminReadError(requestError, "Talep için atanabilir ustalar okunamadı."),
     );
   }
 
   if (!request) {
-    return createEmptyReadResult("Talep bulunamadÄ±.");
+    return createEmptyReadResult("Talep bulunamadı.");
   }
 
   const { data: providers, error: providersError } = await supabase
@@ -1918,7 +1920,7 @@ export async function getAdminAssignableProvidersForRequest(
 
   if (providersError) {
     return createEmptyReadResult(
-      getAdminReadError(providersError, "Atanabilir ustalar ÅŸu anda okunamadÄ±."),
+      getAdminReadError(providersError, "Atanabilir ustalar şu anda okunamadı."),
     );
   }
 

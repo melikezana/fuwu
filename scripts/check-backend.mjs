@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 
 const root = process.cwd();
 
@@ -47,9 +47,9 @@ const checks = [
       "logBackendError",
       "payloadKeys",
       "error.code",
-      "error.details",
-      "error.hint",
     ],
+    // Supabase "details"/"hint" alanları satır değerleri (telefon, e-posta) taşıyabilir; günlüğe yazılmaz.
+    forbidden: ["error.details", "error.hint"],
   },
   {
     file: "src/services/requests/index.ts",
@@ -74,8 +74,17 @@ const checks = [
       "provider_application.approved",
       "provider_application.rejected",
       "provider.created",
-      "provider.price_updated",
-      "provider.status_updated",
+      "runProviderControl",
+    ],
+  },
+  {
+    // Usta yayın/durum/fiyat değişiklikleri tek işlemde admin_provider_action RPC'si içinde denetim kaydına yazılır.
+    file: "supabase/migrations/20261030000200_provider_control_center.sql",
+    name: "provider control changes are audited inside the database transaction",
+    patterns: [
+      "insert into public.audit_logs",
+      "'provider.control.'||p_action",
+      "version_conflict",
     ],
   },
   {
@@ -102,6 +111,30 @@ for (const check of checks) {
   for (const pattern of check.patterns) {
     if (!contents.includes(pattern)) {
       failures.push(`${check.name}: missing "${pattern}" in ${check.file}`);
+    }
+  }
+  for (const pattern of check.forbidden ?? []) {
+    if (contents.includes(pattern)) {
+      failures.push(`${check.name}: must not contain "${pattern}" in ${check.file}`);
+    }
+  }
+}
+
+// Sunucu kodu ham console.* yerine maskeleyen logger'ı (Sentry + sunucu günlüğü) kullanır.
+function walk(directory) {
+  return readdirSync(directory).flatMap((name) => {
+    const path = join(directory, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+for (const directory of ["src/app/api", "src/services"]) {
+  for (const path of walk(join(root, directory)).filter((file) => /\.tsx?$/.test(file))) {
+    const contents = readFileSync(path, "utf8");
+    if (/\bconsole\.(log|info|warn|error)\(/.test(contents)) {
+      failures.push(`server logging: raw console call in ${relative(root, path)} (use @/lib/logger)`);
+    }
+    if (/Ä±|ÅŸ|Ã¼|Ã§|Ã¶|ÄŸ|Ä°/.test(contents)) {
+      failures.push(`turkish text encoding: mojibake characters in ${relative(root, path)}`);
     }
   }
 }
