@@ -1,8 +1,9 @@
 import { expect, test } from "./fixtures";
 import { getTestAdminClient, loginWithEmailMagicLink, skipUnlessLocalSupabase, createCommerceFixture, ensureTestUserRole, uniqueE2EEmail } from "./helpers";
 // Prepared synthetic appointment, isolated allowlisted Supabase only. Never select an arbitrary order.
-test("FUWU Güvence: assigned provider arrival, completion report, explicit customer confirmation without GPS", async ({ browser }) => {
- test.setTimeout(120_000); // Konum izni verilmeyen bağlamda her adım en fazla birkaç saniye konum bekler.
+// Martı TAG kalıbı: kapı kodu ve başlangıç iki tarafın konumu yan yanayken, bitiş iş yerinde onaylanır; usta işe Face ID ile başlar.
+test("FUWU Güvence: two-sided location, provider Face ID, door code, completion report and customer confirmation", async ({ browser }) => {
+ test.setTimeout(120_000);
  skipUnlessLocalSupabase();
  const customer=uniqueE2EEmail("trust-customer"), provider=uniqueE2EEmail("trust-provider");
  const customerId=await ensureTestUserRole(customer,"customer"), owner=await ensureTestUserRole(provider,"provider");
@@ -13,7 +14,9 @@ test("FUWU Güvence: assigned provider arrival, completion report, explicit cust
  expect(fixture.error).toBeNull(); expect(fixture.data?.service_name).toMatch(/^E2E /); expect(fixture.data?.provider_name).toMatch(/^E2E /);
  expect(fixture.data?.status).toBe("CONFIRMED"); expect(Math.abs(Date.parse(fixture.data!.starts_at) - Date.now())).toBeLessThan(3600000);
  const providerUser = await db.from("providers").select("user_id").eq("id", fixture.data!.provider_id).single(); expect(providerUser.error).toBeNull(); expect(providerUser.data?.user_id).toBeTruthy();
- const customerContext = await browser.newContext({ permissions: [] }), providerContext = await browser.newContext({ permissions: [] });
+ // İki taraf da konum izni verir; usta müşterinin ~20 m yakınında (sınır 200 m).
+ const site = { latitude: 40.9875, longitude: 29.0286, accuracy: 10 };
+ const customerContext = await browser.newContext({ permissions: ["geolocation"], geolocation: site }), providerContext = await browser.newContext({ permissions: ["geolocation"], geolocation: { ...site, latitude: site.latitude + 0.0002 } });
  try {
   const c = await customerContext.newPage(), p = await providerContext.newPage();
   await loginWithEmailMagicLink(c, { email: customer!, existingUserId: fixture.data!.customer_id, nextPath: `/orders/${id}` });
@@ -26,8 +29,14 @@ test("FUWU Güvence: assigned provider arrival, completion report, explicit cust
   const faceOk = await db.from("order_start_verifications").insert({ order_id: id, passkey_id: passkey.data!.id });
   expect(faceOk.error).toBeNull();
   await p.reload(); await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible();
-  await c.reload(); await c.getByRole("button", { name: "Kodu şimdi göster", exact: true }).click();
-  const code = (await c.getByLabel("Kapı kodun").textContent()) || ""; expect(code).toMatch(/^\d{6}$/);
+  await c.reload();
+  // İki tarafın taze konumu gelince kapı kodu müşteride belirir (gerekirse "Kodu şimdi göster").
+  await expect.poll(async () => (await db.from("order_presence").select("side").eq("order_id", id!)).data?.length ?? 0, { timeout: 30_000 }).toBe(2);
+  const doorCode = c.getByLabel("Kapı kodun"), show = c.getByRole("button", { name: "Kodu şimdi göster", exact: true });
+  await expect(doorCode.or(show)).toBeVisible();
+  if (!(await doorCode.isVisible())) await show.click();
+  await expect(doorCode).toHaveText(/^\d{6}$/);
+  const code = (await doorCode.textContent()) || ""; expect(code).toMatch(/^\d{6}$/);
   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code);
   await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click();
   await expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible();
