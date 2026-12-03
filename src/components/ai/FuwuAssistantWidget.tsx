@@ -305,7 +305,7 @@ export function FuwuAssistantWidget() {
 
         {!isOpen ? (
           <button
-            aria-label="Fuwi ve destek panelini aç"
+            aria-label="Fuwi&apos;ye sor: Fuwi ve destek panelini aç"
             aria-expanded={isOpen}
             className="hidden min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--brand-navy)] px-4 text-white shadow-[var(--shadow-elevated)] transition-colors hover:bg-[var(--brand-navy-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-orange)] focus:ring-offset-2 md:inline-flex"
             onClick={() => setIsOpen(true)}

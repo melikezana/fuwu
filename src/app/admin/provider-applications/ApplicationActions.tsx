@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import {
   AdminActionButton,
   adminActionIcons,
-} from "@/components/admin/AdminUI";
+} from "@/components/admin/AdminActions";
 import { PROVIDER_APPLICATION_STATUSES } from "@/lib/constants/statuses";
 
 type ApplicationAction = (formData: FormData) => Promise<void> | void;

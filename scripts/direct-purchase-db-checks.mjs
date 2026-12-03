@@ -99,12 +99,121 @@ export async function directPurchaseChecks(db, checks) {
   // Randevu saatini kapı kodu penceresine taşı (yalnızca test veritabanında).
   await db.query("update commerce_orders set starts_at=now()+interval '30 minutes',ends_at=now()+interval '90 minutes' where id=$1",[order.id]);
   {
+   // İki taraflı konum (Martı TAG kalıbı): ev (41.0000, 29.0000); ~1,1 km uzak nokta; ~55 m yakın nokta.
+   const home=[41.0000,29.0000],far=[41.0100,29.0000],near=[41.0005,29.0000];
+   const share=async(order_id,[lat,lng],acc=20)=>scalar('select trust_share_location($1,$2,$3,$4)',[order_id,lat,lng,acc]);
    await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id]);
-   await as('authenticated',customer);const code=(await scalar('select trust_issue_service_code($1)',[order.id])).code;
+   await as('authenticated',customer);
+   assert.equal((await scalar('select trust_issue_service_code($1)',[order.id])).error,'presence_required','code needs both locations');
+   const mine=await share(order.id,home);assert.equal(mine.side,'customer');assert.equal(mine.provider_shared,false);
+   await fails('select * from order_presence',[],/permission denied/);
+   await as('authenticated',other);await fails('select trust_presence($1)',[order.id],/transition_forbidden/);
+   await fails('select trust_share_location($1,41,29,10)',[order.id],/transition_forbidden/);
+   await as('authenticated',owner);const far1=await share(order.id,far);assert.equal(far1.side,'provider');assert.equal(far1.near,false);assert.ok(far1.distance_m>1000&&far1.distance_m<1200,'distance only, no coordinates');
+   assert.equal(Object.keys(far1).some(k=>/lat|lng/.test(k)),false,'other side coordinates are never returned');
+   // Martı kalıbı: usta yoldayken müşteri onu haritada görür; usta müşterinin koordinatını hiçbir yoldan alamaz.
+   await as('authenticated',customer);const pos=await scalar('select trust_provider_position($1)',[order.id]);
+   assert.ok(Math.abs(pos.lat-far[0])<0.0001&&Math.abs(pos.lng-far[1])<0.0001,'customer sees the provider on the map while on the way');
+   await as('authenticated',owner);await fails('select trust_provider_position($1)',[order.id],/transition_forbidden/);
+   await as('authenticated',other);await fails('select trust_provider_position($1)',[order.id],/transition_forbidden/);
+   // Uygulama içi mesajlaşma: yalnızca iki taraf; numara, e-posta ve IBAN maskelenir.
+   await as('authenticated',customer);
+   const sent=await scalar('select order_chat_send($1,$2)',[order.id,'Zil bozuk, 0532 123 45 67 numaramdan ara ya da a.b@example.com yaz. IBAN TR12 0006 1005 1978 6457 8413 26']);
+   assert.equal(sent.side,'customer');assert.equal(sent.redacted,true);
+   assert.ok(!/0532|example\.com|TR12/.test(sent.body)&&/numara gizlendi/.test(sent.body)&&/e-posta gizlendi/.test(sent.body)&&/IBAN gizlendi/.test(sent.body),'contact details are masked');
+   assert.equal((await scalar('select order_chat_send($1,$2)',[order.id,'Fiyat 1.200 TL, randevu 02.12.2026 saat 14:30.'])).redacted,false,'prices and dates are not mistaken for phone numbers');
+   // Mesaj kutusu: usta okunmamışları görür, müşterinin kimliği dönmez; okuyunca sayaç sıfırlanır.
+   await as('authenticated',owner);{const row=(await scalar('select order_chat_inbox()')).find(r=>r.order_id===order.id);assert.ok(row,'provider inbox lists the order');assert.equal(row.side,'provider');assert.equal(row.unread,2);assert.equal(row.other_name,'Müşteri','customer identity is not exposed in the inbox');assert.equal(row.open,true);}
+   const chat=await scalar('select order_chat_list($1)',[order.id]);
+   assert.equal(chat.side,'provider');assert.equal(chat.messages.length,2);assert.equal(chat.open,true);
+   assert.equal((await scalar('select order_chat_inbox()')).find(r=>r.order_id===order.id).unread,0,'reading clears unread');
+   await scalar('select order_chat_send($1,$2)',[order.id,'Yoldayım, 10 dakikaya oradayım.']);
+   await as('authenticated',customer);assert.equal((await scalar('select order_chat_list($1)',[order.id])).messages.filter(m=>m.side==='customer'&&m.read).length,2,'read receipts');
+   await fails('select order_chat_send($1,$2)',[order.id,'  '],/invalid_selection/);
+   await as('authenticated',other);await fails('select order_chat_send($1,$2)',[order.id,'merhaba'],/transition_forbidden/);await fails('select order_chat_list($1)',[order.id],/transition_forbidden/);
+   assert.ok(!(await scalar('select order_chat_inbox()')).some(r=>r.order_id===order.id),'strangers do not see the conversation in their inbox');
+   await fails('select * from order_messages',[],/permission denied/);
+   // Uygulama numarasıyla arama: talep yalnızca katılımcıdan, numara döndürmez, 10 dakikada en fazla 3.
+   await as('authenticated',customer);
+   for(let i=0;i<3;i++){const call=await scalar('select order_call_request($1)',[order.id]);assert.ok(call.request_id);assert.equal(Object.keys(call).some(k=>/phone|num/.test(k)),false,'no phone numbers returned');}
+   assert.equal((await scalar('select order_call_request($1)',[order.id])).error,'rate_limit');
+   await as('authenticated',other);await fails('select order_call_request($1)',[order.id],/transition_forbidden/);
+   checks.push('Martı-style contact: in-app chat only between the two sides with contact details masked and read receipts; call requests rate-limited without exposing numbers; live provider position only to the customer while on the way');
+   await as('authenticated',customer);assert.equal((await scalar('select trust_issue_service_code($1)',[order.id])).error,'presence_required','far provider: no code');
+   await as('authenticated',owner);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+   await as('postgres');await db.query("update order_presence set recorded_at=now()-interval '10 seconds' where order_id=$1",[order.id]);
+   await as('authenticated',owner);const near1=await share(order.id,near,30);assert.equal(near1.near,true);
+   await as('authenticated',customer);const code=(await scalar('select trust_issue_service_code($1)',[order.id])).code;assert.match(code,/^[0-9]{6}$/);
+   // Kod girilirken usta uzaklaşmışsa başlanamaz ve bu kod denemesi sayılmaz.
+   await as('postgres');await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='provider'",[order.id,...far]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required');
+   await as('postgres');assert.equal(await scalar('select failed_attempts from order_completion_codes where order_id=$1',[order.id]),0);
+   await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='provider'",[order.id,...near]);
+   // Eski (2 dk'dan eski) ya da kaba (doğruluk >150 m) konum doğrulama sayılmaz.
+   await db.query("update order_presence set recorded_at=now()-interval '3 minutes' where order_id=$1 and side='customer'",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required','stale location rejected');
+   await as('postgres');await db.query("update order_presence set recorded_at=now(),accuracy_m=400 where order_id=$1 and side='customer'",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required','coarse location rejected');
+   await as('postgres');await db.query("update order_presence set accuracy_m=25 where order_id=$1 and side='customer'",[order.id]);
+   // Usta Face ID (passkey): profilde kayıtlı cihazla son 10 dakikada onay yoksa başlanamaz; bu da kod denemesi sayılmaz.
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'face_verification_required','start needs a face check');
+   await fails('select * from provider_passkeys',[],/permission denied/);await fails('select * from order_start_verifications',[],/permission denied/);
+   await fails("insert into order_start_verifications(order_id,passkey_id) values($1,gen_random_uuid())",[order.id],/permission denied/);
+   await as('postgres');
+   const keyA=await scalar("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'test-credential-door-0001','pQECAyYgASFYIAAAAAAAAAAAAAAA','Usta A telefonu',$2) returning id",[pid,owner]);
+   const keyB=await scalar("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'test-credential-door-0002','pQECAyYgASFYIAAAAAAAAAAAAAAB','Usta B telefonu',$2) returning id",[pid,owner]);
+   const verify=async(key,age='0 seconds')=>{await as('postgres');await db.query("insert into order_start_verifications(order_id,passkey_id,verified_at) values($1,$2,now()-$3::interval) on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=excluded.verified_at,consumed_at=null",[order.id,key,age]);};
+   await verify(keyA,'11 minutes');
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'face_verification_required','face check expires after 10 minutes');
+   await verify(keyA);await as('postgres');await db.query("update provider_passkeys set revoked_at=now() where id=$1",[keyA]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'face_verification_required','revoked device cannot approve');
+   await as('postgres');assert.equal(await scalar('select failed_attempts from order_completion_codes where order_id=$1',[order.id]),0,'face check is not a code attempt');
+   // Ekipteki başka bir ustanın kayıtlı cihazı da onay verebilir.
+   await verify(keyB);
    await as('authenticated',owner);await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code]);
-   await scalar("select commerce_transition_order($1,'COMPLETED')",[order.id]);
+   await as('postgres');assert.ok(await scalar('select consumed_at from order_start_verifications where order_id=$1',[order.id]),'face approval is single use');
+   checks.push('Provider Face ID (passkey): start needs a fresh (≤10 min) approval from any active device on the provider profile; expired or revoked devices are rejected, approvals are single-use and server-only');
+   // İş bitişinde çift doğrulama: usta iş yerinde bildirir, müşteri iş yerinde onaylar.
+   await as('postgres');await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='provider'",[order.id,...far]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'COMPLETED')",[order.id])).error,'presence_required','provider must report done at the site');
+   await as('postgres');await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='provider'",[order.id,...near]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'COMPLETED')",[order.id])).awaiting_customer,true);
+   // Geç onay: randevu penceresi çoktan geçse de başlamış işte konum paylaşımı açık kalır (bitiş doğrulaması kilitlenmez).
+   await as('postgres');await db.query("update commerce_orders set starts_at=now()-interval '3 days',ends_at=now()-interval '3 days'+interval '1 hour' where id=$1",[order.id]);
+   await as('authenticated',customer);assert.equal((await share(order.id,home)).customer_at_site,true,'late confirmation can still verify at the site');
+   await as('postgres');await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='customer'",[order.id,...far]);
+   await as('authenticated',customer);assert.equal((await scalar("select commerce_transition_order($1,'COMPLETED')",[order.id])).error,'presence_required','customer confirms at the site');
+   await as('postgres');await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='customer'",[order.id,...home]);
    await as('authenticated',customer);const done=await scalar("select commerce_transition_order($1,'COMPLETED')",[order.id]);
    assert.equal(done.status,'COMPLETED');
+   // Çift taraflı puanlama: usta müşteriyi bir kez puanlar; usta yalnızca toplamı görür.
+   await as('authenticated',customer);await fails('select trust_rate_customer($1,5)',[order.id],/transition_forbidden/);
+   assert.equal((await scalar('select order_call_request($1)',[order.id])).error,'call_closed','no calls after completion');
+   await as('authenticated',owner);
+   await fails("select trust_rate_customer($1,5,array['sahte']::text[])",[order.id],/invalid_selection/);
+   await fails('select trust_rate_customer($1,6)',[order.id],/invalid_selection/);
+   assert.equal((await scalar("select trust_rate_customer($1,5,array['nazik','adres_dogru']::text[],'Çok nazik, ara 0555 111 22 33')",[order.id])).ok,true);
+   assert.equal((await scalar('select trust_rate_customer($1,4)',[order.id])).error,'already_rated');
+   const cr=await scalar('select trust_customer_rating($1)',[order.id]);assert.equal(cr.count,1);assert.equal(cr.average,null,'average hidden until 3 ratings');assert.equal(cr.rated,true);assert.equal(cr.can_rate,false);
+   await as('authenticated',customer);const myRating=await scalar('select trust_my_customer_rating()');assert.equal(Number(myRating.average),5);assert.equal(myRating.count,1);
+   await fails('select trust_customer_rating($1)',[order.id],/transition_forbidden/);
+   await as('postgres');assert.equal(await scalar('select comment from customer_ratings where order_id=$1',[order.id]),'Çok nazik, ara [numara gizlendi]');
+   // Sohbet iş bitiminden 24 saat sonra kapanır.
+   await as('authenticated',customer);assert.ok((await scalar('select order_chat_send($1,$2)',[order.id,'Teşekkürler!'])).id,'chat stays open right after completion');
+   await as('postgres');await db.query("update commerce_orders set updated_at=now()-interval '2 days' where id=$1",[order.id]);
+   await as('authenticated',customer);assert.equal((await scalar('select order_chat_send($1,$2)',[order.id,'Merhaba'])).error,'chat_closed');
+   await as('postgres');await db.query("update commerce_orders set updated_at=now()-interval '15 days' where id=$1",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar('select trust_customer_rating($1)',[order.id])).can_rate,false);
+   await as('postgres');await db.query("delete from customer_ratings where order_id=$1",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar('select trust_rate_customer($1,5)',[order.id])).error,'rating_closed','rating window is 14 days');
+   await as('postgres');await db.query("update commerce_orders set updated_at=now() where id=$1",[order.id]);
+   checks.push('Two-sided ratings: only the provider rates the customer, once, within 14 days, with fixed tags; providers see aggregates only; chat closes 24 h after completion');
+   await as('postgres');
+   assert.equal(Number(await scalar('select count(*) from order_presence where order_id=$1',[order.id])),0,'locations purged when order closes');
+   assert.equal(Number(await scalar('select count(*) from fuwu_private.order_site where order_id=$1',[order.id])),0,'site purged when order closes');
+   assert.equal(Number(await scalar("select count(*) from audit_logs where entity_id=$1 and action='trust.presence.verified' and not (metadata ? 'lat') and not (metadata ? 'lng')",[order.id])),2,'audit keeps steps and distance, never coordinates');
+   await as('authenticated',customer);assert.equal((await scalar('select trust_share_location($1,41,29,10)',[order.id])).error,'presence_closed','no sharing after completion');
+   checks.push('Two-sided location: code only when both near (≤200 m, fresh, accurate), start and finish re-verified at the site, coordinates never exposed and purged on close');
    await as('postgres');
    const paid=await row('select payment_status,door_payment_collected_at from commerce_orders where id=$1',[order.id]);
    assert.equal(paid.payment_status,'PAID');assert.ok(paid.door_payment_collected_at);
@@ -116,6 +225,20 @@ export async function directPurchaseChecks(db, checks) {
    await as('authenticated',admin);
    assert.equal((await scalar('select commerce_admin_reconciliation(1)')).orders.some(o=>o.id===order.id),false);
    checks.push('Direct purchase: door code → start → completion → customer confirmation marks pay-at-door PAID once; provider sees collected amount and FUWU share, never a card payout');
+   // Admin iş kuyruğu ve sipariş dosyası: yalnızca admin; yazışma yalnızca uyuşmazlıkta görünür ve her okuma kayda geçer.
+   const queue=await scalar('select admin_work_queue()');
+   for(const key of ['applications','documents','publication','disputes','overdue','refunds','support','orders_today','gmv_today_minor','active_now']) assert.ok(Number.isFinite(Number(queue[key])),key);
+   const file=await scalar('select admin_order_file($1)',[order.id]);
+   assert.equal(file.order.id,order.id);assert.ok(file.timeline.length>0,'timeline comes from the audit log');assert.ok(Number(file.message_count)>0);
+   assert.equal(file.messages,null,'chat stays private unless the order is disputed');assert.equal(file.messages_readable,false);
+   assert.ok(file.timeline.some(e=>e.action==='trust.presence.verified'&&['customer','provider'].includes(e.actor)),'timeline attributes actors');
+   await as('authenticated',customer);await fails('select admin_work_queue()',[],/forbidden/);await fails('select admin_order_file($1)',[order.id],/forbidden/);
+   await scalar("select commerce_transition_order($1,'DISPUTED')",[order.id]);
+   await as('authenticated',admin);const disputedFile=await scalar('select admin_order_file($1)',[order.id]);
+   assert.equal(disputedFile.order.status,'DISPUTED');assert.ok(disputedFile.messages.length>0,'disputes expose the chat to admins');
+   assert.ok(Number((await scalar('select admin_work_queue()')).disputes)>=1);
+   await as('postgres');assert.equal(Number(await scalar("select count(*) from audit_logs where entity_id=$1 and action='admin.order.chat_viewed'",[order.id])),1,'every chat read is audited');
+   checks.push('Admin work queue and order file: admin-only counts and timeline; order chat readable only in disputes and every read is audited');
   }
 
   // İptal: başlamadan önce kapıda ödemeli sipariş ücretsiz iptal edilir, iade süreci açılmaz.

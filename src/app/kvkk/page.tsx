@@ -40,6 +40,37 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    title: "Konum verisi (sipariş doğrulaması)",
+    body: [
+      "Aktif bir siparişte, kapı kodunun yalnızca usta ile müşteri yan yana olduğunda üretilmesi ve işin bitişinin iş adresinde onaylanması için müşterinin ve ustanın cihaz konumu işlenir. Bu işleme, hizmet sözleşmesinin güvenli ifası ve dolandırıcılığın önlenmesi amacıyla yapılır.",
+      "Konum yalnızca sipariş aktifken ve sipariş ekranı açıkken, kullanıcının cihaz izniyle alınır. Her taraf için yalnızca son konum tutulur; konum geçmişi veya rota kaydedilmez. Karşı tarafa koordinat değil, yalnızca aradaki mesafe gösterilir.",
+      "Usta \"yola çıktım\" dedikten sonra, kapıya gelene kadar ustanın konumu yalnızca o siparişin müşterisine haritada gösterilir. Müşterinin koordinatı ustaya hiçbir zaman gösterilmez; usta yalnızca sipariş adresini ve aradaki mesafeyi görür.",
+      "Sipariş tamamlandığında, iptal edildiğinde ya da başka bir nedenle aktif durumdan çıktığında konum kayıtları silinir. Denetim kayıtlarında yalnızca doğrulama adımı ve mesafe saklanır.",
+    ],
+  },
+  {
+    title: "Sipariş içi mesajlaşma, arama ve karşılıklı puanlama",
+    body: [
+      "Müşteri ile usta, sipariş onaylandığından iş bitiminden 24 saat sonrasına kadar uygulama içinden yazışabilir. Mesajlar hizmetin ifası, uyuşmazlıkların çözümü ve dolandırıcılığın önlenmesi amacıyla saklanır; mesajlardaki telefon numarası, e-posta ve IBAN otomatik olarak gizlenir.",
+      "Taraflar birbirini FUWU santral numarası üzerinden arayabilir. Arama, telefon altyapı sağlayıcımız (Netgsm) aracılığıyla kurulur; iki taraf da birbirinin gerçek numarasını görmez. FUWU görüşme içeriğini kaydetmez; yalnızca arama talebinin zamanı ve durumu tutulur.",
+      "İş tamamlandıktan sonra müşteri ustayı, usta da müşteriyi 1-5 yıldızla puanlayabilir. Ustalar müşterinin yalnızca toplam ortalamasını görür; tek tek puanlar ve notlar yalnızca FUWU tarafından görülür.",
+    ],
+  },
+  {
+    title: "Sesli komut",
+    body: [
+      "Arama kutusunda ve Fuwi asistanında mikrofona dokunarak konuşabilirsiniz. Cihazınızın veya tarayıcınızın kendi konuşma tanıması varsa ses cihazınızda yazıya çevrilir ve FUWU'ya yalnızca ortaya çıkan metin ulaşır.",
+      "Konuşma tanıması olmayan cihaz ve tarayıcılarda en fazla 15 saniyelik kısa ses kaydı, yalnızca yazıya çevrilmesi için FUWU sunucusu üzerinden yapay zekâ hizmet sağlayıcımıza (OpenAI) iletilir. FUWU ses kaydını ve çevrilen metni saklamaz; metin yalnızca arama veya Fuwi'ye soru olarak kullanılır. Mikrofon izni yalnızca siz mikrofona dokunduğunuzda istenir.",
+    ],
+  },
+  {
+    title: "Usta cihaz doğrulaması (Face ID / parmak izi)",
+    body: [
+      "Hizmete başlamadan önce usta, usta profiline kayıtlı bir cihazda Face ID, parmak izi veya cihaz ekran kilidiyle onay verir. Bu doğrulama cihazın kendi güvenlik özelliğiyle (WebAuthn / passkey standardı) yapılır; yüz görüntüsü, yüz haritası veya parmak izi FUWU'ya gönderilmez ve FUWU tarafından işlenmez.",
+      "FUWU yalnızca cihazın açık güvenlik anahtarını, ustanın verdiği cihaz adını, kayıt ve son kullanım zamanını ve hangi siparişte onay verildiğini saklar. Usta, cihazlarını usta panelinden istediği zaman kaldırabilir.",
+    ],
+  },
+  {
     title: "İşleme amaçları",
     body: [
       "Veriler; hizmet talebini anlamak, kullanıcıyı uygun profillerle buluşturmak, usta başvurularını değerlendirmek, güvenli iletişim akışı sağlamak ve kötüye kullanımı önlemek amacıyla işlenir.",

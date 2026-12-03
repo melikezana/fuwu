@@ -79,8 +79,10 @@ export const recommendedSecurityHeaders: SecurityHeader[] = [
     value: "strict-origin-when-cross-origin",
   },
   {
+    // Konum (iki taraflı sipariş doğrulaması) ve mikrofon (sesli komut) yalnızca FUWU'nun kendi sayfalarına açıktır;
+    // gömülü üçüncü taraf çerçeveler bunları kullanamaz. "()" bu özellikleri sitede tamamen kapatıyordu.
     key: "Permissions-Policy",
-    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+    value: "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()",
   },
 ];
 

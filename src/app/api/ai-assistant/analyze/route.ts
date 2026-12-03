@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { detectAssistantIntent } from "@/lib/ai/intents";
 import { NextRequest, NextResponse } from "next/server";
 import {
   assistantAnalysisJsonSchema,
@@ -929,6 +930,12 @@ export async function POST(request: NextRequest) {
   if (parsedRequest.injectionSuspected) {
     // İçerik kaydedilmez; yalnızca deneme sayısı izlenir.
     logWarn("AI assistant prompt injection pattern detected.", { route: "/api/ai-assistant/analyze" });
+  }
+
+  // Yönlendirme niyetleri (ör. "usta olmak istiyorum") yapay zekâya gitmeden, adım adım akışla yanıtlanır.
+  const intent = parsedRequest.message ? detectAssistantIntent(parsedRequest.message) : null;
+  if (intent) {
+    return assistantJson({ analysis: intent.analysis, action: intent.action, cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
   try {

@@ -37,6 +37,7 @@ const quickOptions = [
   "Cihaz çalışmıyor",
   "Kapıda kaldım",
   "Temizlik hizmeti arıyorum",
+  "Usta olmak istiyorum",
   "Fotoğrafla incele",
 ] as const;
 
@@ -110,6 +111,8 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
   const [providers, setProviders] = useState<RecommendedProvider[]>([]);
   const [services, setServices] = useState<RecommendedService[]>([]);
   const [degraded, setDegraded] = useState(false);
+  // Yönlendirme niyeti (ör. "usta olmak istiyorum"): Fuwi adımları anlatır ve doğru akışın düğmesini gösterir.
+  const [action, setAction] = useState<{ href: string; label: string } | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [imageReference, setImageReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,10 +121,21 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
   const [analysisContext, setAnalysisContext] = useState<{ district: string; hasPhoto: boolean }>({ district: "", hasPhoto: false });
   const resultRef = useRef<HTMLDivElement | null>(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
+  // Sesli komut: konuşurken metin kutuya canlı yazılır; cümle bitince Fuwi'ye kendiliğinden gönderilir.
+  const dictationBase = useRef("");
+  const [autoSubmit, setAutoSubmit] = useState(0);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const joinDictation = (base: string, text: string) => `${base}${base && !/\s$/.test(base) ? " " : ""}${text}`.slice(0, 2000);
+  const showInterim = useCallback((text: string) => setMessage(joinDictation(dictationBase.current, text)), []);
   const appendDictation = useCallback((text: string) => {
-    setMessage((current) => `${current}${current && !/\s$/.test(current) ? " " : ""}${text}`.slice(0, 2000));
+    setMessage(joinDictation(dictationBase.current, text));
+    setAutoSubmit(tick => tick + 1);
   }, []);
-  const dictation = useSpeechDictation(appendDictation);
+  const dictation = useSpeechDictation(appendDictation, showInterim);
+  const startDictation = () => { dictationBase.current = message; dictation.start(); };
+  useEffect(() => {
+    if (autoSubmit) formRef.current?.requestSubmit();
+  }, [autoSubmit]);
   const uploadButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -227,6 +241,8 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
       setProviders(response.providers);
       setServices(response.services ?? []);
       setDegraded(Boolean(response.degraded));
+      const next = (response as { action?: { href?: unknown; label?: unknown } }).action;
+      setAction(next && typeof next.href === "string" && next.href.startsWith("/") && typeof next.label === "string" ? { href: next.href, label: next.label } : null);
       setConversationId(response.conversationId ?? conversationId);
       setImageReference(response.imageReference);
       setAnalysisContext((current) => ({ district: district.trim(), hasPhoto: current.hasPhoto || Boolean(image) }));
@@ -254,7 +270,9 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
       return;
     }
 
+    // Hazır seçeneğe dokununca soru doğrudan Fuwi'ye gider.
     setMessage(option);
+    setAutoSubmit(tick => tick + 1);
   }
 
   return (
@@ -386,6 +404,11 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
                 }}
               />
             ) : null}
+            {action ? (
+              <a className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--brand-navy)] px-5 text-sm font-extrabold text-white hover:bg-[var(--brand-navy-deep)]" href={action.href}>
+                {action.label}
+              </a>
+            ) : null}
             <RecommendedProviders
               context={analysis ? { category: analysis.category, district: analysisContext.district, urgency: analysis.urgency } : null}
               providers={providers}
@@ -399,6 +422,7 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
       <form
         className="safe-area-bottom sticky bottom-0 grid shrink-0 gap-3 border-t border-[rgba(10,37,64,0.08)] bg-white px-4 py-3"
         onSubmit={handleSubmit}
+        ref={formRef}
       >
         <label className="sr-only" htmlFor="fuwuAssistantMessage">
           Sorunu anlat
@@ -409,7 +433,7 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
           id="fuwuAssistantMessage"
           maxLength={2000}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder={dictation.listening ? "Dinliyorum, sorunu anlat..." : "Sorunu birkaç cümleyle anlat..."}
+          placeholder={dictation.listening ? "Dinliyorum, sorunu anlat..." : dictation.transcribing ? "Sesin yazıya çevriliyor..." : "Sorunu yaz ya da mikrofona dokunup anlat..."}
           ref={messageRef}
           value={message}
         />
@@ -431,17 +455,17 @@ export function FuwuAssistantPanel({ initialMessage = "", onClose, onEmailReques
               aria-label={dictation.listening ? "Sesle yazmayı durdur" : "Sorunu sesle anlat"}
               aria-pressed={dictation.listening}
               className={cn(
-                "inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-2xl border transition-colors disabled:opacity-60",
+                "voice-button inline-flex min-h-[52px] min-w-[52px] cursor-pointer items-center justify-center rounded-2xl border transition-colors disabled:opacity-60",
                 dictation.listening
-                  ? "border-red-200 bg-red-50 text-red-700"
+                  ? "is-listening border-transparent bg-[var(--brand-orange)] text-white"
                   : "border-[rgba(10,37,64,0.12)] bg-white text-[var(--brand-navy)] hover:bg-[var(--brand-orange-soft)]",
               )}
-              disabled={isSubmitting}
-              onClick={dictation.listening ? dictation.stop : dictation.start}
+              disabled={isSubmitting || dictation.transcribing}
+              onClick={dictation.listening ? dictation.stop : startDictation}
               title={dictation.listening ? "Durdur" : "Sesle anlat"}
               type="button"
             >
-              {dictation.listening ? <Square aria-hidden className="size-5" /> : <Mic aria-hidden className="size-5" />}
+              {dictation.transcribing ? <Loader2 aria-hidden className="size-5 animate-spin" /> : dictation.listening ? <Square aria-hidden className="size-5" /> : <Mic aria-hidden className="size-5" />}
             </button>
           ) : null}
           <button

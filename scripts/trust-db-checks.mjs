@@ -17,6 +17,7 @@ export async function trustChecks(db, checks) {
  const cat2=await scalar("insert into service_categories(name,slug) values('TEST Other Trade','test-trust-other-'||gen_random_uuid()) returning id");
  const district=await scalar("insert into districts(name,slug) values('TEST Trust District','test-trust-'||gen_random_uuid()) returning id");
  await db.query("insert into providers(id,user_id,name,phone,category_id,district_id,description,is_active,is_approved) values($1,$2,'TEST Trust Provider','+905550001111',$3,$4,'TEST factual provider service description.',true,true)",[pid,owner,cat,district]);
+ await db.query("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'test-credential-trust-0001','pQECAyYgASFYIAAAAAAAAAAAAAAA','TEST telefon',$2)",[pid,owner]);
  const app=await scalar("insert into provider_applications(user_id,full_name,phone,category_id,district_id) values($1,'TEST Trust Applicant','+905550001111',$2,$3) returning id",[owner,cat,district]);
  await as('authenticated',other);
  await fails('select trust_application_file($1)',[app],/forbidden/);
@@ -99,7 +100,11 @@ export async function trustChecks(db, checks) {
  const createOrder=async()=>{
   await as('postgres');return scalar("insert into commerce_orders(customer_id,provider_id,offering_id,service_name,scope,provider_name,district_id,district_name,address,starts_at,ends_at,total_minor,commission_minor,provider_gross_minor,status,expires_at,idempotency_key) values($1,$2,$3,'TEST Service','TEST Original scope','TEST Provider',$4,'TEST District','TEST Isolated address only',now()+interval '10 minutes',now()+interval '1 hour',10000,1000,9000,'CONFIRMED',now()+interval '10 minutes',gen_random_uuid()) returning id",[customer,pid,offer,district]);
  };
- const issue=async(id)=>{await as('authenticated',customer);const r=await scalar('select trust_issue_service_code($1)',[id]);assert.match(r.code,/^\d{6}$/);return r.code;};
+ // İki taraflı konum: kapı kodu ve başlangıç/bitiş için müşteri ile usta yan yana (~33 m) olmalı.
+ // Yan yana konum + ustanın Face ID onayı (sunucunun passkey doğrulamasından sonra yazdığı kayıt).
+ const together=async(id)=>{await as('postgres');await db.query("insert into order_presence(order_id,side,lat,lng,accuracy_m) values($1,'customer',41,29,20),($1,'provider',41.0003,29,20) on conflict(order_id,side) do update set lat=excluded.lat,lng=excluded.lng,accuracy_m=excluded.accuracy_m,recorded_at=now()",[id]);
+  await db.query("insert into order_start_verifications(order_id,passkey_id) select $1,k.id from provider_passkeys k join commerce_orders o on o.provider_id=k.provider_id where o.id=$1 and k.revoked_at is null limit 1 on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=now(),consumed_at=null",[id]);};
+ const issue=async(id)=>{await together(id);await as('authenticated',customer);const r=await scalar('select trust_issue_service_code($1)',[id]);assert.match(r.code,/^\d{6}$/);return r.code;};
  const travel=async(id)=>{await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[id]);};
  const start=async(id,code)=>scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[id,code]);
  // Müşteri doğrulama kapısı: doğrulanmış e-postası/telefonu olmayan veya anonim hesap sipariş açamaz.
@@ -182,7 +187,7 @@ export async function trustChecks(db, checks) {
  const rollbackOrder=await createOrder();
  await db.query("create function public.test_trust_audit_failure() returns trigger language plpgsql as $$ begin if new.action='trust.code.issued' then raise exception 'TEST audit unavailable'; end if; return new; end $$");
  await db.query('create trigger test_trust_audit_failure before insert on public.audit_logs for each row execute function public.test_trust_audit_failure()');
- await as('authenticated',customer);await fails('select trust_issue_service_code($1)',[rollbackOrder],/TEST audit unavailable/);
+ await together(rollbackOrder);await as('authenticated',customer);await fails('select trust_issue_service_code($1)',[rollbackOrder],/TEST audit unavailable/);
  await as('postgres');assert.equal(Number(await scalar('select count(*) from order_completion_codes where order_id=$1 and code_hash is not null',[rollbackOrder])),0);
  await db.query('drop trigger test_trust_audit_failure on public.audit_logs');
  assert.equal(Number(await scalar("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'trust_%' and (has_function_privilege('anon',p.oid,'execute') or not p.prosecdef or not (p.proconfig @> array['search_path=\"\"']))")),0);

@@ -1,22 +1,17 @@
-import Image from "next/image";
 import { Suspense } from "react";
 import { AppCategoryTiles } from "@/components/app/AppCategoryTiles";
 import { AppHomeTop } from "@/components/app/AppHomeTop";
-import { AppFuwiCard, AppGuide, AppPromos, AppTrustStrip } from "@/components/app/AppHomeSections";
+import { AppFuwiCard, AppHowItWorks, AppPromises, AppProviderCta } from "@/components/app/AppHomeSections";
 import { AppProviderRail } from "@/components/app/AppProviderRail";
-import { DemoProviderRail } from "@/components/demo/DemoProviderRail";
 import { AppServiceRail } from "@/components/app/AppServiceRail";
 import { railServices } from "@/lib/app/rail-services";
 import { featuredCategories, getCatalogNavigation } from "@/lib/commerce/catalog-navigation";
-import { servicePhotos } from "@/lib/service-photos";
 import { getCommerceCatalog } from "@/services/commerce";
 import { getPublicDiscovery } from "@/services/commerce/discovery";
 import { getProviderDirectory } from "@/services/providers";
 import type { Provider } from "@/types/provider";
 
 type Catalog = Awaited<ReturnType<typeof getCommerceCatalog>>;
-
-const heroPhotos = ["plumbing", "cleaning", "electrical", "painting"] as const;
 
 function trustScore(provider: Provider) {
   return Number(Boolean(provider.isVerified)) + Number(Boolean(provider.identityVerified)) + Number(Boolean(provider.phoneVerified));
@@ -35,30 +30,20 @@ export async function AppHome() {
     <div className="app-home">
       <div className="app-hero">
         <AppHomeTop districts={districts} suggestions={categories.map(category => category.title)} />
-        <figure aria-hidden className="app-hero-photos">
-          {heroPhotos.map((id, index) => {
-            const photo = servicePhotos[id];
-            return (
-              <span className="app-hero-photo" key={id}>
-                <Image alt="" fill loading={index === 0 ? "eager" : "lazy"} sizes="(max-width: 1023px) 1px, 240px" src={photo.src} style={{ objectFit: "cover", objectPosition: photo.position }} />
-              </span>
-            );
-          })}
-        </figure>
       </div>
       <div className="app-body">
+        <AppPromises />
         <AppCategoryTiles districts={districts} items={tiles} moreSlugs={ordered.slice(tiles.length).map(category => category.slug)} total={ordered.length} />
         {discovery.unavailable ? <p className="app-notice" role="status">Hizmet bilgileri şu anda yüklenemedi. Biraz sonra yeniden dene.</p> : null}
-        <AppGuide />
         <Suspense fallback={<RailSkeleton />}>
           <HomeServices catalogPromise={catalog} districts={districts} />
         </Suspense>
-        <AppPromos />
-        <AppFuwiCard />
-        <Suspense fallback={<RailSkeleton narrow />}>
+        <Suspense fallback={null}>
           <HomeProviders directoryPromise={directory} />
         </Suspense>
-        <AppTrustStrip />
+        <AppHowItWorks />
+        <AppFuwiCard />
+        <AppProviderCta />
       </div>
     </div>
   );
@@ -86,7 +71,6 @@ async function HomeProviders({ directoryPromise }: { directoryPromise: ReturnTyp
     .filter(provider => provider.source === "supabase")
     .sort((a, b) => trustScore(b) - trustScore(a) || b.rating - a.rating || b.reviewCount - a.reviewCount)
     .slice(0, 8);
-  if (providers.length) return <AppProviderRail providers={providers} />;
-  // Yayımlı gerçek usta yokken açıkça etiketlenmiş örnek profiller gösterilir.
-  return <DemoProviderRail />;
+  // Ana sayfa sade kalır: yalnızca yayımlı gerçek ustalar gösterilir (örnek profiller Ustalar sayfasında).
+  return providers.length ? <AppProviderRail providers={providers} /> : null;
 }

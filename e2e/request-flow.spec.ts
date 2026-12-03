@@ -9,7 +9,7 @@ test.describe("direct purchase entry", () => {
   });
   test("home offers direct purchasing and provider onboarding", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Evde bugün ne lazım?", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Usta kapında. Paran güvende.", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("search", { name: "Hizmet arama" }).getByRole("button", { name: "Ara", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Usta mısın\?/ })).toHaveAttribute("href", "/provider-application");
     await expect(page.locator("canvas")).toHaveCount(0);

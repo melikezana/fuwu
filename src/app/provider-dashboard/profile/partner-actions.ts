@@ -49,7 +49,7 @@ export async function attachPartnerDocument(_: Result, form: FormData): Promise<
  if (!supabase || !user) return { ok: false, message: "Belge eklemek için giriş yap." };
  const file = form.get("document");
  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "PDF, JPG veya PNG belge seç. En fazla 5 MB." };
- const rate = await checkRateLimitWithRedis({ action: "partner:document", limit: 5, windowMs: 3600000, supabase, userId: user.id });
+ const rate = await checkRateLimitWithRedis({ action: "partner:document", limit: 20, windowMs: 3600000, supabase, userId: user.id });
  if (!rate.allowed) return { ok: false, message: "Saatlik belge yükleme sınırına ulaştın. Daha sonra tekrar dene." };
  const { data: application } = await supabase.from("provider_applications").select("id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
  if (!application) return { ok: false, message: "Belge eklenecek başvuru bulunamadı. Başvuru bilgilerini kontrol et." };

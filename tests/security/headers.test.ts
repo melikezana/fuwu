@@ -10,6 +10,13 @@ describe("CSP and session boundaries",()=>{
     expect(csp).not.toContain("'unsafe-eval'");expect(csp).not.toContain("http://localhost");
     expect(csp).toContain("upgrade-insecure-requests");
   });
+  it("allows location and microphone only for FUWU's own pages (two-sided location, voice search)",async()=>{
+    const {recommendedSecurityHeaders}=await import("@/lib/security/securityHeaders");
+    const policy=recommendedSecurityHeaders.find(header=>header.key==="Permissions-Policy")?.value??"";
+    expect(policy).toContain("geolocation=(self)");expect(policy).toContain("microphone=(self)");
+    expect(policy).not.toMatch(/geolocation=\(\)|microphone=\(\)|geolocation=\*|microphone=\*/);
+    expect(policy).toContain("payment=()");expect(policy).toContain("usb=()");
+  });
   it("identifies only Supabase session chunks and PKCE cookie for logout",()=>{
     for(const name of ["sb-fixture-auth-token","sb-fixture-auth-token.0","sb-fixture-auth-token-code-verifier"]) expect(isSupabaseSessionCookie(name)).toBe(true);
     for(const name of ["cookie-consent","sb-fixture-other","arbitrary-auth-token"]) expect(isSupabaseSessionCookie(name)).toBe(false);

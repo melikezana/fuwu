@@ -1,31 +1,27 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
+import { Suspense, type ComponentType, type ReactNode } from "react";
 import {
   AlertTriangle,
   Bell,
   ClipboardList,
   CreditCard,
-  Eye,
   FileCheck,
   FileText,
   LayoutDashboard,
   LifeBuoy,
   LineChart,
-  MessageCircle,
-  Power,
-  PowerOff,
   ScrollText,
   Settings,
   ShieldAlert,
   Star,
   Tags,
   TrendingUp,
-  UserCheck,
   UserCog,
   Users,
-  XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AdminNav, AdminNavView } from "@/components/admin/AdminNav";
+export { AdminActionButton, adminActionIcons } from "@/components/admin/AdminActions";
 
 type AdminNavKey =
   | "marketplace"
@@ -63,11 +59,6 @@ type AdminPageShellProps = {
   title: string;
 };
 
-type AdminActionButtonProps = {
-  children: ReactNode;
-  icon: IconComponent;
-  tone?: "approve" | "neutral" | "reject";
-} & ButtonHTMLAttributes<HTMLButtonElement>;
 
 type AdminSummaryCardProps = {
   href: string;
@@ -178,15 +169,6 @@ const primaryAdminKeys = ["setup", "dashboard", "applications", "providers", "ca
 const adminNavItems = [...allAdminNavItems, { href: "/admin/interest", icon: Users, key: "interest" as const, label: "Müşteri İlgisi" }, { href: "/admin/marketplace?view=health", icon: ShieldAlert, key: "health" as const, label: "Sistem Sağlığı" }, { href: "/admin/setup", icon: ClipboardList, key: "setup" as const, label: "Kurulum Durumu" }, { href: "/admin/investor", icon: LineChart, key: "investor" as const, label: "Yatırımcı Görünümü" }].sort((a,b) => { const x = primaryAdminKeys.indexOf(a.key), y = primaryAdminKeys.indexOf(b.key); return (x < 0 ? 100 : x) - (y < 0 ? 100 : y); });
 export const adminQuickNavItems = adminNavItems.filter(item => ["marketplace", "providers", "applications", "catalog"].includes(item.key));
 
-export const adminActionIcons = {
-  activate: Power,
-  approve: UserCheck,
-  detail: Eye,
-  passive: PowerOff,
-  reject: XCircle,
-  message: MessageCircle,
-  status: ClipboardList,
-};
 
 export function AdminPageShell({
   active,
@@ -228,38 +210,7 @@ export function AdminPageShell({
             </div>
           </div>
 
-          <details className="operations-navigation"><summary>Yönetim bölümleri</summary><nav
-            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-            aria-label="Admin menüsü"
-          >
-            {adminNavItems.filter(item => primaryAdminKeys.includes(item.key)).map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.key;
-
-              return (
-                <Link
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                "inline-flex min-h-11 shrink-0 max-w-full items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold leading-5 shadow-[var(--shadow-subtle)] transition-all hover:-translate-y-0.5",
-                    isActive
-                      ? "border-[rgba(255,138,0,0.58)] bg-[var(--brand-orange-soft)] text-[var(--brand-navy)]"
-                      : "border-[var(--border)] bg-white text-[var(--brand-navy)] hover:border-[rgba(255,138,0,0.46)] hover:bg-[var(--brand-orange-soft)] hover:text-[var(--brand-orange-dark)]",
-                  )}
-                  href={item.href}
-                  key={item.key}
-                >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4",
-                      isActive ? "text-[var(--brand-orange-dark)]" : "text-current",
-                    )}
-                    aria-hidden
-                  />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav></details><details className="operations-navigation"><summary>Diğer operasyonlar ve geçmiş kayıtlar</summary><nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Diğer admin bölümleri">{adminNavItems.filter(item => !primaryAdminKeys.includes(item.key)).map(item => <Link className="control-back" href={item.href} key={item.key}>{item.label}</Link>)}</nav></details>
+          <Suspense fallback={<AdminNavView active={active} queue={null} />}><AdminNav active={active} /></Suspense>
         </div>
       </section>
 
@@ -337,43 +288,6 @@ export function AdminSummaryCard({
   );
 }
 
-export function AdminActionButton({
-  children,
-  className,
-  disabled = false,
-  icon: Icon,
-  title,
-  tone = "neutral",
-  type = "button",
-  ...buttonProps
-}: AdminActionButtonProps) {
-  const enabledToneClasses = {
-    approve:
-      "border-transparent bg-[var(--brand-orange)] text-[#241c16] hover:bg-[var(--brand-orange-dark)]",
-    neutral:
-      "border-[var(--border)] bg-white text-[var(--brand-navy)] hover:border-[rgba(255,138,0,0.42)] hover:bg-[var(--brand-orange-soft)]",
-    reject: "border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100",
-  };
-
-  return (
-    <button
-      className={cn(
-        "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-center text-xs font-semibold leading-4 transition-colors disabled:opacity-75",
-        disabled
-          ? "border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted)]"
-          : enabledToneClasses[tone],
-        className,
-      )}
-      disabled={disabled}
-      title={title ?? (disabled ? "Bu işlem şu anda kapalı" : undefined)}
-      type={type}
-      {...buttonProps}
-    >
-      <Icon className="h-4 w-4" aria-hidden />
-      {children}
-    </button>
-  );
-}
 
 export function AdminEmptyState({ children, title }: AdminEmptyStateProps) {
   return (

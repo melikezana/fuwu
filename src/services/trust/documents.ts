@@ -28,7 +28,7 @@ export async function uploadTrustDocument(file: File): Promise<{ path?: string; 
  const ext = file.name.split(".").pop()?.toLowerCase();
  const expected: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
  if (!ext || !mime || expected[ext] !== mime || (file.type && file.type !== mime)) return { message: "Belgenin uzantısı, dosya türü ve içeriği eşleşmeli." };
- const rate = await checkRateLimitWithRedis({ action: "trust:upload", limit: 5, windowMs: 3600000, supabase, userId: user.id });
+ const rate = await checkRateLimitWithRedis({ action: "trust:upload", limit: 20, windowMs: 3600000, supabase, userId: user.id });
  if (!rate.allowed) return { message: "Belge yükleme sınırına ulaştın. Daha sonra tekrar dene." };
  const server = createSupabaseServiceRoleClient();
  if (!server) return { message: "Güvenli belge hizmeti hazır değil. Destek ekibi kurulumu kontrol etmeli." };
