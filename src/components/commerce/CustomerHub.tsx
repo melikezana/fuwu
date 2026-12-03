@@ -15,8 +15,23 @@ import { historyStatuses, serviceActiveStatuses, trackingStatuses } from "@/lib/
 import { LinkPending } from "@/components/ui/LinkPending";
 import { HomeCarePlan } from "./HomeCarePlan";
 import { HomeLedger } from "./HomeLedger";
+import { OrderChatInbox } from "./OrderChatInbox";
+import { AccountDeletionRequest } from "./AccountDeletionRequest";
+import { getReviewEligibility } from "@/services/reviews";
 
-const views = [["overview", "Genel Bakış"], ["upcoming", "Yaklaşan Randevular"], ["active", "Aktif Hizmetler"], ["history", "Geçmiş Hizmetler"], ["favorites", "Favori Ustalarım"], ["reviews", "Yorumlarım"], ["addresses", "Adreslerim"], ["payments", "Ödeme Yöntemleri"], ["settings", "Hesabım"], ["support", "Destek"]];
+const views = [["overview", "Genel Bakış"], ["upcoming", "Yaklaşan Randevular"], ["active", "Aktif Hizmetler"], ["history", "Geçmiş Hizmetler"], ["messages", "Mesajlarım"], ["favorites", "Favori Ustalarım"], ["reviews", "Değerlendirmelerim"], ["addresses", "Adreslerim"], ["payments", "Ödeme Yöntemleri"], ["settings", "Hesap Bilgilerim"], ["support", "Destek"]];
+type InboxRow = { order_id: string; unread: number };
+type PendingReview = { id: string; service_name: string; provider_name: string; updated_at: string };
+
+/** Değerlendirilmeyi bekleyen son tamamlanan hizmetler (en fazla 5). Uygunluk sunucudaki kurala göre (review_eligible_sources). */
+async function pendingReviews(db: NonNullable<Awaited<ReturnType<typeof getServerAuthContext>>["supabase"]>, userId: string): Promise<PendingReview[]> {
+  const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
+  const { data, error } = await db.from("commerce_orders").select("id,service_name,provider_name,provider_id,updated_at").eq("customer_id", userId).eq("status", "COMPLETED").eq("payment_status", "PAID").gte("updated_at", since).order("updated_at", { ascending: false }).limit(10);
+  if (error || !data?.length) return [];
+  const providers = [...new Set(data.map(o => o.provider_id))];
+  const eligible = new Set((await Promise.all(providers.map(id => getReviewEligibility(id, db)))).flat().filter(s => s.kind === "order").map(s => s.id));
+  return data.filter(o => eligible.has(o.id)).slice(0, 5);
+}
 export type CustomerHubParams = { view?: string; page?: string; result?: string };
 export async function CustomerHub({ params }: { params: CustomerHubParams }) {
   const view = views.some(([id]) => id === params.view) ? params.view! : "overview";
@@ -30,25 +45,37 @@ export async function CustomerHub({ params }: { params: CustomerHubParams }) {
     view === "overview" ? supabase.from("commerce_orders").select("*").eq("customer_id", user.id).in("status", serviceActiveStatuses).or(`status.in.(PROVIDER_ON_THE_WAY,IN_PROGRESS),starts_at.lte.${new Date().toISOString()}`).order("ends_at").limit(1).maybeSingle() : null,
     view === "overview" ? supabase.from("commerce_orders").select("id", { count: "exact", head: true }).eq("customer_id", user.id) : null,
   ]);
+  // Menü rozetleri ve "seni bekleyenler": okunmamış mesaj, değerlendirme bekleyen hizmet, ustaların verdiği puan.
+  const [inbox, toReview, rating] = await Promise.all([
+    supabase.rpc("order_chat_inbox").then(r => (Array.isArray(r.data) ? (r.data as unknown as InboxRow[]) : []), () => [] as InboxRow[]),
+    ["overview", "reviews"].includes(view) ? pendingReviews(supabase, user.id).catch(() => [] as PendingReview[]) : Promise.resolve([] as PendingReview[]),
+    ["overview", "settings"].includes(view) ? supabase.rpc("trust_my_customer_rating").then(r => (r.data && typeof r.data === "object" && !Array.isArray(r.data) ? r.data as { average: number | null; count: number } : null), () => null) : Promise.resolve(null),
+  ]);
+  const unread = inbox.reduce((sum, row) => sum + (Number(row.unread) || 0), 0);
   const unavailable = Boolean(upcoming.error || completed.error || nextAppointment?.error || activeOrder?.error);
   // Hiç siparişi olmayan müşteriye sıfırlarla dolu bir pano yerine şimdi yapabileceklerini gösteririz.
   const fresh = view === "overview" && !unavailable && Boolean(anyOrder) && !anyOrder!.error && anyOrder!.count === 0;
   const quick = [["/services", "Hizmet seç", Search], ["/account?view=favorites", "Favori ustalarım", Heart], ["/account?view=addresses", "Adreslerim", MapPin], ["/account?view=support", "Destek", LifeBuoy]] as const;
   const title = views.find(([id]) => id === view)![1];
-  return <div className="commerce-page fusion-customer-hub"><header className="commerce-page-header"><p className="commerce-eyebrow">HESABIM</p><h1>{view === "overview" ? "İşlerin burada." : title}</h1>{view === "overview" && <p>{profile?.full_name?.split(" ")[0] ? `Merhaba ${profile.full_name.split(" ")[0]}. ` : ""}Randevularını ve hizmetlerini takip et.</p>}</header><CustomerNavigation view={view} />
+  return <div className="commerce-page fusion-customer-hub"><header className="commerce-page-header"><p className="commerce-eyebrow">HESABIM</p><h1>{view === "overview" ? "İşlerin burada." : title}</h1>{view === "overview" && <p>{profile?.full_name?.split(" ")[0] ? `Merhaba ${profile.full_name.split(" ")[0]}. ` : ""}Randevularını ve hizmetlerini takip et.</p>}</header><CustomerNavigation view={view} unread={unread} pendingReviews={toReview.length} />
     {params.result && <p role="status" className="commerce-notice">{params.result === "saved" ? "Bilgilerin kaydedildi." : "Bilgiler kaydedilemedi. Alanları ve bağlantını kontrol edip tekrar dene."}</p>}
+    {view === "overview" && (unread > 0 || toReview.length > 0) && <section className="account-waiting" aria-labelledby="account-waiting-title"><h2 id="account-waiting-title">Seni bekleyenler</h2><ul>{unread > 0 && <li><Link href="/account?view=messages"><strong>{unread} okunmamış mesaj</strong><span>Ustan sana yazdı. Mesajlarını aç →</span></Link></li>}{toReview.slice(0, 3).map(order => <li key={order.id}><Link href={`/orders/${order.id}#order-review`}><strong>{order.service_name}</strong><span>{order.provider_name} ile işin nasıldı? Değerlendir →</span></Link></li>)}</ul></section>}
     {view === "overview" && <nav className="customer-quick-grid" aria-label="Hızlı işlemler">{quick.map(([href, label, Icon]) => <Link href={href} key={href}><Icon aria-hidden size={22} /><span>{label}</span></Link>)}</nav>}
     {fresh && <section className="commerce-panel customer-start" aria-labelledby="customer-start-title"><h2 id="customer-start-title">Henüz bir siparişin yok.</h2><p className="commerce-help">İlk hizmetini birkaç adımda satın al; randevun ve siparişin burada görünür:</p><ol><li><Link href="/services">Hizmetini ve paketini seç</Link></li><li><Link href="/account?view=addresses">Adresini kaydet, sonraki siparişler hızlansın</Link></li><li>Online güvenle öde; paran iş bitene kadar ustaya geçmez</li></ol><Link className="commerce-button" href="/services">Hizmeti Satın Al</Link></section>}
     {view === "overview" && !fresh && <><div className="fusion-metric-grid"><article><CalendarDays aria-hidden size={22} /><span>Aktif hizmet</span><strong>{unavailable ? "—" : upcoming.count ?? 0}</strong></article><article><ShoppingBag aria-hidden size={22} /><span>Tamamlanan hizmet</span><strong>{unavailable ? "—" : completed.count ?? 0}</strong></article></div>{unavailable && <p role="alert" className="commerce-notice">Sipariş bilgilerine şu anda ulaşılamıyor.</p>}{!unavailable && <CustomerSpotlight upcoming={nextAppointment?.data ?? null} active={activeOrder?.data ?? null} now={new Date().getTime()} />}<div className="fusion-section-heading"><h2>Takip ettiğin siparişler</h2><Link className="commerce-button" href="/services">Yeni Hizmet Seç</Link></div></>}
     {view === "overview" && !fresh && !unavailable && <HomeLedger userId={user.id} />}
     {view === "overview" && <HomeCarePlan />}
     {["overview", "upcoming", "active", "history"].includes(view) && !fresh && <CustomerOrders userId={user.id} history={view === "history"} page={page} view={view} />}
+    {view === "messages" && <OrderChatInbox supabase={supabase} audience="customer" />}
     {view === "addresses" && <CustomerAddresses userId={user.id} />}
+    {view === "reviews" && toReview.length > 0 && <section className="commerce-panel account-to-review" aria-labelledby="to-review-title"><h2 id="to-review-title"><Star size={22} aria-hidden /> Değerlendirme bekleyen hizmetler</h2><p className="commerce-help">Yorumun diğer müşterilere doğru ustayı seçmekte yardım eder; usta da seni puanlar (karşılıklı puanlama).</p><ul>{toReview.map(order => <li key={order.id}><span><strong>{order.service_name}</strong> · {order.provider_name}</span><Link className="commerce-button" href={`/orders/${order.id}#order-review`}>Değerlendir</Link></li>)}</ul></section>}
     {view === "reviews" && <CustomerReviews userId={user.id} page={page} />}
     {view === "favorites" && <CustomerFavorites userId={user.id} page={page} />}
     {view === "payments" && <section className="commerce-panel"><h2><CreditCard size={22} aria-hidden /> Güvenli Ödeme</h2><p className="commerce-help">Hizmet bedelini ve toplam tutarı sipariş özetinde görürsün. Kart bilgilerini ödeme kuruluşunun güvenli ekranında girersin; FUWU kart numaranı veya güvenlik kodunu saklamaz.</p><p className="commerce-help"><ShieldCheck size={18} aria-hidden /> Kayıtlı kart özelliği henüz sunulmuyor. Her siparişin ödeme ve iade durumunu sipariş detayından takip edebilirsin.</p><p className="commerce-sandbox">Şu an yalnızca iyzico test ortamı kullanılıyor; gerçek para tahsil edilmez.</p><Link className="commerce-button" href="/orders">Ödeme ve Siparişlerimi Gör</Link></section>}
     {view === "support" && <section className="commerce-panel"><h2>Siparişin için buradayız</h2><p className="commerce-help">Bir hizmetle ilgili sorun yaşadıysan sipariş detayından “Sipariş İçin Destek İste” seçeneğini kullan. Sipariş destek incelemesine alınır ve durumunu aynı ekrandan takip edebilirsin.</p><div className="fusion-actions"><Link className="commerce-button" href="/orders">Siparişimi Seç</Link><a className="commerce-secondary" href="mailto:fuwuhizmet@gmail.com">E-posta ile Destek</a></div><p className="commerce-help">İptal (cayma): hizmete başlanana kadar sipariş detayından ücretsiz yapılır. Ödenen sipariş, kuruluş iadesi doğrulanana kadar beklemede kalır.</p></section>}
     {view === "settings" && <section className="commerce-panel"><h2><UserRound aria-hidden size={22} /> Hesap bilgilerin</h2><p className="commerce-help">Giriş hesabı: {user.email || "Telefon ile giriş"}</p><form action={saveCustomerDetails} className="fusion-form"><input type="hidden" name="action" value="profile" /><label className="commerce-field">Ad soyad<input name="fullName" autoComplete="name" minLength={2} maxLength={120} required defaultValue={profile?.full_name || ""} /></label><label className="commerce-field">Telefon<input name="phone" autoComplete="tel" type="tel" maxLength={20} defaultValue={profile?.phone || ""} /></label><button className="commerce-button">Bilgilerimi Kaydet</button></form><form action="/api/auth/logout" method="post"><button className="commerce-secondary mt-4">Güvenli Çıkış Yap</button></form></section>}
+    {view === "settings" && <section className="commerce-panel" aria-labelledby="customer-rating-title"><h2 id="customer-rating-title"><Star aria-hidden size={22} /> Müşteri puanın</h2>{rating && rating.count > 0 ? <p><strong className="account-rating">{rating.average != null ? Number(rating.average).toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—"} ★</strong> · {rating.count} usta değerlendirmesi</p> : <p className="commerce-help">Henüz puanın yok. İş bittikten sonra ustalar da müşteriyi puanlar (nezaket, adresin doğruluğu, iletişim); ortalaman burada görünür.</p>}</section>}
+    {view === "settings" && <section className="commerce-panel" aria-labelledby="privacy-title"><h2 id="privacy-title"><ShieldCheck aria-hidden size={22} /> Gizlilik ve verilerin</h2><p className="commerce-help">Hangi verilerini neden işlediğimizi <Link href="/kvkk">KVKK aydınlatma metninde</Link> anlattık. Konum yalnızca aktif siparişte, mesajlar yalnızca sipariş için kullanılır; numaran ustaya gösterilmez.</p><AccountDeletionRequest email={user.email ?? null} /></section>}
     <Link className="commerce-text-link" href="/dashboard/requests">Önceki hizmet kayıtlarım →</Link>
   </div>;
 }

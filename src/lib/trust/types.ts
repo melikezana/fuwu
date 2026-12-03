@@ -38,6 +38,8 @@ export type TrustFunctions = {
  order_chat_send: { Args: { p_order_id: string; p_body: string }; Returns: Json };
  order_chat_list: { Args: { p_order_id: string; p_after?: string }; Returns: Json };
  order_chat_inbox: { Args: Record<PropertyKey, never>; Returns: Json };
+ admin_work_queue: { Args: Record<PropertyKey, never>; Returns: Json };
+ admin_order_file: { Args: { p_order_id: string }; Returns: Json };
  order_call_request: { Args: { p_order_id: string }; Returns: Json };
  trust_rate_customer: { Args: { p_order_id: string; p_rating: number; p_tags?: string[]; p_comment?: string | null }; Returns: Json };
  trust_customer_rating: { Args: { p_order_id: string }; Returns: Json };

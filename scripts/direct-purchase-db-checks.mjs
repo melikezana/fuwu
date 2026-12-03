@@ -225,6 +225,20 @@ export async function directPurchaseChecks(db, checks) {
    await as('authenticated',admin);
    assert.equal((await scalar('select commerce_admin_reconciliation(1)')).orders.some(o=>o.id===order.id),false);
    checks.push('Direct purchase: door code → start → completion → customer confirmation marks pay-at-door PAID once; provider sees collected amount and FUWU share, never a card payout');
+   // Admin iş kuyruğu ve sipariş dosyası: yalnızca admin; yazışma yalnızca uyuşmazlıkta görünür ve her okuma kayda geçer.
+   const queue=await scalar('select admin_work_queue()');
+   for(const key of ['applications','documents','publication','disputes','overdue','refunds','support','orders_today','gmv_today_minor','active_now']) assert.ok(Number.isFinite(Number(queue[key])),key);
+   const file=await scalar('select admin_order_file($1)',[order.id]);
+   assert.equal(file.order.id,order.id);assert.ok(file.timeline.length>0,'timeline comes from the audit log');assert.ok(Number(file.message_count)>0);
+   assert.equal(file.messages,null,'chat stays private unless the order is disputed');assert.equal(file.messages_readable,false);
+   assert.ok(file.timeline.some(e=>e.action==='trust.presence.verified'&&['customer','provider'].includes(e.actor)),'timeline attributes actors');
+   await as('authenticated',customer);await fails('select admin_work_queue()',[],/forbidden/);await fails('select admin_order_file($1)',[order.id],/forbidden/);
+   await scalar("select commerce_transition_order($1,'DISPUTED')",[order.id]);
+   await as('authenticated',admin);const disputedFile=await scalar('select admin_order_file($1)',[order.id]);
+   assert.equal(disputedFile.order.status,'DISPUTED');assert.ok(disputedFile.messages.length>0,'disputes expose the chat to admins');
+   assert.ok(Number((await scalar('select admin_work_queue()')).disputes)>=1);
+   await as('postgres');assert.equal(Number(await scalar("select count(*) from audit_logs where entity_id=$1 and action='admin.order.chat_viewed'",[order.id])),1,'every chat read is audited');
+   checks.push('Admin work queue and order file: admin-only counts and timeline; order chat readable only in disputes and every read is audited');
   }
 
   // İptal: başlamadan önce kapıda ödemeli sipariş ücretsiz iptal edilir, iade süreci açılmaz.

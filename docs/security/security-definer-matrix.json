@@ -28,6 +28,14 @@
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
   },
   {
+   "function": "admin_order_file(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ve current_user_is_admin(); sipariş yazışması yalnızca DISPUTED siparişte döner ve her okuma audit_logs'a yazılır."
+  },
+  {
    "function": "admin_prelaunch_snapshot()",
    "anon": false,
    "authenticated": true,
@@ -82,6 +90,14 @@
    "guard": "admin",
    "search_path": "\"\"",
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
+  },
+  {
+   "function": "admin_work_queue()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ve current_user_is_admin(); yalnızca sayılar döner, kişisel veri dönmez."
   },
   {
    "function": "bind_provider_applications_to_current_user()",

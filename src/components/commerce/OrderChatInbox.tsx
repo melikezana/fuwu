@@ -7,7 +7,7 @@ type InboxRow = { order_id: string; service_name: string; starts_at: string; sta
 const when = (value: string) => new Date(value).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Sipariş içi yazışmalar: son mesaj, okunmamış sayısı ve doğrudan sohbete giden bağlantı. */
-export async function OrderChatInbox({ supabase }: { supabase: SupabaseClient }) {
+export async function OrderChatInbox({ supabase, audience = "provider" }: { supabase: SupabaseClient; audience?: "provider" | "customer" }) {
   const { data, error } = await supabase.rpc("order_chat_inbox");
   if (error) return <section className="commerce-panel" aria-labelledby="order-inbox-title"><h2 id="order-inbox-title">Sipariş mesajları</h2><p className="commerce-error" role="alert">Mesajlar şu an yüklenemedi. Sayfayı yenile.</p></section>;
   const rows = (Array.isArray(data) ? data : []) as InboxRow[];
@@ -18,7 +18,7 @@ export async function OrderChatInbox({ supabase }: { supabase: SupabaseClient })
         <h2 id="order-inbox-title"><MessageCircle size={20} aria-hidden /> Sipariş mesajları</h2>
         {unread ? <span className="doc-badge is-orange">{unread} okunmamış</span> : null}
       </div>
-      <p className="commerce-help">Müşterilerinle sipariş üzerinden yazışırsın; aramalar FUWU numarasıyla yapılır, numaran görünmez.</p>
+      <p className="commerce-help">{audience === "customer" ? "Ustanla sipariş üzerinden yazışırsın; aramalar FUWU numarasıyla yapılır, numaran ustaya görünmez." : "Müşterilerinle sipariş üzerinden yazışırsın; aramalar FUWU numarasıyla yapılır, numaran görünmez."}</p>
       {rows.length ? (
         <ul className="order-inbox-list">
           {rows.map(row => (
@@ -32,7 +32,7 @@ export async function OrderChatInbox({ supabase }: { supabase: SupabaseClient })
             </li>
           ))}
         </ul>
-      ) : <p>Şu an açık bir sipariş yazışman yok. Bir sipariş onaylandığında müşterinle buradan yazışabilirsin.</p>}
+      ) : <p>{audience === "customer" ? "Şu an açık bir yazışman yok. Siparişin onaylandığında ustanla buradan yazışabilirsin." : "Şu an açık bir sipariş yazışman yok. Bir sipariş onaylandığında müşterinle buradan yazışabilirsin."}</p>}
     </section>
   );
 }

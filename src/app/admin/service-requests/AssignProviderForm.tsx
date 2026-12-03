@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { assignServiceRequestAction } from "./actions";
-import { AdminActionButton, adminActionIcons } from "@/components/admin/AdminUI";
+import { AdminActionButton, adminActionIcons } from "@/components/admin/AdminActions";
 import type { AdminAssignableProvider } from "@/services/admin";
 
 function AssignProviderSubmitButton() {
