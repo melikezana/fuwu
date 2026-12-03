@@ -196,3 +196,18 @@ export async function verifyStart(request: Request, userId: string, orderId: str
   await audit(userId, "order", orderId, "trust.face.verified", { device: key.label });
   return { verified: true as const, device: key.label, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
 }
+
+/**
+ * Bu sipariş için kullanılmamış, 10 dakikadan yeni bir Face ID onayı var mı?
+ * Sayfa yenilense ya da onay az önce telefonda verilmiş olsa da usta yeniden doğrulamak zorunda kalmaz.
+ */
+export async function currentStartVerification(userId: string, orderId: string) {
+  const provider = await startableOrder(userId, orderId);
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
+  const { data, error } = await db().from("order_start_verifications").select("verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
+  if (error) throw new PasskeyError("service_unavailable");
+  if (!data) return { verified: false as const };
+  const key = (await activeKeys(provider.id)).find(k => k.id === data.passkey_id);
+  if (!key) return { verified: false as const };
+  return { verified: true as const, device: key.label, valid_until: new Date(Date.parse(data.verified_at) + 10 * 60_000).toISOString() };
+}

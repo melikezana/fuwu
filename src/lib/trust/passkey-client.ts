@@ -41,3 +41,13 @@ export async function verifyFaceForOrder(orderId: string) {
   try { response = await startAuthentication({ optionsJSON: options }); } catch (error) { throw new Error(friendly(error)); }
   return call<{ verified: true; device: string; valid_until: string }>(`/api/commerce/orders/${orderId}/face`, { step: "verify", response });
 }
+
+/** Bu sipariş için az önce (10 dk içinde) verilmiş, henüz kullanılmamış bir Face ID onayı var mı? */
+export async function currentFaceForOrder(orderId: string): Promise<{ device: string; valid_until: string } | null> {
+  try {
+    const response = await fetch(`/api/commerce/orders/${orderId}/face`, { cache: "no-store", credentials: "same-origin" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { verified?: boolean; device?: string; valid_until?: string };
+    return data.verified && data.device && data.valid_until ? { device: data.device, valid_until: data.valid_until } : null;
+  } catch { return null; }
+}

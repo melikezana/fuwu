@@ -110,7 +110,7 @@ export function MobileBottomNav() {
           const Icon = tab.icon;
           if (tab.action === "assistant") {
             return (
-              <button aria-label="Fuwi asistanını aç" className={cn("mobile-tab", "mobile-tab-create")} key={tab.label} onClick={() => window.dispatchEvent(new CustomEvent("fuwu:open-assistant", { detail: null }))} type="button">
+              <button aria-label={`${tab.label} asistanını aç`} className={cn("mobile-tab", "mobile-tab-create")} key={tab.label} onClick={() => window.dispatchEvent(new CustomEvent("fuwu:open-assistant", { detail: null }))} type="button">
                 <span className="mobile-tab-icon"><Icon aria-hidden="true" className="size-5" /></span>
                 <span className="mobile-tab-label">{tab.label}</span>
               </button>

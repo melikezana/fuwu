@@ -14,7 +14,7 @@ import { OrderAssurance } from "./OrderAssurance";
 import { OrderContact } from "./OrderContact";
 import { CustomerRatingPanel } from "./CustomerRatingPanel";
 import { shareLocationNow } from "./PresencePanel";
-import { verifyFaceForOrder } from "@/lib/trust/passkey-client";
+import { currentFaceForOrder, verifyFaceForOrder } from "@/lib/trust/passkey-client";
 import { OrderTrust, type OrderTrustData } from "./OrderTrust";
 import { sandboxPaymentUrl } from "@/lib/commerce/payment";
 import { classifyJob } from "@/lib/jobs/job-kit";
@@ -72,6 +72,14 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
     } catch (e) { setMessage(commerceError(String(e))); setBusy(false); }
   }
   const faceOk = face !== null && now !== null && now < face.until;
+  // Onay az önce (ör. başka sekmede ya da telefonda) verildiyse ya da sayfa yenilendiyse sunucudan okunur.
+  const awaitingStart = isProvider && status === "PROVIDER_ON_THE_WAY";
+  useEffect(() => {
+    if (!awaitingStart) return;
+    let alive = true;
+    void currentFaceForOrder(order.id).then(result => { if (alive && result) setFace({ device: result.device, until: Date.parse(result.valid_until) - 60_000 }); });
+    return () => { alive = false; };
+  }, [awaitingStart, order.id]);
   async function checkFace() {
     if (busy) return;
     setBusy(true); setFaceProblem(null);

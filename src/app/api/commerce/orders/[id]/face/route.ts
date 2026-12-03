@@ -3,7 +3,7 @@ import { withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { isUuid } from "@/lib/utils/validation";
 import { getServerAuthContext } from "@/services/auth/server";
-import { PasskeyError, startOptions, verifyStart } from "@/services/trust/passkeys";
+import { currentStartVerification, PasskeyError, startOptions, verifyStart } from "@/services/trust/passkeys";
 
 // İşe başlamadan önce ustanın Face ID / parmak izi onayı (Martı TAG kalıbı).
 // Onay 10 dakika geçerlidir; kapı kodu doğrulanınca tüketilir (commerce_transition_order).
@@ -24,4 +24,19 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
+async function handleGET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { user } = await getServerAuthContext();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const limited = await commerceRateLimit(request, "commerce.order.face", 15, 60_000, user.id);
+  if (limited) return limited;
+  const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+  try {
+    return NextResponse.json(await currentStartVerification(user.id, id), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof PasskeyError ? error.code : "service_unavailable" }, { status: error instanceof PasskeyError && error.code !== "service_unavailable" ? 409 : 503 });
+  }
+}
+
+export const GET = withCommerceApi(handleGET);
 export const POST = withCommerceApi(handlePOST);

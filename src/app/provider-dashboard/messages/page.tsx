@@ -7,6 +7,7 @@ import {
   ProviderStatusBadge,
 } from "@/components/dashboard/ProviderDashboardUI";
 import { RequestChatThread } from "@/components/messaging/RequestChatThread";
+import { OrderChatInbox } from "@/components/commerce/OrderChatInbox";
 import {
   SERVICE_REQUEST_STATUSES,
   SERVICE_REQUEST_STATUS_LABELS,
@@ -82,22 +83,23 @@ export default async function ProviderDashboardMessagesPage() {
 
   return (
     <ProviderDashboardShell
-      active="requests"
-      description="Müşterilerle açık talep yazışmalarını tek yerden takip et."
+      active="messages"
+      description="Sipariş ve talep yazışmalarını tek yerden takip et."
       providerName={providerAccess.ok ? providerAccess.profile.name : undefined}
       statusLabel={statusBadge.label}
       statusTone={statusBadge.tone}
       title="Mesajlar"
     >
+      {providerAccess.ok && authContext.supabase ? <OrderChatInbox supabase={authContext.supabase} /> : null}
       {providerAccess.ok ? (
-        <section className="rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <section className="mt-4 rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
           <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="cursor-default select-none">
               <p className="text-xs font-medium uppercase text-[var(--brand-orange-dark)]">
                 Yazışmalar
               </p>
               <h2 className="mt-2 text-2xl font-bold text-[var(--brand-navy)]">
-                Müşteri mesajları
+                Talep mesajları
               </h2>
             </div>
             <ProviderStatusBadge tone={messageReadyRequests.length > 0 ? "green" : "orange"}>

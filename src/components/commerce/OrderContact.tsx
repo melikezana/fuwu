@@ -61,7 +61,7 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
   }
 
   return (
-    <section className="commerce-panel order-contact" aria-labelledby="order-contact-title">
+    <section id="order-chat" className="commerce-panel order-contact" aria-labelledby="order-contact-title">
       <div className="order-contact-head">
         <h2 id="order-contact-title"><MessageCircle size={20} aria-hidden /> {otherName} ile iletişim</h2>
         {CALLABLE.includes(status) && <button type="button" className="commerce-secondary" disabled={busy} onClick={call}><PhoneCall size={17} aria-hidden /> Ara</button>}

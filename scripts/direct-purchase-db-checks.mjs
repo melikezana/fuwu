@@ -122,12 +122,16 @@ export async function directPurchaseChecks(db, checks) {
    assert.equal(sent.side,'customer');assert.equal(sent.redacted,true);
    assert.ok(!/0532|example\.com|TR12/.test(sent.body)&&/numara gizlendi/.test(sent.body)&&/e-posta gizlendi/.test(sent.body)&&/IBAN gizlendi/.test(sent.body),'contact details are masked');
    assert.equal((await scalar('select order_chat_send($1,$2)',[order.id,'Fiyat 1.200 TL, randevu 02.12.2026 saat 14:30.'])).redacted,false,'prices and dates are not mistaken for phone numbers');
-   await as('authenticated',owner);const chat=await scalar('select order_chat_list($1)',[order.id]);
+   // Mesaj kutusu: usta okunmamışları görür, müşterinin kimliği dönmez; okuyunca sayaç sıfırlanır.
+   await as('authenticated',owner);{const row=(await scalar('select order_chat_inbox()')).find(r=>r.order_id===order.id);assert.ok(row,'provider inbox lists the order');assert.equal(row.side,'provider');assert.equal(row.unread,2);assert.equal(row.other_name,'Müşteri','customer identity is not exposed in the inbox');assert.equal(row.open,true);}
+   const chat=await scalar('select order_chat_list($1)',[order.id]);
    assert.equal(chat.side,'provider');assert.equal(chat.messages.length,2);assert.equal(chat.open,true);
+   assert.equal((await scalar('select order_chat_inbox()')).find(r=>r.order_id===order.id).unread,0,'reading clears unread');
    await scalar('select order_chat_send($1,$2)',[order.id,'Yoldayım, 10 dakikaya oradayım.']);
    await as('authenticated',customer);assert.equal((await scalar('select order_chat_list($1)',[order.id])).messages.filter(m=>m.side==='customer'&&m.read).length,2,'read receipts');
    await fails('select order_chat_send($1,$2)',[order.id,'  '],/invalid_selection/);
    await as('authenticated',other);await fails('select order_chat_send($1,$2)',[order.id,'merhaba'],/transition_forbidden/);await fails('select order_chat_list($1)',[order.id],/transition_forbidden/);
+   assert.ok(!(await scalar('select order_chat_inbox()')).some(r=>r.order_id===order.id),'strangers do not see the conversation in their inbox');
    await fails('select * from order_messages',[],/permission denied/);
    // Uygulama numarasıyla arama: talep yalnızca katılımcıdan, numara döndürmez, 10 dakikada en fazla 3.
    await as('authenticated',customer);

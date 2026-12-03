@@ -18,6 +18,13 @@ test("FUWU Güvence: assigned provider arrival, completion report, explicit cust
   await loginWithEmailMagicLink(c, { email: customer!, existingUserId: fixture.data!.customer_id, nextPath: `/orders/${id}` });
   await loginWithEmailMagicLink(p, { email: provider!, existingUserId: providerUser.data!.user_id!, role: "provider", nextPath: `/orders/${id}` });
   await p.getByRole("button", { name: "Yola Çıktım", exact: true }).click();
+  // Usta Face ID: profilde kayıtlı telefonla verilen onay (WebAuthn, 127.0.0.1'de çalışmadığı için kayıt doğrudan eklenir).
+  await expect.poll(async () => (await db.from("commerce_orders").select("status").eq("id", id!).single()).data?.status).toBe("PROVIDER_ON_THE_WAY");
+  const passkey = await db.from("provider_passkeys").insert({ provider_id: fixture.data!.provider_id, credential_id: `e2e-credential-${id.replaceAll("-", "")}`, public_key: "pQECAyYgASFYIAAAAAAAAAAAAAAA", label: "E2E Telefon", created_by: providerUser.data!.user_id }).select("id").single();
+  expect(passkey.error).toBeNull();
+  const faceOk = await db.from("order_start_verifications").insert({ order_id: id, passkey_id: passkey.data!.id });
+  expect(faceOk.error).toBeNull();
+  await p.reload(); await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible();
   await c.reload(); await c.getByRole("button", { name: "Kapı kodu oluştur", exact: true }).click();
   const code = (await c.getByLabel("Kapı kodun").textContent()) || ""; expect(code).toMatch(/^\d{6}$/);
   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code);

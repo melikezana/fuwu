@@ -7,7 +7,9 @@ import {
   ClipboardList,
   CreditCard,
   Eye,
+  FileCheck,
   Inbox,
+  MessageCircle,
   LayoutDashboard,
   ShieldCheck,
   Star,
@@ -31,7 +33,9 @@ type ProviderDashboardNavKey =
   | "notifications"
   | "calendar"
   | "store"
-  | "orders";
+  | "orders"
+  | "documents"
+  | "messages";
 
 type ProviderDashboardAccessReason =
   | "missing-session"
@@ -84,6 +88,8 @@ const providerNavItems: Array<{
 }> = [
   { href: "/provider-dashboard/store", icon: ClipboardList, key: "store", label: "Hizmetlerim" },
   { href: "/provider-dashboard/orders", icon: Calendar, key: "orders", label: "Siparişlerim" },
+  { href: appRoutes.providerDashboardMessages, icon: MessageCircle, key: "messages", label: "Mesajlar" },
+  { href: appRoutes.providerDashboardDocuments, icon: FileCheck, key: "documents", label: "Belgelerim" },
   {
     href: appRoutes.providerDashboard,
     icon: LayoutDashboard,
@@ -292,7 +298,7 @@ export function ProviderDashboardShell({
           </div>
 
           <nav className="provider-panel-navigation mt-4 flex flex-wrap gap-2 pb-1 sm:mt-6" aria-label="Usta paneli menüsü">
-            {providerNavItems.filter(item => directPurchaseEnabled() || ["overview", "store", "calendar", "profile"].includes(item.key)).sort((a,b) => ["overview", "store", "calendar", "profile"].indexOf(a.key) - ["overview", "store", "calendar", "profile"].indexOf(b.key)).map((item) => {
+            {providerNavItems.filter(item => directPurchaseEnabled() || ["overview", "store", "calendar", "profile", "documents"].includes(item.key)).sort((a,b) => ["overview", "store", "calendar", "profile", "documents"].indexOf(a.key) - ["overview", "store", "calendar", "profile", "documents"].indexOf(b.key)).map((item) => {
               const Icon = item.icon;
               const isActive = active === item.key;
 

@@ -1,5 +1,5 @@
 {
- "reviewedAt": "2026-12-02",
+ "reviewedAt": "2026-12-03",
  "source": "supabase/migrations (tam zincir, izole PostgreSQL)",
  "scope": "public şemasında anon veya authenticated rolünün çağırabildiği tüm SECURITY DEFINER fonksiyonları",
  "functions": [
@@ -402,6 +402,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile katılımcı kontrolü; yalnızca aktif siparişte, 10 dakikada en fazla 3 talep. Telefon numarası döndürmez; arama sunucuda service_role ile başlatılır."
+  },
+  {
+   "function": "order_chat_inbox()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid(); yalnızca çağıranın müşteri ya da usta olduğu siparişler. Ustaya müşteri adı dönmez."
   },
   {
    "function": "order_chat_list(uuid,timestamp with time zone)",

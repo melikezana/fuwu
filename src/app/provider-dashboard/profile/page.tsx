@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileCheck } from "lucide-react";
 import { PartnerProfileForms } from "@/components/dashboard/PartnerProfileForms";
-import { PartnerDocuments } from "@/components/trust/PartnerDocuments";
+import Link from "next/link";
 import { ProviderPasskeys } from "@/components/dashboard/ProviderPasskeys";
 import { GalleryManager } from "@/components/dashboard/GalleryManager";
 import { ProfileImageUploader } from "@/components/dashboard/ProfileImageUploader";
@@ -285,7 +285,14 @@ export default async function ProviderDashboardProfilePage({
         />
       )}
       <ProviderPasskeys />
-      <PartnerDocuments />
+      <section className="commerce-panel doc-link-card" id="documents">
+        <FileCheck aria-hidden size={22} />
+        <div>
+          <h2>Belgelerim</h2>
+          <p className="commerce-help">Kimlik, MYK/ustalık, vergi levhası ve diğer belgelerini her biri için ayrı ayrı ya da hepsini birden gönder. Çok sayfalı belgeler tek PDF&apos;te birleşir.</p>
+        </div>
+        <Link className="commerce-button" href="/provider-dashboard/documents">Belgelerime git</Link>
+      </section>
     </ProviderDashboardShell>
   );
 }
