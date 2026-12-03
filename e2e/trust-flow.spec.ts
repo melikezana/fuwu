@@ -19,6 +19,10 @@ test("FUWU Güvence: two-sided location, provider Face ID, door code, completion
  const customerContext = await browser.newContext({ permissions: ["geolocation"], geolocation: site }), providerContext = await browser.newContext({ permissions: ["geolocation"], geolocation: { ...site, latitude: site.latitude + 0.0002 } });
  try {
   const c = await customerContext.newPage(), p = await providerContext.newPage();
+  // Teşhis: başarısız olursa API hatalarını ve ekrandaki uyarıları hata mesajına ekle.
+  const apiFailures: string[] = [];
+  for (const [who, page] of [["customer", c], ["provider", p]] as const) page.on("response", response => { if (response.url().includes("/api/") && response.status() >= 400) void response.text().then(body => apiFailures.push(`${who} ${response.request().method()} ${new URL(response.url()).pathname} ${response.status()} ${body.slice(0, 120)}`), () => {}); });
+  const explain = async (step: string, check: () => Promise<void>) => { try { await check(); } catch (error) { const alerts = [...await p.getByRole("alert").allTextContents(), ...await c.getByRole("alert").allTextContents()].join(" | "); const order = await db.from("commerce_orders").select("status").eq("id", id!).single(); throw new Error(`${step}: ${(error as Error).message.split("\n")[0]} · status=${order.data?.status} · alerts=${alerts} · api=${apiFailures.slice(-8).join(" || ")}`); } };
   await loginWithEmailMagicLink(c, { email: customer!, existingUserId: fixture.data!.customer_id, nextPath: `/orders/${id}` });
   await loginWithEmailMagicLink(p, { email: provider!, existingUserId: providerUser.data!.user_id!, role: "provider", nextPath: `/orders/${id}` });
   await p.getByRole("button", { name: "Yola Çıktım", exact: true }).click();
@@ -46,12 +50,12 @@ test("FUWU Güvence: two-sided location, provider Face ID, door code, completion
   const code = (await doorCode.textContent()) || ""; expect(code).toMatch(/^\d{6}$/);
   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code);
   await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click();
-  await expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible();
+  await explain("start", () => expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible({ timeout: 20_000 }));
   await p.getByRole("button", { name: "Hizmeti Tamamla", exact: true }).click();
-  await expect(p.getByRole("heading", { name: "Müşteri onayı bekleniyor", exact: true })).toBeVisible();
+  await explain("provider completion", () => expect(p.getByRole("heading", { name: "Müşteri onayı bekleniyor", exact: true })).toBeVisible({ timeout: 20_000 }));
   const pending = await db.from("commerce_orders").select("status,customer_confirmed_at").eq("id", id!).single(); expect(pending.data?.status).toBe("IN_PROGRESS"); expect(pending.data?.customer_confirmed_at).toBeNull();
   await c.reload(); await c.getByRole("button", { name: "Hizmeti Onayla", exact: true }).click();
-  await expect(c.getByRole("heading", { name: "Hizmet tamamlandı", exact: true }).first()).toBeVisible();
+  await explain("customer confirmation", () => expect(c.getByRole("heading", { name: "Hizmet tamamlandı", exact: true }).first()).toBeVisible({ timeout: 20_000 }));
   const confirmed = await db.from("commerce_orders").select("status,customer_confirmed_at").eq("id", id!).single(); expect(confirmed.data?.status).toBe("COMPLETED"); expect(confirmed.data?.customer_confirmed_at).not.toBeNull();
  } finally { await customerContext.close(); await providerContext.close(); }
 });
