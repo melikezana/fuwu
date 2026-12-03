@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { getTestAdminClient, loginWithEmailMagicLink, skipUnlessLocalSupabase, createCommerceFixture, ensureTestUserRole, uniqueE2EEmail } from "./helpers";
 // Prepared synthetic appointment, isolated allowlisted Supabase only. Never select an arbitrary order.
 test("FUWU Güvence: assigned provider arrival, completion report, explicit customer confirmation without GPS", async ({ browser }) => {
+ test.setTimeout(120_000); // Konum izni verilmeyen bağlamda her adım en fazla birkaç saniye konum bekler.
  skipUnlessLocalSupabase();
  const customer=uniqueE2EEmail("trust-customer"), provider=uniqueE2EEmail("trust-provider");
  const customerId=await ensureTestUserRole(customer,"customer"), owner=await ensureTestUserRole(provider,"provider");
@@ -25,7 +26,7 @@ test("FUWU Güvence: assigned provider arrival, completion report, explicit cust
   const faceOk = await db.from("order_start_verifications").insert({ order_id: id, passkey_id: passkey.data!.id });
   expect(faceOk.error).toBeNull();
   await p.reload(); await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible();
-  await c.reload(); await c.getByRole("button", { name: "Kapı kodu oluştur", exact: true }).click();
+  await c.reload(); await c.getByRole("button", { name: "Kodu şimdi göster", exact: true }).click();
   const code = (await c.getByLabel("Kapı kodun").textContent()) || ""; expect(code).toMatch(/^\d{6}$/);
   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code);
   await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click();

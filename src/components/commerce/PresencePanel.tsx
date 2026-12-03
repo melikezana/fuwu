@@ -17,14 +17,22 @@ async function postLocation(orderId: string, position: GeolocationPosition) {
 }
 
 /** Önemli adımlardan hemen önce (işe başla, bitir, onayla) taze konum gönderir; konum alınamazsa null döner. */
+// İşlem düğmesi konum yüzünden asla takılı kalmaz: izin reddedildiyse hemen, cevapsız bir izin
+// penceresinde ya da zayıf sinyalde en geç 8 sn sonra konumsuz devam edilir (sunucu kuralı yine geçerlidir).
+const LOCATION_WAIT_MS = 8000;
 export function shareLocationNow(orderId: string): Promise<Presence | null> {
   return new Promise(resolve => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
-    navigator.geolocation.getCurrentPosition(
-      position => { postLocation(orderId, position).then(r => resolve(r.presence), () => resolve(null)); },
-      () => resolve(null),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    let settled = false;
+    const finish = (value: Presence | null) => { if (!settled) { settled = true; clearTimeout(guard); resolve(value); } };
+    const guard = setTimeout(() => finish(null), LOCATION_WAIT_MS);
+    const ask = () => navigator.geolocation.getCurrentPosition(
+      position => { postLocation(orderId, position).then(r => finish(r.presence), () => finish(null)); },
+      () => finish(null),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: LOCATION_WAIT_MS - 500 },
     );
+    if (!navigator.permissions?.query) { ask(); return; }
+    navigator.permissions.query({ name: "geolocation" }).then(state => (state.state === "denied" ? finish(null) : ask()), ask);
   });
 }
 
