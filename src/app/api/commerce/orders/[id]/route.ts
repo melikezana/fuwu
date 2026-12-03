@@ -14,13 +14,20 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const { user, supabase: db } = await getServerAuthContext();
   if (!user || !db) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isUuid(id)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-  const { data: order, error } = await db.from("commerce_orders").select("provider_id").eq("id", id).maybeSingle();
+  const { data: order, error } = await db.from("commerce_orders").select("provider_id,customer_id").eq("id", id).maybeSingle();
   if (error || !order) return NextResponse.json({ error: "order_not_found" }, { status: 404 });
-  const [{ data: changes, error: changesError }, { data: provider }] = await Promise.all([
+  const isCustomer = order.customer_id === user.id;
+  const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating] = await Promise.all([
     db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at").eq("order_id", id).order("created_at"),
     db.from("providers").select("name,profile_image_url").eq("id", order.provider_id).maybeSingle(),
+    // İki taraflı konum durumu: yalnızca mesafe ve yakınlık; karşı tarafın koordinatı dönmez.
+    db.rpc("trust_presence", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
+    // Usta yoldayken yalnızca müşteriye: ustanın haritadaki konumu (Martı kalıbı).
+    isCustomer ? db.rpc("trust_provider_position", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null) : Promise.resolve(null),
+    // Yalnızca ustaya: müşterinin toplam puanı ve bu siparişi puanlayıp puanlamadığı.
+    isCustomer ? Promise.resolve(null) : db.rpc("trust_customer_rating", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
   ]);
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider }, { status: changesError ? 503 : 200 });
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating }, { status: changesError ? 503 : 200 });
 }
 export const GET = withCommerceApi(handleGET);
 async function handlePOST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,6 +40,19 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const b = await request.json().catch(() => null);
   if (!isUuid(id) || !b) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+  if (b.action === "location") {
+    if (![b.lat, b.lng, b.accuracy].every(value => typeof value === "number" && Number.isFinite(value))) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+    const { data, error } = await db.rpc("trust_share_location", { p_order_id: id, p_lat: b.lat, p_lng: b.lng, p_accuracy: b.accuracy });
+    const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
+    return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { presence: data }, { status: error || failure ? 409 : 200 });
+  }
+  if (b.action === "rate_customer") {
+    const tags = Array.isArray(b.tags) ? b.tags.filter((t: unknown): t is string => typeof t === "string").slice(0, 5) : [];
+    if (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5 || (b.comment != null && (typeof b.comment !== "string" || b.comment.length > 500))) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+    const { data, error } = await db.rpc("trust_rate_customer", { p_order_id: id, p_rating: b.rating, p_tags: tags, p_comment: b.comment ?? null });
+    const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
+    return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { ok: true }, { status: error || failure ? 409 : 200 });
+  }
   if (b.action === "service_code") {
     const { data, error } = await db.rpc("trust_issue_service_code", { p_order_id: id });
     const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;

@@ -49,7 +49,7 @@ const customerTabs: MobileTab[] = [
     center: true,
     href: "#fuwi",
     icon: Sparkles,
-    label: "Fuwi",
+    label: "Fuwi AI",
     match: [],
   },
   {

@@ -1,0 +1,94 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { MapPin } from "lucide-react";
+import type { OrderStatus } from "@/lib/commerce/types";
+
+// İki taraflı konum doğrulaması (Martı TAG kalıbı): müşteri ve usta konumunu açar; yan yana gelince kapı kodu belirir.
+// Karşı tarafın koordinatı hiç gösterilmez, yalnızca mesafe. Konum yalnızca bu sayfa açıkken ve sipariş aktifken paylaşılır.
+export type Presence = { customer_shared: boolean; provider_shared: boolean; distance_m: number | null; near: boolean; site_set: boolean; provider_at_site: boolean; customer_at_site: boolean; radius_m: number; side: "customer" | "provider" };
+
+const ACTIVE: OrderStatus[] = ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"];
+const SEND_EVERY_MS = 10_000;
+
+async function postLocation(orderId: string, position: GeolocationPosition) {
+  const response = await fetch(`/api/commerce/orders/${orderId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "location", lat: position.coords.latitude, lng: position.coords.longitude, accuracy: Math.round(position.coords.accuracy) }) });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, presence: response.ok && data.presence ? (data.presence as Presence) : null, error: typeof data.error === "string" ? data.error : null };
+}
+
+/** Önemli adımlardan hemen önce (işe başla, bitir, onayla) taze konum gönderir; konum alınamazsa null döner. */
+export function shareLocationNow(orderId: string): Promise<Presence | null> {
+  return new Promise(resolve => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      position => { postLocation(orderId, position).then(r => resolve(r.presence), () => resolve(null)); },
+      () => resolve(null),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+  });
+}
+
+function distanceText(meters: number) {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1).replace(".", ",")} km` : `${meters} m`;
+}
+
+export function PresencePanel({ orderId, status, isProvider, onPresence }: { orderId: string; status: OrderStatus; isProvider: boolean; onPresence?: (presence: Presence) => void }) {
+  const [sharing, setSharing] = useState(false);
+  const [presence, setPresence] = useState<Presence | null>(null);
+  const [problem, setProblem] = useState("");
+  const [closed, setClosed] = useState(false);
+  const last = useRef<GeolocationPosition | null>(null);
+  const report = useRef(onPresence);
+  useEffect(() => { report.current = onPresence; }, [onPresence]);
+  const active = ACTIVE.includes(status);
+
+  // Daha önce izin verildiyse konum kendiliğinden açılır.
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !navigator.permissions) return;
+    navigator.permissions.query({ name: "geolocation" as PermissionName }).then(result => { if (result.state === "granted") setSharing(true); }).catch(() => {});
+  }, [active]);
+
+  useEffect(() => {
+    if (!active || !sharing || closed || typeof navigator === "undefined" || !navigator.geolocation) return;
+    let stopped = false;
+    const watch = navigator.geolocation.watchPosition(
+      position => { last.current = position; setProblem(""); },
+      error => setProblem(error.code === error.PERMISSION_DENIED ? "Konum izni kapalı. Tarayıcı ayarlarından bu site için konuma izin ver." : "Konum alınamadı. Açık alanda tekrar dene."),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
+    const send = async () => {
+      const position = last.current;
+      if (!position || stopped) return;
+      try {
+        const result = await postLocation(orderId, position);
+        if (stopped) return;
+        if (result.presence) { setPresence(result.presence); report.current?.(result.presence); }
+        // Randevu penceresi dışında sunucu paylaşımı kabul etmez: boşuna tekrar denenmez.
+        else if (result.error === "presence_closed") setClosed(true);
+      } catch { /* bağlantı geri gelince sonraki turda gönderilir */ }
+    };
+    const first = setTimeout(send, 1500);
+    const timer = setInterval(send, SEND_EVERY_MS);
+    return () => { stopped = true; navigator.geolocation.clearWatch(watch); clearTimeout(first); clearInterval(timer); };
+  }, [active, sharing, closed, orderId]);
+
+  if (!active) return null;
+  const otherShared = presence ? (isProvider ? presence.customer_shared : presence.provider_shared) : false;
+  const other = isProvider ? "Müşteri" : "Usta";
+  const status_text = closed ? "Konum paylaşımı randevudan 3 saat önce açılır. O zaman bu sayfayı yeniden aç."
+    : !sharing ? "Konumun kapalı."
+    : !presence ? "Konumun alınıyor…"
+    : !otherShared ? `${other} konumunu henüz açmadı.`
+    : presence.near ? `${other} yanında (${distanceText(presence.distance_m ?? 0)}).`
+    : `${other} ${distanceText(presence.distance_m ?? 0)} uzakta.`;
+
+  return <div className="commerce-code" aria-live="polite">
+    <h3><MapPin size={18} aria-hidden /> Konum doğrulaması</h3>
+    <p>{status_text}</p>
+    <p className="commerce-help">{isProvider
+      ? `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda müşteride belirir. Kodu girerken ve "işi bitirdim" derken iş adresinde, konumun açık olmalı.`
+      : `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda burada belirir. Hizmeti onaylarken de iş adresinde ve konumun açık olmalı.`}</p>
+    {!sharing && <button type="button" className="commerce-button" onClick={() => setSharing(true)}>Konumumu aç</button>}
+    {problem && <p role="alert" className="commerce-error">{problem}</p>}
+  </div>;
+}

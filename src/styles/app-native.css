@@ -290,3 +290,130 @@
   .app-hero-photo { aspect-ratio: 1; overflow: hidden; border-radius: 26px; box-shadow: var(--shadow-card); }
   .app-hero-photo:nth-child(even) { transform: translateY(28px); }
 }
+
+/* ---------- Premium katman (Aralık 2026): mobil uygulamayla aynı sade dil ----------
+ * Renk tokenları değişmez. 3D görsel ve maskot yok: gerçek iş fotoğrafı, ince çizgi ikon,
+ * kenarlık yerine yumuşak gölge; turuncu yalnızca ana eylemde ve küçük vurgularda. */
+:root {
+  --app-shadow: 0 1px 2px rgba(10, 37, 64, .04), 0 6px 20px rgba(10, 37, 64, .06);
+  --app-shadow-raised: 0 2px 6px rgba(10, 37, 64, .06), 0 18px 40px rgba(10, 37, 64, .14);
+}
+
+/* Fotoğraflı ana kart */
+.app-hero { display: block; }
+.app-top { display: grid; gap: 10px; }
+.app-location { justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.app-location-icon { width: auto; height: auto; background: transparent; color: var(--brand-orange); }
+.app-location-text strong { font-size: 16px; letter-spacing: -.01em; }
+.app-hero-card { position: relative; isolation: isolate; display: flex; min-height: 430px; overflow: hidden; border-radius: 28px; background: var(--brand-navy-deep); box-shadow: var(--app-shadow-raised); }
+.app-hero-image { z-index: -2; }
+.app-hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7, 24, 47, .1) 0%, rgba(7, 24, 47, .35) 40%, rgba(7, 24, 47, .95) 100%); }
+.app-hero-content { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; width: 100%; padding: 18px; }
+.app-hero-pill { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: rgba(7, 24, 47, .5); color: #fff; font-size: 12px; font-weight: 650; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.app-hero-pill i { width: 6px; height: 6px; border-radius: 999px; background: var(--brand-orange); }
+.app-hero-card .app-title { margin: 0; color: #fff; font-size: 34px; letter-spacing: -.035em; line-height: 1.06; }
+.app-hero-card .app-title span { display: block; }
+.app-hero-lead { max-width: 520px; color: rgba(255, 255, 255, .8); font-size: 14.5px; line-height: 1.5; }
+.app-hero-card .app-search { height: 56px; margin-top: 4px; border: 0; border-radius: 16px; box-shadow: none; }
+.app-hero-card .app-search:focus-within { box-shadow: 0 0 0 4px rgba(255, 101, 0, .35); }
+.app-hero-ai { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; color: #fff; cursor: pointer; font-size: 13px; font-weight: 650; text-align: left; }
+.app-hero-ai svg { flex-shrink: 0; color: var(--brand-orange); }
+.app-hero-ai:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Güven vaadi satırı */
+.app-promises { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 12px; padding-inline: 2px; }
+.app-promises ul { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.app-promises li { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-navy); font-size: 12.5px; font-weight: 650; }
+.app-promises li svg { color: var(--trust-green); }
+.app-promises a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 12.5px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Bölümler */
+.app-section { margin-top: 30px; }
+.app-section-head h2 { font-size: 21px; letter-spacing: -.03em; }
+.app-section-head a { color: var(--muted); font-weight: 650; }
+
+/* Fotoğraflı kategori kutucukları */
+.app-tiles { gap: 16px 10px; }
+.app-tiles > li { animation: none; }
+.app-tile-icon { max-width: none; border: 0; border-radius: 18px; background: var(--surface); box-shadow: var(--app-shadow); color: var(--brand-navy); }
+.app-tile-icon.has-photo { position: relative; overflow: hidden; background: var(--surface-soft); box-shadow: none; }
+.app-tile-photo { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.app-tile:hover .app-tile-photo { transform: scale(1.05); }
+.app-tile:hover .app-tile-icon { box-shadow: var(--app-shadow); }
+.app-tile-icon.is-more { display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; }
+.app-tile-icon.is-more small { color: var(--muted); font-size: 11px; font-weight: 650; }
+.app-tile-label { color: var(--brand-navy); font-weight: 650; }
+@media (prefers-reduced-motion: reduce) { .app-tile-photo { transition: none; } .app-tile:hover .app-tile-photo { transform: none; } }
+
+/* Kartlar: kenarlık yerine gölge */
+.app-rail { padding-bottom: 16px; }
+.app-service-card, .app-provider-card { border: 0; box-shadow: var(--app-shadow); }
+.app-service-card:hover { box-shadow: var(--app-shadow-raised); }
+
+/* Nasıl çalışır */
+.app-steps { display: grid; padding-inline: 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--app-shadow); }
+.app-steps li { display: flex; align-items: flex-start; gap: 14px; padding-block: 16px; }
+.app-steps li + li { border-top: 1px solid var(--fuwu-line); }
+.app-step-icon { display: grid; flex-shrink: 0; width: 38px; height: 38px; place-items: center; border-radius: 999px; background: var(--brand-navy-soft); color: var(--brand-navy); }
+.app-step-text { display: grid; gap: 2px; }
+.app-step-text small { color: var(--fuwu-accent-ink); font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.app-step-text strong { color: var(--brand-navy); font-size: 15px; font-weight: 750; }
+.app-step-text > span { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+
+/* Fuwi AI kartı: lacivert, maskotsuz */
+.app-fuwi { border: 0; background: var(--brand-navy); box-shadow: var(--app-shadow-raised); }
+.app-fuwi-mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; }
+.app-fuwi-text h2 { color: #fff; }
+.app-fuwi-text p { color: rgba(255, 255, 255, .74); }
+.app-fuwi-button { background: #fff; color: var(--brand-navy); }
+.app-fuwi-button:hover { background: var(--brand-navy-soft); }
+.app-fuwi-button .fuwi-mascot { display: none; }
+
+@media (max-width: 767px) {
+  /* Alt sekmeler: yükseltilmiş turuncu düğme yok; seçili sekme lacivert ve kalın */
+  .mobile-tab { position: relative; color: var(--muted); }
+  .mobile-tab.is-active { color: var(--brand-navy); }
+  .mobile-tab.is-active .mobile-tab-icon { background: transparent; color: var(--brand-navy); }
+  .mobile-tab.is-active::before { position: absolute; top: 2px; width: 20px; height: 2px; border-radius: 2px; background: var(--brand-orange); content: ""; }
+  .mobile-tab-create .mobile-tab-icon { width: 48px; height: 30px; margin-top: 0; border-radius: 999px; background: transparent; color: inherit; box-shadow: none; }
+  .mobile-tab-create .mobile-tab-label { color: inherit; font-weight: 650; }
+}
+
+@media (min-width: 768px) {
+  .app-hero-card { min-height: 460px; border-radius: 32px; }
+  .app-hero-content { max-width: 700px; padding: 36px; }
+  .app-hero-pill { top: 28px; left: 36px; }
+  .app-hero-card .app-title { font-size: 52px; }
+  .app-hero-lead { font-size: 16px; }
+  .app-hero-card .app-search { max-width: 620px; height: 60px; }
+  .app-section { margin-top: 44px; }
+  .app-tile-icon { max-width: none; border-radius: 22px; }
+  .app-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px; }
+  .app-steps li { padding: 18px; }
+  .app-steps li + li { border-top: 0; border-left: 1px solid var(--fuwu-line); }
+}
+
+@media (min-width: 1024px) {
+  .app-hero { display: block; padding-top: 24px; }
+  .app-hero-card { min-height: 520px; }
+  .app-hero-card .app-title { font-size: 62px; }
+}
+.app-search-mic { display: grid; flex-shrink: 0; width: 44px; height: 44px; place-items: center; border-radius: 12px; color: var(--brand-navy); cursor: pointer; }
+.app-search-mic:hover { background: var(--brand-navy-soft); }
+.app-search-mic.is-listening { background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); animation: app-pulse 1.2s ease-in-out infinite; }
+@keyframes app-pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 101, 0, .18); } }
+@media (prefers-reduced-motion: reduce) { .app-search-mic.is-listening { animation: none; } }
+.app-search-mic:disabled { cursor: progress; opacity: .7; }
+.app-search-mic.is-listening { background: var(--brand-orange); color: #fff; }
+.app-search-error { margin: 8px 2px 0; font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.voice-button.is-listening { animation: app-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .voice-button.is-listening { animation: none; } }
+.app-promises li a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: inherit; text-decoration: none; }
+.app-provider-cta { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-subtle); color: var(--brand-navy); text-decoration: none; transition: transform .15s ease; }
+.app-provider-cta:active { transform: scale(.985); }
+.app-provider-cta-mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 999px; background: var(--brand-orange-soft); color: var(--fuwu-accent-ink); }
+.app-provider-cta-text { display: grid; gap: 2px; }
+.app-provider-cta-text strong { font-size: 16px; font-weight: 800; line-height: 1.3; }
+.app-provider-cta-text span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.app-provider-cta-go { display: inline-flex; grid-column: 1 / -1; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; background: var(--brand-orange); color: var(--brand-navy-deep); font-size: 15px; font-weight: 800; }
+@media (min-width: 768px) { .app-provider-cta { grid-template-columns: auto minmax(0, 1fr) auto; padding: 20px 24px; } .app-provider-cta-go { grid-column: auto; padding: 0 22px; } }

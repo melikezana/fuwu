@@ -1,5 +1,5 @@
 {
- "reviewedAt": "2026-11-24",
+ "reviewedAt": "2026-12-02",
  "source": "supabase/migrations (tam zincir, izole PostgreSQL)",
  "scope": "public şemasında anon veya authenticated rolünün çağırabildiği tüm SECURITY DEFINER fonksiyonları",
  "functions": [
@@ -353,7 +353,7 @@
    "authenticated": true,
    "guard": "session",
    "search_path": "\"\"",
-   "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
+   "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü. İşe başlama: iki taraf yakın (konum), son 10 dakikada usta profiline kayıtlı cihazla Face ID/passkey onayı (sunucu doğrular) ve kapı kodu."
   },
   {
    "function": "consume_user_rate_limit(text,integer,integer)",
@@ -394,6 +394,30 @@
    "guard": "admin",
    "search_path": "public, pg_temp",
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
+  },
+  {
+   "function": "order_call_request(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile katılımcı kontrolü; yalnızca aktif siparişte, 10 dakikada en fazla 3 talep. Telefon numarası döndürmez; arama sunucuda service_role ile başlatılır."
+  },
+  {
+   "function": "order_chat_list(uuid,timestamp with time zone)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi veya ustası olma kontrolü; yalnızca o siparişin mesajları ve okundu bilgisi."
+  },
+  {
+   "function": "order_chat_send(uuid,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi veya ustası olma kontrolü; sohbet penceresi ve dakikada 20 mesaj sınırı; telefon, e-posta ve IBAN maskelenir."
   },
   {
    "function": "partner_attach_document(uuid,text)",
@@ -564,6 +588,14 @@
    "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
   },
   {
+   "function": "trust_customer_rating(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin ustası olma kontrolü; müşterinin yalnızca toplam ortalaması (en az 3 puan) ve sayısı döner."
+  },
+  {
    "function": "trust_document_access(uuid)",
    "anon": false,
    "authenticated": true,
@@ -578,6 +610,38 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
+  },
+  {
+   "function": "trust_my_customer_rating()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile yalnızca oturum sahibinin kendi müşteri puanı ortalaması."
+  },
+  {
+   "function": "trust_presence(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi veya ustası olma kontrolü; karşı tarafın koordinatını değil yalnızca mesafeyi döndürür."
+  },
+  {
+   "function": "trust_provider_position(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi olma kontrolü; yalnızca usta yoldayken ve son 2 dakikalık konum; müşterinin koordinatı hiçbir zaman dönmez."
+  },
+  {
+   "function": "trust_rate_customer(uuid,integer,text[],text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin ustası olma kontrolü; yalnızca tamamlanan siparişte 14 gün içinde bir kez; etiketler sabit listeden."
   },
   {
    "function": "trust_report_account(uuid,text)",
@@ -634,6 +698,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
+  },
+  {
+   "function": "trust_share_location(uuid,double precision,double precision,double precision)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile müşteri/usta kontrolü; yalnızca aktif siparişte ve randevu penceresinde son konumu yazar; koordinat döndürmez."
   },
   {
    "function": "withdraw_launch_interest()",

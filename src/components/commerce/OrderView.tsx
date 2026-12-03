@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Banknote, CalendarPlus, Check, Clock3, CreditCard, MapPin, Navigation, PartyPopper, UserRound } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarPlus, Check, Clock3, CreditCard, MapPin, Navigation, PartyPopper, ScanFace, UserRound } from "lucide-react";
 import { directionsUrl } from "@/lib/commerce/calendar";
 import { appointment, commerceError, money, orderLabels, paymentText } from "@/lib/commerce/display";
 import type { CommerceOrder, OrderEvent, OrderStatus } from "@/lib/commerce/types";
@@ -11,6 +11,10 @@ import { payoutLabels } from "@/lib/commerce/finance";
 import { isOrderOverdue } from "@/lib/commerce/order-state";
 import { BookingProgress } from "./BookingProgress";
 import { OrderAssurance } from "./OrderAssurance";
+import { OrderContact } from "./OrderContact";
+import { CustomerRatingPanel } from "./CustomerRatingPanel";
+import { shareLocationNow } from "./PresencePanel";
+import { verifyFaceForOrder } from "@/lib/trust/passkey-client";
 import { OrderTrust, type OrderTrustData } from "./OrderTrust";
 import { sandboxPaymentUrl } from "@/lib/commerce/payment";
 import { classifyJob } from "@/lib/jobs/job-kit";
@@ -28,6 +32,9 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
   const [reviewed, setReviewed] = useState(hasReview);
   const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
+  // İşe başlamadan önce ustanın Face ID / parmak izi onayı (sunucuda 10 dk geçerli; burada 9 dk sayılır).
+  const [face, setFace] = useState<{ device: string; until: number } | null>(null);
+  const [faceProblem, setFaceProblem] = useState<{ text: string; missing: boolean } | null>(null);
   useEffect(() => { const initial = setTimeout(() => setNow(Date.now()), 0); const t = setInterval(() => setNow(Date.now()), 1000); return () => { clearTimeout(initial); clearInterval(t); }; }, []);
   useEffect(() => {
     if (["CANCELLED", "PAYMENT_FAILED", "COMPLETED", "REFUNDED"].includes(order.status)) return;
@@ -64,6 +71,21 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       window.location.assign(sandboxPaymentUrl(result.paymentPageUrl));
     } catch (e) { setMessage(commerceError(String(e))); setBusy(false); }
   }
+  const faceOk = face !== null && now !== null && now < face.until;
+  async function checkFace() {
+    if (busy) return;
+    setBusy(true); setFaceProblem(null);
+    try { const result = await verifyFaceForOrder(order.id); setFace({ device: result.device, until: Date.now() + 9 * 60_000 }); }
+    catch (e) { setFaceProblem({ text: e instanceof Error ? e.message : "Face ID doğrulanamadı.", missing: (e as { code?: string }).code === "passkey_missing" }); }
+    finally { setBusy(false); }
+  }
+  // Başlarken ve bitirirken sunucu taze konum ister: önce bu cihazın konumunu gönder, sonra işlemi yap.
+  async function providerStep(next: OrderStatus) {
+    if (busy) return;
+    setBusy(true); await shareLocationNow(order.id); setBusy(false);
+    const ok = await action({ status: next, code: next === "IN_PROGRESS" ? code : undefined });
+    if (ok && next === "IN_PROGRESS") setFace(null);
+  }
   const next = status === "CONFIRMED" ? "PROVIDER_ON_THE_WAY" : status === "PROVIDER_ON_THE_WAY" ? "IN_PROGRESS" : status === "IN_PROGRESS" ? "COMPLETED" : null;
   return <div className="commerce-page commerce-order-page"><Link className="commerce-back" href={isProvider ? "/provider-dashboard/orders" : "/orders"}><ArrowLeft size={17} aria-hidden /> Siparişlere dön</Link><header className="commerce-page-header"><p className="commerce-eyebrow">SİPARİŞ #{order.id.slice(0, 8).toUpperCase()}</p><h1>{orderLabels[status]}</h1><p>{order.service_name} · {order.provider_name}</p></header>{atDoor ? <p className="commerce-help"><Banknote size={16} aria-hidden /> Kapıda ödemeli sipariş · {paymentText(order)}</p> : <p className="commerce-sandbox">Sandbox / test siparişi · Gerçek para tahsilatı değildir.</p>}{isCustomer && placed && status === "CONFIRMED" && <section className="commerce-panel order-placed" role="status"><h2><PartyPopper size={20} aria-hidden /> Siparişin alındı, randevun onaylandı.</h2><p className="commerce-help">{order.provider_name} {appointment(order.starts_at)} için takvimine eklendi ve bilgilendirildi. {atDoor ? `Ödemeyi iş bitince ustana yaparsın: ${money(order.total_minor)}.` : ""} Ustan yola çıktığında burada görürsün.</p></section>}{!readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <div className="job-quick-actions"><a className="commerce-secondary" href={`/api/commerce/orders/${order.id}/calendar`}><CalendarPlus size={17} aria-hidden /> Takvime ekle</a>{isProvider && <a className="commerce-secondary" href={directionsUrl(order)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden /> Yol tarifi<span className="sr-only"> (yeni sekme)</span></a>}</div>}
     <div className="commerce-booking-layout"><div className="commerce-booking-form"><section className="commerce-panel"><h2>Siparişin hangi aşamada?</h2>{progress.includes(status) ? <ol className="commerce-progress">{progress.map((s, i) => <li key={s} className={progress.indexOf(status) >= i ? "is-done" : ""} aria-current={status === s ? "step" : undefined}><span>{progress.indexOf(status) >= i ? <Check size={17} aria-hidden /> : i + 1}</span><strong>{orderLabels[s]}</strong></li>)}</ol> : <p className="commerce-notice" role="status">{expired ? "Ödeme süren doldu. Randevu saati yeniden satışa açıldı." : orderLabels[status]}</p>}
@@ -72,7 +94,11 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       {isCustomer && upcomingJob && status !== "PENDING_PAYMENT" && <PrepChecklist orderId={order.id} kind={jobKind} />}
       {isProvider && !readOnly && (upcomingJob || status === "IN_PROGRESS") && status !== "PENDING_PAYMENT" && <ProviderJobKit kind={jobKind} />}
       {trust && <OrderTrust trust={trust} isProvider={isProvider} />}<OrderAssurance order={order} isProvider={isProvider} readOnly={readOnly} />
-      {isProvider && next && !order.service_completed_at && <section className="commerce-panel"><h2>Siparişi güncelle</h2>{next === "IN_PROGRESS" && <label className="commerce-field">Müşterinin altı haneli kapı kodu<input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} /></label>}<button type="button" className="commerce-button" disabled={busy || (next === "IN_PROGRESS" && code.length !== 6)} onClick={() => action({ status: next, code: next === "IN_PROGRESS" ? code : undefined })}>{next === "PROVIDER_ON_THE_WAY" ? "Yola Çıktım" : next === "IN_PROGRESS" ? "Hizmete Başladım" : atDoor ? "İşi Tamamladım" : "Hizmeti Tamamla"}</button></section>}
+      {!readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS", "COMPLETED", "DISPUTED"].includes(status) && <OrderContact orderId={order.id} status={status} isProvider={isProvider} otherName={isProvider ? "Müşterin" : order.provider_name} />}
+      {isProvider && !readOnly && status === "COMPLETED" && <CustomerRatingPanel orderId={order.id} />}
+      {isProvider && next && !order.service_completed_at && <section className="commerce-panel"><h2>Siparişi güncelle</h2>{next === "IN_PROGRESS" && <>
+        <div className="commerce-code" aria-live="polite"><h3><ScanFace size={18} aria-hidden /> 1. Face ID ile doğrula</h3>{faceOk ? <p role="status">Doğrulandı: {face?.device}. Birkaç dakika içinde kapı kodunu gir.</p> : <><p className="commerce-help">İşe başlamadan önce profiline kayıtlı telefonlardan biriyle Face ID veya parmak izi onayı ver.</p><button type="button" className="commerce-button" disabled={busy} onClick={checkFace}><ScanFace size={18} aria-hidden /> Face ID ile doğrula</button></>}{faceProblem && <p role="alert" className="commerce-error">{faceProblem.text}{faceProblem.missing && <> <Link href="/provider-dashboard/profile#face-id">Telefonunu ekle</Link></>}</p>}</div>
+        <label className="commerce-field">2. Müşterinin altı haneli kapı kodu<input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} /></label></>}<button type="button" className="commerce-button" disabled={busy || (next === "IN_PROGRESS" && (code.length !== 6 || !faceOk))} onClick={() => (next === "PROVIDER_ON_THE_WAY" ? action({ status: next }) : providerStep(next))}>{next === "PROVIDER_ON_THE_WAY" ? "Yola Çıktım" : next === "IN_PROGRESS" ? "Hizmete Başladım" : atDoor ? "İşi Tamamladım" : "Hizmeti Tamamla"}</button></section>}
       {isCustomer && status === "COMPLETED" && <section className="commerce-panel" id="order-review"><h2>Deneyimini paylaş</h2>{reviewed ? <p role="status">Değerlendirmen kaydedildi.</p> : !reviewEligible ? <p className="commerce-help">Bu hizmet için değerlendirme hakkı bulunmuyor veya uygunluk şu anda doğrulanamıyor.</p> : <form onSubmit={async e => { e.preventDefault(); if (await action({ action: "review", rating: Number(rating), comment })) setReviewed(true); }}><label className="commerce-field">Puan<select required value={rating} onChange={e => setRating(e.target.value)}><option value="">Puan seç</option>{[5,4,3,2,1].map(n => <option value={n} key={n}>{n} / 5</option>)}</select></label><label className="commerce-field">Yorum<textarea minLength={10} maxLength={1000} required rows={3} value={comment} onChange={e => setComment(e.target.value)} /></label><button className="commerce-button" disabled={busy}>Değerlendirmeyi Gönder</button></form>}</section>}
       <section className="commerce-panel"><h2>Sipariş geçmişi</h2><ol className="commerce-history">{events.map(event => <li key={event.id}><span>{orderLabels[event.status]}</span><time dateTime={event.created_at}>{appointment(event.created_at)}</time></li>)}</ol></section>
     </div><aside className="commerce-summary"><p className="commerce-eyebrow">SİPARİŞ ÖZETİ</p><h2>{order.service_name}</h2>{order.variant_name && <p>{order.variant_name}</p>}<dl>{isProvider && <div><dt>Hizmet satış bedelin</dt><dd>{money(order.service_price_minor ?? order.total_minor)}</dd></div>}{extras.length > 0 && order.base_price_minor != null && <div><dt>Paket</dt><dd>{money(order.base_price_minor)}</dd></div>}{extras.length > 0 && <div><dt>Ekstralar</dt><dd>+{money(order.addons_minor ?? extras.reduce((sum, item) => sum + item.total_minor, 0))}</dd></div>}{!isProvider && customerFee > 0 && extras.length === 0 && <div><dt>Hizmet bedeli</dt><dd>{money(order.service_price_minor ?? order.total_minor - customerFee)}</dd></div>}{!isProvider && customerFee > 0 && <div><dt>FUWU hizmet bedeli</dt><dd>+{money(customerFee)}</dd></div>}<div><dt>Ödeme yöntemi</dt><dd>{atDoor ? "Kapıda, iş bitince" : "Online kart"}</dd></div><div><dt>Ödeme durumu</dt><dd>{atDoor ? paymentText(order) : order.payment_status === "PAID" ? "Test ödemesi onaylandı" : order.payment_status === "REFUND_PENDING" ? "İade bekleniyor" : order.payment_status === "REFUNDED" ? "İade edildi" : order.payment_status === "FAILED" ? "Başarısız" : "Ödenmedi"}</dd></div></dl>{!isProvider && <div className="commerce-summary-total"><span>Toplam · tüm ücretler dahil</span><strong>{money(order.total_minor)}</strong></div>}{isCustomer && doorDue && <p className="order-door-pay"><span>İş bitince ustana ödeyeceğin tutar</span><strong>{money(order.total_minor)}</strong><small>Usta hizmete başlamadan ödeme isteyemez. Bu tutarın üstünde bir şey istenirse ödeme yapma, destek iste.</small></p>}{isProvider && atDoor && <p className="order-door-pay"><span>{order.payment_status === "PAID" ? "Müşteriden kapıda tahsil edildi" : "Hizmet bitince müşteriden tahsil edeceğin tutar"}</span><strong>{money(order.total_minor)}</strong><small>Ekstralar dahil sabit tutardır; fazlası istenemez. FUWU payı (komisyon ve hizmet bedeli): {money(platformShare)} · Sana kalan: {money(order.total_minor - platformShare)}.</small></p>}{isProvider && !atDoor && <dl><div><dt>FUWU usta komisyonu{order.provider_commission_bps != null ? ` (%${order.provider_commission_bps / 100})` : ""}</dt><dd>{money(order.commission_minor)}</dd></div><div><dt>Usta brüt hak edişi</dt><dd>{money(order.provider_gross_minor)}</dd></div><div><dt>Kuruluşun bildirdiği işlem masrafı</dt><dd>{order.processor_fee_minor == null ? "Henüz bildirilmedi" : money(order.processor_fee_minor)}</dd></div></dl>}

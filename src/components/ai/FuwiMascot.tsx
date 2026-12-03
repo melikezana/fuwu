@@ -1,11 +1,10 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Fuwi: FUWU'nun yapay zekâ ev asistanının maskotu.
+ * Fuwi: FUWU'nun yapay zekâ ev asistanının işareti.
  *
- * Çatılı bir ev biçimi (FUWU = evin işi) + iki göz + küçük gülümseme + çatıda yapay zekâyı anlatan
- * bir kıvılcım. İnsan yüzü taklit etmez; bir yapay zekâ olduğu ilk bakışta anlaşılır. 20 px'te bile
- * okunur. Renkler yalnızca marka değişkenlerinden gelir.
+ * Çizgi film yüzü yerine sade, teknolojik bir işaret: lacivert daire içinde beyaz yapay zekâ kıvılcımı ve
+ * küçük turuncu kıvılcım. 20 px'te bile okunur; renkler yalnızca marka değişkenlerinden gelir.
  */
 export function FuwiMascot({ className, title = "Fuwi", decorative = false }: { className?: string; title?: string; decorative?: boolean }) {
   return (
@@ -18,22 +17,9 @@ export function FuwiMascot({ className, title = "Fuwi", decorative = false }: { 
       viewBox="0 0 64 64"
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* Gövde: yuvarlatılmış çatılı ev */}
-      <path
-        d="M29.6 6.9a4 4 0 0 1 4.8 0l19.4 14.6A6 6 0 0 1 56.2 26.3V49a9 9 0 0 1-9 9H16.8a9 9 0 0 1-9-9V26.3a6 6 0 0 1 2.4-4.8L29.6 6.9Z"
-        fill="var(--brand-orange)"
-      />
-      {/* Yüz paneli */}
-      <rect x="15" y="27" width="34" height="23" rx="11.5" fill="#fff" />
-      {/* Gözler */}
-      <ellipse className="fuwi-eye" cx="25" cy="37" rx="3.2" ry="3.8" fill="var(--brand-navy)" />
-      <ellipse className="fuwi-eye" cx="39" cy="37" rx="3.2" ry="3.8" fill="var(--brand-navy)" />
-      <circle cx="26.1" cy="35.6" r="1" fill="#fff" />
-      <circle cx="40.1" cy="35.6" r="1" fill="#fff" />
-      {/* Gülümseme */}
-      <path d="M28 43.2c2.3 2.1 5.7 2.1 8 0" stroke="var(--brand-navy)" strokeLinecap="round" strokeWidth="2.4" />
-      {/* Yapay zekâ kıvılcımı */}
-      <path className="fuwi-spark" d="M47.5 6.5l1.5 3.6 3.6 1.5-3.6 1.5-1.5 3.6-1.5-3.6-3.6-1.5 3.6-1.5 1.5-3.6Z" fill="var(--brand-navy)" />
+      <circle cx="32" cy="32" r="31" fill="var(--brand-navy)" />
+      <path d="M30 15c1.6 10.4 6.9 15.7 17 17-10.1 1.3-15.4 6.6-17 17-1.6-10.4-6.9-15.7-17-17 10.1-1.3 15.4-6.6 17-17Z" fill="#fff" />
+      <path className="fuwi-spark" d="M46 11l1.4 3.6L51 16l-3.6 1.4L46 21l-1.4-3.6L41 16l3.6-1.4L46 11Z" fill="var(--brand-orange)" />
     </svg>
   );
 }

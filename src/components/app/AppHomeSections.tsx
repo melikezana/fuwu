@@ -1,26 +1,44 @@
-import Image from "next/image";
+import { ArrowRight, CalendarClock, MapPinned, ReceiptText, Search, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, KeyRound, MessageSquareQuote, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
-import { FuwiMascot } from "@/components/ai/FuwiMascot";
-import { OpenAssistantButton } from "@/components/home/OpenAssistantButton";
 import { appRoutes } from "@/lib/constants/navigation";
+import { OpenAssistantButton } from "@/components/home/OpenAssistantButton";
 
-// Adım görselleri kategori kutucuklarıyla aynı seriden: aynı ışık, açı ve FUWU turuncusu.
-const guideSteps = [
-  { label: "Hizmeti seç", art: "/images/categories/adim-sec.webp" },
-  { label: "Saatini al", art: "/images/categories/adim-saat.webp" },
-  { label: "Güvenle öde", art: "/images/categories/adim-ode.webp" },
+// Uygulamadaki sade dil: 3D görsel ve maskot yok; ince çizgi ikon, kısa metin, yumuşak gölgeli yüzeyler.
+
+const promises = [
+  { icon: ReceiptText, label: "Sabit fiyat" },
+  { icon: ShieldCheck, label: "Güvenli ödeme" },
+  { icon: MapPinned, label: "Konum ve kodla başlar" },
 ] as const;
 
-/** Üç adımda satın alma: okumadan anlaşılan yol haritası. */
-export function AppGuide() {
+/** Ana kartın hemen altındaki tek satır güven vaadi (ayrıntı Güven Merkezi'nde). */
+export function AppPromises() {
   return (
-    <section aria-label="Nasıl çalışır" className="app-section" id="how-it-works">
-      <ol className="app-guide">
-        {guideSteps.map(({ art, label }, index) => (
-          <li key={label}>
-            <span className="app-guide-icon has-art"><Image alt="" className="app-guide-art" draggable={false} height={132} loading="eager" sizes="44px" src={art} width={132} /><b>{index + 1}</b></span>
-            <span>{label}</span>
+    <section aria-label="FUWU güvencesi" className="app-promises" id="trust">
+      <ul>
+        {promises.map(({ icon: Icon, label }) => <li key={label}><Link href={appRoutes.trustCenter}><Icon aria-hidden size={15} />{label}</Link></li>)}
+      </ul>
+      <Link href={appRoutes.trustCenter}>Nasıl korunuyorum?</Link>
+    </section>
+  );
+}
+
+const steps = [
+  { icon: Search, title: "Hizmetini seç", text: "Paketler ve fiyatlar baştan belli; teklif beklemek yok." },
+  { icon: CalendarClock, title: "Saatini al", text: "Ustanın takvimindeki boş saatten randevun anında kesinleşir." },
+  { icon: ShieldCheck, title: "Güvenle öde", text: "Paran, iş bitip sen onaylayana kadar FUWU güvencesinde kalır." },
+] as const;
+
+/** Nasıl çalışır: üç adım, numaralı ve sade. */
+export function AppHowItWorks() {
+  return (
+    <section aria-labelledby="app-how-title" className="app-section" id="how-it-works">
+      <div className="app-section-head"><h2 id="app-how-title">Nasıl çalışır?</h2></div>
+      <ol className="app-steps">
+        {steps.map(({ icon: Icon, title, text }, index) => (
+          <li key={title}>
+            <span className="app-step-icon"><Icon aria-hidden size={18} /></span>
+            <span className="app-step-text"><small>{`0${index + 1}`}</small><strong>{title}</strong><span>{text}</span></span>
           </li>
         ))}
       </ol>
@@ -28,69 +46,35 @@ export function AppGuide() {
   );
 }
 
-const promos = [
-  { tone: "navy", icon: ReceiptText, title: "Fiyat baştan belli", text: "Ödeme ekranında sürpriz yok.", cta: "Hizmetlere bak", href: appRoutes.catalog },
-  { tone: "green", icon: ShieldCheck, title: "Paran güvende", text: "İş bitip sen onaylayana kadar ustaya geçmez.", cta: "Nasıl?", href: appRoutes.trustCenter },
-  { tone: "orange", icon: Wrench, title: "Usta mısın?", text: "Hizmetini FUWU’da sat, takvimini yönet.", cta: "Usta ol", href: appRoutes.providerApplication },
-] as const;
-
-/** Kaydırmalı kampanya/bilgi kartları. */
-export function AppPromos() {
-  return (
-    <section aria-label="FUWU ile" className="app-section">
-      <ul className="app-rail app-promos">
-        {promos.map(({ tone, icon: Icon, title, text, cta, href }) => (
-          <li className="app-rail-item is-wide" key={title}>
-            <Link className={`app-promo is-${tone}`} href={href}>
-              <span className="app-promo-icon"><Icon aria-hidden size={22} /></span>
-              <strong>{title}</strong>
-              <span>{text}</span>
-              <span className="app-promo-cta">{cta}<ArrowRight aria-hidden size={15} /></span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** Ne lazım bilmeyen için yönlendirme: Fuwi'ye anlat. */
+/** Ne lazım bilmeyen için yapay zekâ girişi: lacivert, tek satır. */
 export function AppFuwiCard() {
   return (
     <section aria-labelledby="app-fuwi-title" className="app-section">
       <div className="app-fuwi">
-        <FuwiMascot className="app-fuwi-mascot" decorative />
+        <span aria-hidden className="app-fuwi-mark"><Sparkles size={20} /></span>
         <div className="app-fuwi-text">
-          <h2 id="app-fuwi-title">Ne lazım, emin değil misin?</h2>
-          <p>Yaz ya da fotoğraf çek; Fuwi doğru hizmeti bulsun.</p>
+          <h2 id="app-fuwi-title">Hangisi lazım, emin değil misin?</h2>
+          <p>Yaz ya da fotoğraf çek; Fuwi AI doğru hizmeti bulsun.</p>
         </div>
-        <OpenAssistantButton className="app-fuwi-button" label="Fuwi’ye sor" />
+        <OpenAssistantButton className="app-fuwi-button" label="Fuwi AI’ya sor" />
       </div>
       <p className="app-footnote">Fuwi bir yapay zekâ asistanıdır. Acil durumda 112’yi, gaz kokusunda 187’yi ara.</p>
     </section>
   );
 }
 
-const trust = [
-  { icon: ReceiptText, label: "Fiyat baştan belli" },
-  { icon: BadgeCheck, label: "Usta kimliğiyle gelir" },
-  { icon: KeyRound, label: "İş, senin kodunla kapanır" },
-  { icon: MessageSquareQuote, label: "Yorumlar gerçek" },
-] as const;
-
-/** Güven vaatleri: tek satır ikon + kısa etiket; ayrıntı Güven Merkezi'nde. */
-export function AppTrustStrip() {
+/** Usta olmak isteyen için açık giriş: başvuru formuna götürür (Fuwi'ye "usta olmak istiyorum" demek de aynı yere çıkar). */
+export function AppProviderCta() {
   return (
-    <section aria-labelledby="app-trust-title" className="app-section" id="trust">
-      <div className="app-section-head">
-        <h2 id="app-trust-title">Neden FUWU?</h2>
-        <Link href={appRoutes.trustCenter}>Detay</Link>
-      </div>
-      <ul className="app-trust">
-        {trust.map(({ icon: Icon, label }) => (
-          <li key={label}><span><Icon aria-hidden size={20} /></span>{label}</li>
-        ))}
-      </ul>
+    <section aria-labelledby="app-provider-cta-title" className="app-section">
+      <Link className="app-provider-cta" href={appRoutes.providerApplication}>
+        <span aria-hidden className="app-provider-cta-mark"><Wrench size={20} /></span>
+        <span className="app-provider-cta-text">
+          <strong id="app-provider-cta-title">Usta mısın? FUWU’dan iş al</strong>
+          <span>Birkaç adımda başvur. Fiyatını ve saatlerini sen belirle, ödemen FUWU güvencesinde.</span>
+        </span>
+        <span className="app-provider-cta-go">Usta ol<ArrowRight aria-hidden size={16} /></span>
+      </Link>
     </section>
   );
 }

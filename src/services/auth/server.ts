@@ -2,6 +2,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { getPublicErrorMessage, handleServiceError } from "@/lib/errors";
 import {
   createSupabaseServerClient,
+  getBearerToken,
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
@@ -57,7 +58,7 @@ async function getServerUser(supabase: ServerAuthSupabaseClient) {
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser((await getBearerToken()) ?? undefined);
 
   if (error) {
     if (error.message === "Auth session missing!") {
