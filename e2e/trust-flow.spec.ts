@@ -30,8 +30,15 @@ test("FUWU Güvence: two-sided location, provider Face ID, door code, completion
   expect(faceOk.error).toBeNull();
   await p.reload(); await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible();
   await c.reload();
-  // İki tarafın taze konumu gelince kapı kodu müşteride belirir (gerekirse "Kodu şimdi göster").
-  await expect.poll(async () => (await db.from("order_presence").select("side").eq("order_id", id!)).data?.length ?? 0, { timeout: 30_000 }).toBe(2);
+  // İki taraf da konumunu açar (izin önceden verildiyse kendiliğinden açılır); yan yana gelince kapı kodu müşteride belirir.
+  for (const page of [p, c]) {
+   const open = page.getByRole("button", { name: "Konumumu aç", exact: true });
+   if (await open.isVisible()) await open.click();
+  }
+  const panel = (page: typeof c) => page.locator(".commerce-code").filter({ hasText: "Konum doğrulaması" });
+  await expect(panel(c), "customer location panel").toContainText("Usta yanında", { timeout: 30_000 });
+  await expect(panel(p), "provider location panel").toContainText("Müşteri yanında", { timeout: 30_000 });
+  expect((await db.from("order_presence").select("side").eq("order_id", id!)).data?.length).toBe(2);
   const doorCode = c.getByLabel("Kapı kodun"), show = c.getByRole("button", { name: "Kodu şimdi göster", exact: true });
   await expect(doorCode.or(show)).toBeVisible();
   if (!(await doorCode.isVisible())) await show.click();
