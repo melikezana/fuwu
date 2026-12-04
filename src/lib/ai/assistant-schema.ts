@@ -56,6 +56,8 @@ export type AssistantAnalyzeResponse = {
   /** true: yapay zekâya ulaşılamadı, kural tabanlı hızlı değerlendirme döndü. */
   degraded?: boolean;
   services?: import("@/lib/ai/service-recommendations").RecommendedService[];
+  /** Fuwi'nin seçtiği en iyi ustalar (ilçe biliniyorsa): en yakın saat, puan ve fiyata göre sıralı. */
+  matches?: import("@/lib/ai/assistant-match").AssistantMatch[];
   conversationId: string | null;
   imageReference: string | null;
   providers: RecommendedProvider[];

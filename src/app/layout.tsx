@@ -27,6 +27,7 @@ import "@/styles/trust.css";
 import "@/styles/growth.css";
 import "@/styles/demo.css";
 import "@/styles/app-native.css";
+import "@/styles/fuwi-entry.css";
 
 // "optional" + preload:false ile yazı tipi çoğu ilk ziyarette hiç yüklenmiyor, site yedek
 // yazı tipiyle (Arial benzeri) görünüyordu. "swap" + önyükleme: Inter her zaman gelir; yedek

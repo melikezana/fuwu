@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Camera, CheckCircle2, FileText, Loader2, Plus, Send, Trash2, Upload } from "lucide-react";
 import { attachPartnerDocument } from "@/app/provider-dashboard/profile/partner-actions";
 import { DOCUMENT_MAX_FILES, DocumentPrepareError, documentFileProblem, prepareDocumentUpload } from "@/lib/trust/combine-documents";
+import { sortDocuments } from "@/lib/trust/document-sort";
 import { useHydrated } from "@/lib/useHydrated";
 
 export type DocumentCenterItem = {
@@ -31,6 +32,8 @@ export function DocumentCenter({ items }: { items: DocumentCenterItem[] }) {
   const ready = useHydrated();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [sendingAll, setSendingAll] = useState(false);
+  const [unsorted, setUnsorted] = useState<File[]>([]);
+  const [bulkMessage, setBulkMessage] = useState("");
   const busy = useRef(false);
   const draft = (code: string) => drafts[code] ?? emptyDraft;
   const patch = (code: string, next: Partial<Draft>) => setDrafts(all => ({ ...all, [code]: { ...(all[code] ?? emptyDraft), ...next } }));
@@ -40,7 +43,7 @@ export function DocumentCenter({ items }: { items: DocumentCenterItem[] }) {
   const allPreviews = useRef<string[]>([]);
   useEffect(() => () => allPreviews.current.forEach(url => URL.revokeObjectURL(url)), []);
 
-  function addFiles(code: string, list: FileList | null) {
+  function addFiles(code: string, list: FileList | File[] | null) {
     if (!list?.length) return;
     const current = draft(code);
     const picked = Array.from(list);
@@ -58,6 +61,23 @@ export function DocumentCenter({ items }: { items: DocumentCenterItem[] }) {
       phase: "idle",
       message: problem ?? (picked.length > room ? `Bir belgeye en fazla ${DOCUMENT_MAX_FILES} sayfa eklenebilir.` : ""),
     });
+  }
+
+  /** Tek seferde seçilen dosyalar türlerine ayrılır; adından anlaşılamayanın türünü usta seçer. */
+  function addBulk(list: FileList | null) {
+    if (!list?.length) return;
+    const { groups, unsorted: rest } = sortDocuments(Array.from(list), items.map(item => item.code));
+    groups.forEach((files, code) => addFiles(code, files));
+    const placed = [...groups.values()].reduce((sum, files) => sum + files.length, 0);
+    setUnsorted(current => [...current, ...rest].slice(0, 20));
+    setBulkMessage([placed ? `${placed} dosya türüne yerleşti.` : "", rest.length ? `${rest.length} dosyanın türünü seç.` : ""].filter(Boolean).join(" "));
+  }
+
+  function assign(index: number, code: string) {
+    const file = unsorted[index];
+    if (!file || !code) return;
+    addFiles(code, [file]);
+    setUnsorted(current => current.filter((_, i) => i !== index));
   }
 
   function removeFile(code: string, index: number) {
@@ -123,9 +143,32 @@ export function DocumentCenter({ items }: { items: DocumentCenterItem[] }) {
         <div><strong>{items.filter(item => item.current && item.current.tone === "orange").length}</strong><span>incelemede</span></div>
         <div className={missingRequired ? "is-alert" : undefined}><strong>{missingRequired}</strong><span>eksik zorunlu belge</span></div>
       </section>
-      <p className="doc-intro">
-        Her belgeyi kendi kartından yükle. Bir belgenin birden fazla sayfası varsa (ör. kimliğin ön ve arka yüzü, birkaç sertifika) hepsini aynı karta ekle; tek PDF&apos;te birleşir. Birden fazla kartı doldurup en alttaki <strong>Hepsini gönder</strong> düğmesiyle tek seferde gönderebilirsin. Belgeler müşterilere gösterilmez.
-      </p>
+      <section className="doc-bulk" aria-labelledby="doc-bulk-title" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (ready) addBulk(event.dataTransfer.files); }}>
+        <label className="doc-bulk-drop" htmlFor="doc-bulk-input">
+          <Upload size={28} aria-hidden />
+          <strong id="doc-bulk-title">Belgeleri tek seferde ekle</strong>
+          <span>Fotoğraf ya da PDF, birden fazla. Türlerine biz ayırırız.</span>
+        </label>
+        <input accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="sr-only" disabled={!ready} id="doc-bulk-input" multiple onChange={event => { addBulk(event.currentTarget.files); event.currentTarget.value = ""; }} type="file" />
+        {bulkMessage ? <p className="doc-bulk-status" role="status">{bulkMessage}</p> : null}
+        {unsorted.length ? (
+          <ul className="doc-unsorted" aria-label="Türü seçilecek dosyalar">
+            {unsorted.map((file, index) => (
+              <li key={`${file.name}-${file.size}-${index}`}>
+                <span className="doc-unsorted-name">{file.name}</span>
+                <label><span className="sr-only">{file.name} hangi belge?</span>
+                  <select defaultValue="" onChange={event => assign(index, event.currentTarget.value)}>
+                    <option disabled value="">Hangi belge?</option>
+                    {items.map(item => <option key={item.code} value={item.code}>{item.label}</option>)}
+                  </select>
+                </label>
+                <button aria-label={`${file.name} dosyasını çıkar`} onClick={() => setUnsorted(current => current.filter((_, i) => i !== index))} type="button"><Trash2 size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+      <p className="doc-intro">Ya da her belgeyi kendi kartına ekle. Çok sayfalı belge tek PDF olur; hazır olanları <strong>Hepsini gönder</strong> ile birlikte gönder.</p>
 
       <div className="doc-list">
         {items.map(item => {

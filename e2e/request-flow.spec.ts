@@ -7,11 +7,13 @@ test.describe("direct purchase entry", () => {
     await expect(page).toHaveURL(url => url.pathname === "/services" && url.searchParams.get("category") === "tesisat" && url.searchParams.get("district") === "Kadıköy" && !url.searchParams.has("offer_amount"));
     await expect(page.getByTestId("request-form")).toHaveCount(0);
   });
-  test("home offers direct purchasing and provider onboarding", async ({ page }) => {
+  test("home opens with the single Fuwi entry for customers and provider onboarding", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Usta kapında. Paran güvende.", exact: true, level: 1 })).toBeVisible();
-    await expect(page.getByRole("search", { name: "Hizmet arama" }).getByRole("button", { name: "Ara", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Usta mısın\?/ })).toHaveAttribute("href", "/provider-application");
+    await expect(page.getByRole("heading", { name: "Ne lazım?", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole("search", { name: "Fuwi'ye sor" }).getByRole("button", { name: "Gönder", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Usta ol", exact: true }).click();
+    await expect(page.getByRole("log")).toContainText("Hangi işi yapıyorsun?");
+    await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
   test("all eleven active categories retain district filters and expose the real catalog", async ({ page }) => {
