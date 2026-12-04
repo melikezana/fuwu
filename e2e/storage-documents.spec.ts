@@ -26,6 +26,8 @@ test(`private ${documentType} document upload, review, owner/admin download, for
  const send = form.getByRole("button", { name: "Bu belgeyi gönder", exact: true });
  const pages = form.locator("ol.doc-pages");
  const clear = () => form.getByRole("button", { name: "1. sayfayı çıkar", exact: true }).click();
+ // Seçici sayfa etkileşime hazır olunca (hydration) açılır; erken seçilen dosya yok sayılmasın.
+ await expect(picker).toBeEnabled();
  await picker.setInputFiles({ name: "E2E-invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF") });
  await send.click();
  await expect(form.getByRole("alert")).toContainText("eşleşmeli");
