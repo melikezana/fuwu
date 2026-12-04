@@ -20,7 +20,7 @@ test.describe("direct purchase entry", () => {
     skipUnlessLocalSupabase();
     await page.addInitScript(() => localStorage.setItem("fuwu:district", "Kadıköy"));
     await page.goto("/");
-    await page.getByLabel("Ne lazım?").fill("Mutfakta musluk damlatıyor");
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Mutfakta musluk damlatıyor");
     await page.getByRole("button", { name: "Gönder", exact: true }).click();
     const log = page.getByRole("log");
     await expect(log).toContainText("Mutfakta musluk damlatıyor");
