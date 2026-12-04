@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etaMinutes, haversineMeters, pickZoom, project } from "@/components/commerce/ProviderLiveMap";
+import { etaMinutes, haversineMeters, pickZoom, project, stageFor } from "@/components/commerce/ProviderLiveMap";
 
 const kadikoy = { lat: 40.9875, lng: 29.0286 };
 const moda = { lat: 40.9806, lng: 29.0253 };
@@ -22,9 +22,14 @@ describe("canlı harita yardımcıları", () => {
     expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(170);
     expect(pickZoom(kadikoy, null)).toBe(16);
   });
+  it("Martı gibi aşamalar: 1 km içinde yaklaşıyor, 200 m içinde kapıda", () => {
+    expect(stageFor(1500)).toBe("way");
+    expect(stageFor(900)).toBe("near");
+    expect(stageFor(150)).toBe("door");
+  });
   it("varış süresini en az 1 dakika olarak tahmin eder", () => {
     expect(etaMinutes(null)).toBeNull();
     expect(etaMinutes(50)).toBe(1);
-    expect(etaMinutes(3300)).toBe(10);
+    expect(etaMinutes(3300)).toBe(13);
   });
 });

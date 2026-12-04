@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { Navigation } from "lucide-react";
 
-// Usta yoldayken canlı konum (Martı TAG / Uber kalıbı), mobil uygulamadaki haritanın web karşılığı.
+// Usta yoldayken iki taraflı canlı takip (Martı TAG / Uber kalıbı), mobil uygulamadaki haritanın web karşılığı:
+// usta ve sen aynı haritada, aradaki yol kesikli çizgi, aşama (yolda → yaklaşıyor → kapıda) ve tahmini varış.
 // Konum yalnızca o siparişin müşterisine ve yalnızca "yolda" durumunda döner (trust_provider_position).
 // Müşterinin kendi konumu yalnızca tarayıcı izni zaten verilmişse okunur; yeni izin penceresi açılmaz
 // ve müşterinin konumu bu bileşenden hiçbir yere gönderilmez (yalnızca tahmini varış süresi için).
@@ -10,11 +11,16 @@ import { Navigation } from "lucide-react";
 type Point = { lat: number; lng: number };
 type ProviderPosition = Point & { accuracy_m: number; recorded_at: string };
 
-const POLL_MS = 10_000;
+const POLL_MS = 5_000;
 const TILE = 256;
 const MAP_HEIGHT = 240;
 const HALF_SPAN_X = 640;
 const CITY_METERS_PER_MIN = 330;
+const ROAD_FACTOR = 1.3;
+export const NEAR_METERS = 1000;
+export const DOOR_METERS = 200;
+export type TrackStage = "way" | "near" | "door";
+export const stageFor = (distance: number): TrackStage => (distance <= DOOR_METERS ? "door" : distance <= NEAR_METERS ? "near" : "way");
 
 export function haversineMeters(a: Point, b: Point) {
   const rad = Math.PI / 180;
@@ -40,7 +46,7 @@ export function pickZoom(a: Point, b: Point | null) {
 }
 
 export function etaMinutes(meters: number | null) {
-  return meters == null ? null : Math.max(1, Math.round(meters / CITY_METERS_PER_MIN));
+  return meters == null ? null : Math.max(1, Math.round((meters * ROAD_FACTOR) / CITY_METERS_PER_MIN));
 }
 
 function secondsAgo(iso: string, now: number) {
@@ -91,7 +97,8 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
 
   const meters = position && home ? Math.round(haversineMeters(position, home)) : serverDistance;
   const eta = etaMinutes(meters);
-  const headline = eta ? `${providerName} yolda · yaklaşık ${eta} dk` : `${providerName} yolda`;
+  const stage = meters == null ? null : stageFor(meters);
+  const headline = stage === "door" ? `${providerName} kapıda` : eta ? `${providerName} ${stage === "near" ? "yaklaşıyor" : "yolda"} · ~${eta} dk` : `${providerName} yolda`;
 
   if (!position) {
     return <section className="commerce-panel live-map-panel" aria-live="polite">
@@ -114,12 +121,15 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     }
   }
   const at = (p: { x: number; y: number }) => ({ left: `calc(50% + ${Math.round(p.x - cx)}px)`, top: `calc(50% + ${Math.round(p.y - cy)}px)` });
+  // Usta ile sen arasındaki kesikli çizgi: başlangıcı ustada, açısı ve boyu iki nokta arasından.
+  const route = (from: { x: number; y: number }, to: { x: number; y: number }) => ({ ...at(from), width: `${Math.round(Math.hypot(to.x - from.x, to.y - from.y))}px`, transform: `rotate(${Math.atan2(to.y - from.y, to.x - from.x)}rad)` });
 
   return <section className="commerce-panel live-map-panel" aria-live="polite">
-    <h2><Navigation size={19} aria-hidden /> {headline}</h2>
+    <h2 className={stage ? `live-map-stage is-${stage}` : undefined}><Navigation size={19} aria-hidden /> {headline}</h2>
     <div className="live-map" role="img" aria-label={`Haritada ${providerName} ve ${home ? "senin konumun" : "ustanın konumu"}${meters != null ? `; aradaki mesafe yaklaşık ${meters >= 1000 ? `${(meters / 1000).toFixed(1).replace(".", ",")} km` : `${meters} m`}` : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Harita karoları 256 px sabit; next/image optimizasyonu gereksiz trafik ve gecikme ekler. */}
       {tiles.map(t => <img key={t.key} className="live-map-tile" src={t.src} alt="" width={TILE} height={TILE} loading="lazy" decoding="async" draggable={false} style={{ left: `calc(50% + ${Math.round(t.left)}px)`, top: `calc(50% + ${Math.round(t.top)}px)` }} />)}
+      {ph && <span className="live-map-route" style={route(pp, ph)} aria-hidden />}
       {ph && <span className="live-map-pin is-home" style={at(ph)} aria-hidden>Sen</span>}
       <span className="live-map-pin is-provider" style={at(pp)} aria-hidden>Usta</span>
       <a className="live-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap katkıcıları</a>

@@ -35,7 +35,9 @@
 .fuwi-card { display: grid; gap: 16px; padding: 22px; border-radius: 28px; background: var(--fuwu-navy); color: #fff; box-shadow: 0 20px 40px rgba(10, 37, 64, 0.22); }
 .fuwi-card-top { display: flex; align-items: center; gap: 14px; }
 .fuwi-card-top > div { display: grid; gap: 4px; min-width: 0; }
-.fuwi-card-top strong { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.fuwi-card-top strong, .fuwi-provider-link { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.fuwi-provider-link { display: inline-flex; align-items: center; min-height: 32px; color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 4px; }
+.fuwi-provider-link:hover { text-decoration-color: var(--fuwu-orange); }
 .fuwi-card-top > div span { color: rgba(255, 255, 255, 0.74); font-size: 14px; }
 .fuwi-avatar { display: grid; flex: none; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--fuwu-orange) center / cover no-repeat; color: var(--fuwu-navy); font-size: 20px; font-weight: 800; }
 .fuwi-reasons { margin: 0; color: var(--fuwu-orange); font-size: 13px; font-weight: 700; }

@@ -269,7 +269,7 @@ function TurnView({ turn, districts, categories, onDistrict, onCategory, onUsta 
           <article className="fuwi-card" aria-label={`Önerilen usta: ${best.providerName}`}>
             <div className="fuwi-card-top">
               {best.profileImageUrl ? <span className="fuwi-avatar" style={{ backgroundImage: `url(${JSON.stringify(best.profileImageUrl)})` }} aria-hidden /> : <span className="fuwi-avatar" aria-hidden>{initials(best.providerName)}</span>}
-              <div><strong>{best.providerName}</strong><span>{[best.variantName || best.serviceName, best.rating ? `★ ${best.rating.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : null].filter(Boolean).join(" · ")}</span></div>
+              <div><Link className="fuwi-provider-link" href={`/providers/${best.providerId}`}>{best.providerName}</Link><span>{[best.variantName || best.serviceName, best.rating ? `★ ${best.rating.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}` : null].filter(Boolean).join(" · ")}</span></div>
             </div>
             {best.reasons.length ? <p className="fuwi-reasons">{best.reasons.join(" · ")}</p> : null}
             <dl className="fuwi-facts">
