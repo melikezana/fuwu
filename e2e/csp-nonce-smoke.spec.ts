@@ -78,7 +78,8 @@ test.describe("CSP nonce smoke", () => {
   test("AI assistant photo upload path has no CSP console violations", async ({ page }) => {
     const violations = collectCspViolations(page);
 
-    await gotoAndExpectNoCspViolations(page, "/", violations);
+    // Ana sayfanın kendisi Fuwi girişi; yüzen Fuwi/destek düğmesi diğer sayfalarda açılır.
+    await gotoAndExpectNoCspViolations(page, "/services", violations);
     await page
       .getByRole("button", { name: /Fuwi ve destek panelini aç/i })
       .click();

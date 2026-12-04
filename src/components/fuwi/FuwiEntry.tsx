@@ -232,6 +232,8 @@ function TurnView({ turn, districts, categories, onDistrict, onCategory, onUsta 
     case "emergency":
       return <div className="fuwi-emergency" role="alert"><p>{turn.text}</p><a href="tel:112"><Phone size={18} aria-hidden /> 112&apos;yi ara</a></div>;
     case "ask-category":
+      // Meslek listesi okunamazsa başvuru formu doğrudan açılır (form kendi listesini yeniden yükler).
+      if (!categories.length) return <Link className="fuwi-primary" href={appRoutes.providerApplication}>Başvuru formunu aç</Link>;
       return <div className="fuwi-options">{categories.map(option => <button type="button" key={option.id} onClick={() => onCategory(option)}>{option.name}</button>)}</div>;
     case "ask-district": {
       const needle = fold(filter.trim());

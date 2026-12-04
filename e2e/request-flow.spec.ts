@@ -16,6 +16,24 @@ test.describe("direct purchase entry", () => {
     await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
+  test("Fuwi answers a spoken-style problem with the best provider or a bookable service", async ({ page }) => {
+    skipUnlessLocalSupabase();
+    await page.addInitScript(() => localStorage.setItem("fuwu:district", "Kadıköy"));
+    await page.goto("/");
+    await page.getByLabel("Ne lazım?").fill("Mutfakta musluk damlatıyor");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    const log = page.getByRole("log");
+    await expect(log).toContainText("Mutfakta musluk damlatıyor");
+    await expect(log.getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+    const confirm = log.getByRole("link", { name: "Onayla", exact: true });
+    if (await confirm.count()) {
+      const href = new URL(await confirm.getAttribute("href") ?? "", "http://fuwu.test");
+      expect(href.pathname).toMatch(/^\/services\//);
+      expect(href.searchParams.get("slot")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      await confirm.click();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+  });
   test("all eleven active categories retain district filters and expose the real catalog", async ({ page }) => {
     skipUnlessLocalSupabase();
     const slugs=["bahce-bakimi","boya-badana","cilingir","elektrik-hizmeti","hali-yikama","havuz-bakimi","klima-beyaz-esya","mobilya-montaj","nakliye-yardimi","temizlik","tesisat"];

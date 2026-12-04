@@ -303,7 +303,8 @@ export function FuwuAssistantWidget() {
           )
         ) : null}
 
-        {!isOpen ? (
+        {/* Ana sayfanın ilk ekranı zaten Fuwi: aynı yerde ikinci bir Fuwi düğmesi gösterilmez (destek olayları yine çalışır). */}
+        {!isOpen && pathname !== "/" ? (
           <button
             aria-label="Fuwi&apos;ye sor: Fuwi ve destek panelini aç"
             aria-expanded={isOpen}
