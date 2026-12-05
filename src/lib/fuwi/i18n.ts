@@ -13,14 +13,6 @@ export const FUWI_LANGS: { code: FuwiLocale; label: string; name: string; speech
 export const speechLang = (locale: FuwiLocale) => FUWI_LANGS.find(item => item.code === locale)?.speech ?? "tr-TR";
 export const isRtl = (locale: FuwiLocale) => locale === "ar";
 
-/** Cihaz dilinden Fuwi dili: desteklenmiyorsa Türkçe. */
-export function deviceFuwiLocale(languages: readonly string[] | undefined): FuwiLocale {
-  for (const language of languages ?? []) {
-    const code = language.toLowerCase().slice(0, 2);
-    if (code === "tr" || code === "en" || code === "ar" || code === "ru") return code;
-  }
-  return "tr";
-}
 
 const tr = {
   title: "Ne lazım?", hint: "Dokun ve söyle", listening: "Dinliyorum… Bitince bekle, kendim gönderirim.", transcribing: "Yazıya çevriliyor…",

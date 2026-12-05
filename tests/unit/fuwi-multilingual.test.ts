@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectCategory, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { detectAssistantIntent } from "@/lib/ai/intents";
 import { localeInstruction, parseFuwiLocale } from "@/lib/ai/locale";
-import { FUWI_TEXT, deviceFuwiLocale, docLabelIn, reasonIn, slotLabelIn, speechLang } from "@/lib/fuwi/i18n";
+import { FUWI_TEXT, docLabelIn, reasonIn, slotLabelIn, speechLang } from "@/lib/fuwi/i18n";
 
 const NOW = Date.parse("2026-12-05T09:00:00+03:00");
 
@@ -16,10 +16,8 @@ describe("Fuwi dilleri", () => {
     expect(localeInstruction("ru")).toContain("Rusça");
   });
 
-  it("cihaz dilinden seçer, ses tanıma kodunu verir", () => {
-    expect(deviceFuwiLocale(["de-DE", "ru-RU"])).toBe("ru");
-    expect(deviceFuwiLocale(["fr-FR"])).toBe("tr");
-    expect(deviceFuwiLocale(undefined)).toBe("tr");
+  it("ses tanıma kodunu verir", () => {
+    expect(speechLang("tr")).toBe("tr-TR");
     expect(speechLang("ar")).toBe("ar-SA");
     expect(speechLang("en")).toBe("en-US");
   });

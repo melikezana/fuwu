@@ -2,9 +2,9 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { parseFuwiLocale, type FuwiLocale } from "@/lib/ai/locale";
-import { deviceFuwiLocale } from "@/lib/fuwi/i18n";
 
-// Fuwi dili yalnızca bu tarayıcıda tutulur. Seçim yoksa cihaz dili (TR/EN/AR/RU), o da yoksa Türkçe.
+// Fuwi dili yalnızca bu tarayıcıda tutulur. Varsayılan her zaman Türkçe; İngilizce, Arapça ve Rusça kullanıcı seçince açılır
+// (tarayıcısı İngilizce olan Türk kullanıcı da Türkçe başlar).
 const STORAGE_KEY = "fuwu:fuwi-lang";
 const CHANGE_EVENT = "fuwu:fuwi-lang-change";
 let memoryLocale = "";
@@ -16,7 +16,7 @@ function read(): FuwiLocale {
   } catch {
     stored = memoryLocale;
   }
-  return stored ? parseFuwiLocale(stored) : deviceFuwiLocale(typeof navigator === "undefined" ? undefined : navigator.languages);
+  return parseFuwiLocale(stored);
 }
 
 function subscribe(onChange: () => void) {

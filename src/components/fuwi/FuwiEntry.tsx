@@ -68,7 +68,7 @@ function smsError(error: { code?: string; status?: number; message?: string }, t
 
 function LangSwitch({ locale, onChange, label }: { locale: FuwiLocale; onChange: (locale: FuwiLocale) => void; label: string }) {
   return (
-    <div className="fuwi-langs" role="group" aria-label={label}>
+    <div className="fuwi-langs" role="group" aria-label={label} dir="ltr">
       {FUWI_LANGS.map(item => (
         <button type="button" key={item.code} lang={item.code} aria-pressed={item.code === locale} aria-label={item.name} title={item.name} onClick={() => onChange(item.code)}>{item.label}</button>
       ))}
