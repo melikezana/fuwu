@@ -70,7 +70,7 @@ function LangSwitch({ locale, onChange, label }: { locale: FuwiLocale; onChange:
   return (
     <div className="fuwi-langs" role="group" aria-label={label} dir="ltr">
       {FUWI_LANGS.map(item => (
-        <button type="button" key={item.code} lang={item.code} aria-pressed={item.code === locale} aria-label={item.name} title={item.name} onClick={() => onChange(item.code)}>{item.label}</button>
+        <button type="button" key={item.code} lang={item.code} aria-pressed={item.code === locale} title={item.name} onClick={() => onChange(item.code)}>{item.label}<span className="sr-only"> {item.name}</span></button>
       ))}
     </div>
   );
