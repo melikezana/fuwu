@@ -13,7 +13,7 @@ const normalize = (value: string) =>
     .normalize("NFD")
     .replace(/\p{M}/gu, "");
 
-const categoryKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = [
+const turkishKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = [
   ["electric", ["elektrik", "priz", "sigorta", "pano", "kablo", "lamba", "avize", "aydinlatma", "kacak akim", "salter", "anahtar yanmiyor", "isik"]],
   ["plumbing", ["tesisat", "musluk", "batarya", "lavabo", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "klozet", "rezervuar", "sifon", "boru", "kombi su", "sofben", "su kacir", "su damli"]],
   ["white_goods", ["klima", "camasir makinesi", "bulasik makinesi", "buzdolabi", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator"]],
@@ -26,10 +26,59 @@ const categoryKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]>
   ["renovation", ["tadilat", "fayans", "seramik", "parke", "mutfak yenile", "banyo yenile", "yenilemek", "seramik yap", "kartonpiyer", "laminant"]],
 ];
 
+// Fuwi İngilizce, Arapça ve Rusça da konuşur: yapay zekâya ulaşılamadığında bu dillerde de doğru kategori ve
+// acil durum yakalanmalı. Sözcükler yukarıdakiyle aynı biçimde sadeleştirilir (aksanlar, hemze, й/ё işaretleri).
+// Eşit puanda listede önce gelen kategori kazanır; kısa ve başka sözcüklerin içinde geçen kökler kullanılmaz.
+const intlKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = [
+  ["electric", ["electric", "socket", "power outlet", "fuse", "circuit breaker", "wiring", "light switch", "chandelier", "power cut", "no power",
+    "электри", "розетк", "предохранител", "проводк", "выключател", "люстр", "нет света",
+    "كهرباء", "كهربا", "مقبس", "فيشة", "قاطع كهرب", "اسلاك", "انارة", "لمبة", "ثريا"]],
+  ["plumbing", ["plumb", "leak", "pipe", "faucet", "sink", "drain", "clog", "blocked toilet", "toilet", "water heater",
+    "сантех", "протека", "течет", "капает", "труб", "смесител", "раковин", "засор", "унитаз", "канализац", "бойлер",
+    "سباك", "تسريب", "تسرب", "انبوب", "ماسورة", "حنفية", "مغسلة", "بالوعة", "انسداد", "مسدود", "مرحاض", "سخان"]],
+  ["white_goods", ["air condition", "air-con", "aircon", "washing machine", "dishwasher", "fridge", "refrigerator", "oven", "tumble dryer", "freezer", "appliance",
+    "кондиционер", "стиральн", "посудомо", "холодильник", "духовк", "сушильн", "морозильн", "бытовой техник",
+    "مكيف", "تكييف", "غسالة", "جلاية", "ثلاجة", "براد", "فرن", "نشافة", "مجفف", "فريزر"]],
+  ["locksmith", ["locksmith", "locked out", "door lock", "lost my key", "lost key", "keys inside", "open the door", "door won't open",
+    "замок", "замка", "ключ", "дверь не открыва", "захлопнул", "вскрыть двер", "открыть двер",
+    "قفل", "مفتاح", "مفاتيح", "فتح الباب", "الباب مقفل"]],
+  ["cleaning", ["clean", "carpet", "sofa", "stain", "window wash", "mould", "mold",
+    "уборк", "убрать квартир", "чистк", "мойка окон", "ковер", "ковр", "диван", "пятн", "плесен",
+    "تنظيف", "نظافة", "سجاد", "كنب", "بقع", "عفن"]],
+  ["painting", ["paint", "plaster", "ceiling stain", "wall repair",
+    "покрас", "краск", "штукатур", "побел",
+    "دهان", "طلاء", "صبغ", "جبس", "معجون"]],
+  ["furniture", ["furniture", "assembl", "wardrobe", "shelf", "shelves", "ikea", "mount the tv", "tv on the wall", "wall mount",
+    "мебел", "сборк", "собрать", "шкаф", "полк", "икеа", "повесить телевизор",
+    "اثاث", "تركيب", "خزانة", "دولاب", "ايكيا", "تعليق التلفزيون"]],
+  ["moving", ["moving house", "move house", "movers", "relocat", "removal", "moving my",
+    "переезд", "перевез", "грузчик", "перевозк",
+    "نقل اثاث", "نقل العفش", "عفش", "انتقال", "نقل"]],
+  ["pool_garden", ["pool", "garden", "lawn", "trees", "prune", "pruning", "hedge", "irrigation", "landscap",
+    "бассейн", "газон", "дерев", "обрезк", "полив", "садов",
+    "مسبح", "حديقة", "عشب", "اشجار", "تقليم"]],
+  ["renovation", ["renovat", "tiles", "tiling", "parquet", "flooring", "remodel", "refurbish",
+    "капитальный ремонт", "ремонт квартир", "плитк", "паркет", "ламинат", "отделк",
+    "ترميم", "تجديد", "بلاط", "سيراميك", "باركيه", "ارضيات"]],
+];
+
+const categoryKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = turkishKeywords.map(([category, words]) => [
+  category,
+  [...words, ...(intlKeywords.find(([intl]) => intl === category)?.[1] ?? []).map(normalize)],
+]);
+
 const emergencyKeywords = [
   "gaz kokusu", "dogalgaz kokusu", "yanik kokusu", "duman", "yangin", "kivilcim", "elektrik carpti",
   "carpildi", "su baskini", "su basti", "tavan coktu", "cokme", "karbonmonoksit", "bas agrisi ve mide bulantisi",
   "cocuk kilitli", "bebek iceride",
+  ...[
+    "smell gas", "smells of gas", "smell of gas", "gas smell", "gas leak", "on fire", "caught fire", "fire in", "house fire", "smoke", "sparks", "sparking", "burning smell", "electric shock", "electrocut",
+    "flooding", "flooded", "burst pipe", "ceiling collapse", "collapsed", "carbon monoxide", "child locked", "baby locked", "locked inside",
+    "запах газа", "пахнет газом", "утечка газа", "пожар", "дым", "искрит", "искры", "горит", "ударило током", "удар током", "затопил", "потоп",
+    "прорвало трубу", "обрушил", "угарный газ", "ребенок заперт", "ребенок внутри",
+    "رائحة غاز", "رائحة الغاز", "ريحة غاز", "ريحة الغاز", "تسرب غاز", "تسرب الغاز", "تسريب غاز", "حريق", "دخان", "شرارة", "شرار", "صعق",
+    "كهربني", "فيضان", "انفجار ماسورة", "انهيار", "انهار", "اول اكسيد الكربون", "طفل محبوس", "طفل في الداخل",
+  ].map(normalize),
 ];
 
 const safeFirstStepsByCategory: Record<AssistantCategory, string[]> = {

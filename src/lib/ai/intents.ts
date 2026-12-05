@@ -9,7 +9,10 @@ export type AssistantIntent = { analysis: AssistantAnalysis; action: AssistantAc
 const fold = (value: string) => value.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
 
 const providerPatterns = [/usta (olmak|olabilir|olucam|olacagim|olarak (calis|kayit|basvur))/, /\busta ol\b/, /(usta|esnaf|hizmet veren|teknisyen) (basvuru|kaydi|kayit)/, /fuwu('?da|da|ya) (calis|is yap|hizmet ver|kayit)/, /hizmet vermek istiyorum/, /(is|musteri) almak istiyorum/];
+// İngilizce, Arapça ve Rusça usta adayı cümleleri (Fuwi çok dilli; başvuru akışı aynı).
+const providerPatternsIntl = [/\b(become|join|register|work) (as )?(a )?(pro|provider|handyman|technician|tradesperson|plumber|electrician|cleaner)\b/, /\bi (am|'m) a (plumber|electrician|handyman|technician|cleaner|painter)\b.*\b(join|work|apply|register)\b/, /(أريد|اريد|أود|اود) (أن |ان )?(أصبح|اصبح|أعمل|اعمل|أنضم|انضم|أسجل|اسجل)/, /(хочу|хотел[аи]?|могу) (стать|работать|зарегистрироваться|присоединиться)/];
 const orderPatterns = [/siparis(im)? (nerede|ne durumda|takip)/, /usta(m)? (nerede|gelmedi|gec kaldi)/];
+const orderPatternsIntl = [/\bwhere('s| is) my (order|pro|technician|plumber|booking)\b/, /\btrack (my )?(order|booking)\b/, /(أين|اين) (طلبي|الفني|حجزي)/, /где (мой )?(заказ|мастер)/];
 
 const base: Omit<AssistantAnalysis, "summary" | "likelyIssue" | "safeFirstSteps" | "followUpQuestions"> = {
   category: "unknown", urgency: "low", confidence: 0.95, avoidDoing: [], professionalNeeded: false, emergencyMessage: null, providerSearchRecommended: false,
@@ -17,7 +20,8 @@ const base: Omit<AssistantAnalysis, "summary" | "likelyIssue" | "safeFirstSteps"
 
 export function detectAssistantIntent(message: string): AssistantIntent | null {
   const text = fold(message);
-  if (providerPatterns.some(pattern => pattern.test(text))) {
+  const raw = message.toLowerCase();
+  if (providerPatterns.some(pattern => pattern.test(text)) || providerPatternsIntl.some(pattern => pattern.test(raw))) {
     return {
       analysis: {
         ...base,
@@ -34,7 +38,7 @@ export function detectAssistantIntent(message: string): AssistantIntent | null {
       action: { type: "provider_application", href: appRoutes.providerApplication, label: "Usta başvurusuna başla" },
     };
   }
-  if (orderPatterns.some(pattern => pattern.test(text))) {
+  if (orderPatterns.some(pattern => pattern.test(text)) || orderPatternsIntl.some(pattern => pattern.test(raw))) {
     return {
       analysis: { ...base, summary: "Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görebilirsin. Ustana uygulama içinden yazabilir ya da uygulama numarasıyla arayabilirsin.", likelyIssue: "Sipariş takibi", safeFirstSteps: ["Siparişlerim'i aç ve aktif siparişine dokun."], followUpQuestions: [] },
       action: { type: "orders", href: appRoutes.orders, label: "Siparişlerimi aç" },

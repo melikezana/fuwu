@@ -18,6 +18,22 @@ test.describe("direct purchase entry", () => {
     await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
+  test("Fuwi switches to English, Arabic (right to left) and Russian and remembers the choice", async ({ page }) => {
+    await page.goto("/");
+    const languages = page.getByRole("group", { name: "Dil" });
+    await languages.getByRole("button", { name: "English" }).click();
+    await expect(page.getByRole("heading", { name: "What do you need?", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Become a pro", exact: true })).toBeVisible();
+    await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "العربية" }).click();
+    await expect(page.getByRole("heading", { name: "ماذا تحتاج؟", level: 1 })).toBeVisible();
+    await expect(page.locator(".fuwi-entry")).toHaveAttribute("dir", "rtl");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "ماذا تحتاج؟", level: 1 })).toBeVisible();
+    await page.getByRole("group", { name: "اللغة" }).getByRole("button", { name: "Русский" }).click();
+    await expect(page.getByRole("heading", { name: "Что вам нужно?", level: 1 })).toBeVisible();
+    await page.getByRole("group", { name: "Язык" }).getByRole("button", { name: "Türkçe" }).click();
+    await expect(page.getByRole("heading", { name: "Ne lazım?", exact: true, level: 1 })).toBeVisible();
+  });
   test("Fuwi answers a spoken-style problem with the best provider or a bookable service", async ({ page }) => {
     skipUnlessLocalSupabase();
     await page.addInitScript(() => localStorage.setItem("fuwu:district", "Kadıköy"));
