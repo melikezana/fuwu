@@ -45,6 +45,7 @@ const sections: PolicySection[] = [
       "Aktif bir siparişte, kapı kodunun yalnızca usta ile müşteri yan yana olduğunda üretilmesi ve işin bitişinin iş adresinde onaylanması için müşterinin ve ustanın cihaz konumu işlenir. Bu işleme, hizmet sözleşmesinin güvenli ifası ve dolandırıcılığın önlenmesi amacıyla yapılır.",
       "Konum yalnızca sipariş aktifken ve sipariş ekranı açıkken, kullanıcının cihaz izniyle alınır. Her taraf için yalnızca son konum tutulur; konum geçmişi veya rota kaydedilmez. Karşı tarafa koordinat değil, yalnızca aradaki mesafe gösterilir.",
       "Usta \"yola çıktım\" dedikten sonra, kapıya gelene kadar ustanın konumu yalnızca o siparişin müşterisine haritada gösterilir. Müşterinin koordinatı ustaya hiçbir zaman gösterilmez; usta yalnızca sipariş adresini ve aradaki mesafeyi görür.",
+      "Haritanın arka plan görüntüleri OpenStreetMap Vakfı'nın harita sunucularından yüklenir. Bu sırada tarayıcınız, internet bağlantısının teknik gereği olarak IP adresinizle birlikte yalnızca gösterilen bölgenin harita parçalarını ister; sipariş, kimlik veya iletişim bilgisi bu sunuculara gönderilmez.",
       "Sipariş tamamlandığında, iptal edildiğinde ya da başka bir nedenle aktif durumdan çıktığında konum kayıtları silinir. Denetim kayıtlarında yalnızca doğrulama adımı ve mesafe saklanır.",
     ],
   },

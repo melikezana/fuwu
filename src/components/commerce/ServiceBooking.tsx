@@ -23,21 +23,26 @@ type BookingProps = {
   districts: { id: string; name: string }[]; unavailable: boolean;
   addons?: ServiceAddon[]; cardPaymentEnabled?: boolean; payAtDoorEnabled?: boolean;
   initialProvider?: string; initialDistrict?: string; initialVariant?: string; initialRebook?: string;
+  /** Fuwi'nin seçtiği saat (ISO). Usta, paket ve ilçe de seçiliyse rezervasyon doğrudan saat adımında, bu saat seçili açılır. */
+  initialSlot?: string;
   savedAddresses?: { id: string; label: string; district_id: string; address: string }[];
 };
 const titles = ["Paketini, ekstralarını ve ustanı seç", "Gün ve Saat Seç", "Adresini ve ustaya notunu ekle", "Ödeme yöntemini seç ve onayla"];
 const leads = ["Bölgeni belirt, paketini seç, istersen ekstra ekle ve ustanı seç.", "Ustanın gerçek takviminden sana uygun saati seç; randevu bu saate göre oluşur.", "Ustanın sana kolayca ulaşması için açık adresini yaz.", "Toplam tutar sabittir. Ödemen, iş bitip sen onaylayana kadar ustaya geçmez."];
 const NOTE_LIMIT = 500;
+const ISO_SLOT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+const slotDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
-export function ServiceBooking({ service, offers, variants, districts, unavailable, addons = [], cardPaymentEnabled = false, payAtDoorEnabled = false, initialProvider, initialDistrict, initialVariant, initialRebook, savedAddresses = [] }: BookingProps) {
+export function ServiceBooking({ service, offers, variants, districts, unavailable, addons = [], cardPaymentEnabled = false, payAtDoorEnabled = false, initialProvider, initialDistrict, initialVariant, initialRebook, initialSlot, savedAddresses = [] }: BookingProps) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const variantId = variants.find(v => v.id === initialVariant)?.id || variants[0]?.id || "";
-  const [form, setForm] = useState({ variantId, districtId: districts.find(d => d.id === initialDistrict || d.name === initialDistrict)?.id || "", offeringId: offers.find(o => o.provider_id === initialProvider && (!variantId || o.variant_id === variantId))?.id || "", preferredProviderId: initialProvider || "", day: todayIstanbul(), startsAt: "", address: "", note: "", addons: "", paymentMethod: "CARD", earlyConsent: "", idempotencyKey: "", stage: "0" });
-  const draftScope = `${initialProvider || ""}:${initialVariant || ""}:${initialDistrict || ""}:${initialRebook || ""}`;
+  const presetSlot = initialSlot && ISO_SLOT.test(initialSlot) && initialProvider && initialDistrict ? initialSlot : "";
+  const [form, setForm] = useState({ variantId, districtId: districts.find(d => d.id === initialDistrict || d.name === initialDistrict)?.id || "", offeringId: offers.find(o => o.provider_id === initialProvider && (!variantId || o.variant_id === variantId))?.id || "", preferredProviderId: initialProvider || "", day: presetSlot ? slotDay(presetSlot) : todayIstanbul(), startsAt: presetSlot, address: "", note: "", addons: "", paymentMethod: "CARD", earlyConsent: "", idempotencyKey: "", stage: presetSlot ? "1" : "0" });
+  const draftScope = `${initialProvider || ""}:${initialVariant || ""}:${initialDistrict || ""}:${initialRebook || ""}:${presetSlot}`;
   const draftKey = `fuwu:commerce:${service.slug}:${draftScope}`;
   const clearDraft = useSessionFormDraft(draftKey, form, setForm);
-  const resumeParams = new URLSearchParams({ ...(initialRebook ? { rebook: initialRebook } : {}), ...(initialProvider ? { provider: initialProvider } : {}), ...(initialVariant ? { variant: initialVariant } : {}), ...(initialDistrict ? { district: initialDistrict } : {}) });
+  const resumeParams = new URLSearchParams({ ...(initialRebook ? { rebook: initialRebook } : {}), ...(initialProvider ? { provider: initialProvider } : {}), ...(presetSlot ? { slot: presetSlot } : {}), ...(initialVariant ? { variant: initialVariant } : {}), ...(initialDistrict ? { district: initialDistrict } : {}) });
   const resumePath = `/services/${service.slug}${resumeParams.size ? `?${resumeParams}` : ""}`;
   const step = /^[0-3]$/.test(form.stage) ? Number(form.stage) : 0;
   const [quickDays, setQuickDays] = useState({ key: "", days: [] as string[] });

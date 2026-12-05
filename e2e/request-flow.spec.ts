@@ -7,12 +7,32 @@ test.describe("direct purchase entry", () => {
     await expect(page).toHaveURL(url => url.pathname === "/services" && url.searchParams.get("category") === "tesisat" && url.searchParams.get("district") === "Kadıköy" && !url.searchParams.has("offer_amount"));
     await expect(page.getByTestId("request-form")).toHaveCount(0);
   });
-  test("home offers direct purchasing and provider onboarding", async ({ page }) => {
+  test("home opens with the single Fuwi entry for customers and provider onboarding", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Usta kapında. Paran güvende.", exact: true, level: 1 })).toBeVisible();
-    await expect(page.getByRole("search", { name: "Hizmet arama" }).getByRole("button", { name: "Ara", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Usta mısın\?/ })).toHaveAttribute("href", "/provider-application");
+    await expect(page.getByRole("heading", { name: "Ne lazım?", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole("search", { name: "Fuwi'ye sor" }).getByRole("button", { name: "Gönder", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Usta ol", exact: true }).click();
+    await expect(page.getByRole("log")).toContainText("Hangi işi yapıyorsun?");
+    await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
+  });
+  test("Fuwi answers a spoken-style problem with the best provider or a bookable service", async ({ page }) => {
+    skipUnlessLocalSupabase();
+    await page.addInitScript(() => localStorage.setItem("fuwu:district", "Kadıköy"));
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Mutfakta musluk damlatıyor");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    const log = page.getByRole("log");
+    await expect(log).toContainText("Mutfakta musluk damlatıyor");
+    await expect(log.getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+    const confirm = log.getByRole("link", { name: "Onayla", exact: true });
+    if (await confirm.count()) {
+      const href = new URL(await confirm.getAttribute("href") ?? "", "http://fuwu.test");
+      expect(href.pathname).toMatch(/^\/services\//);
+      expect(href.searchParams.get("slot")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      await confirm.click();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
   });
   test("all eleven active categories retain district filters and expose the real catalog", async ({ page }) => {
     skipUnlessLocalSupabase();

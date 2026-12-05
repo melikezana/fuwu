@@ -46,7 +46,7 @@ export function createContentSecurityPolicyHeaderValue(nonce: string, requestOri
     `script-src 'self' ${nonceSource} 'strict-dynamic'${metaPixelScriptSources}${wasmEvalSource}${developmentEvalSource}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    `img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com${metaPixelImageSources}${localSupabaseHttpSources}`,
+    `img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://tile.openstreetmap.org${metaPixelImageSources}${localSupabaseHttpSources}`,
     `connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co${metaPixelConnectSources}${sentryConnectSources}${localSupabaseConnectSources}`,
     "form-action 'self' https://*.supabase.co https://accounts.google.com",
     "frame-src 'self' https://*.supabase.co https://accounts.google.com",

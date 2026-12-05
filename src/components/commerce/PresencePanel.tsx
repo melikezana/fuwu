@@ -8,7 +8,8 @@ import type { OrderStatus } from "@/lib/commerce/types";
 export type Presence = { customer_shared: boolean; provider_shared: boolean; distance_m: number | null; near: boolean; site_set: boolean; provider_at_site: boolean; customer_at_site: boolean; radius_m: number; side: "customer" | "provider" };
 
 const ACTIVE: OrderStatus[] = ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"];
-const SEND_EVERY_MS = 10_000;
+// Martı TAG gibi akıcı takip: yolda ve kapıda konum 5 sn'de bir yenilenir (sunucu 3 sn'den sık yazmaz).
+const SEND_EVERY_MS = 5_000;
 
 async function postLocation(orderId: string, position: GeolocationPosition) {
   const response = await fetch(`/api/commerce/orders/${orderId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "location", lat: position.coords.latitude, lng: position.coords.longitude, accuracy: Math.round(position.coords.accuracy) }) });

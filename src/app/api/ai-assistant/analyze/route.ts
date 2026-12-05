@@ -27,6 +27,7 @@ import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { recommendServices } from "@/lib/ai/service-recommendations";
+import { findAssistantMatches, istanbulDay } from "@/lib/ai/assistant-match";
 import { getCommerceCatalog } from "@/services/commerce";
 import { logError, logWarn } from "@/lib/logger";
 import { checkApiRateLimit, getApiRateLimitHeaders } from "@/lib/security";
@@ -950,10 +951,13 @@ export async function POST(request: NextRequest) {
         parsedRequest,
       });
 
+      // Saat ve müsaitlik önbelleğe alınmaz: en iyi usta ve en yakın saat her istekte tazelenir.
+      const fresh = await recommendCatalogServices(cachedResponse.analysis, parsedRequest);
       return assistantJson({
         ...cachedResponse,
         conversationId,
         imageReference: parsedRequest.imageReference,
+        matches: fresh.matches,
       } satisfies AssistantAnalyzeResponse);
     }
 
@@ -991,18 +995,19 @@ export async function POST(request: NextRequest) {
       imageReference: parsedRequest.imageReference,
       parsedRequest,
     });
+    const extras = await recommendCatalogServices(analysis, parsedRequest);
     const response = {
       analysis,
       cached: false,
       conversationId,
       imageReference: parsedRequest.imageReference,
       providers,
-      services: await recommendCatalogServices(analysis),
+      services: extras.services,
     } satisfies AssistantAnalyzeResponse;
 
     setCachedAssistantResponse(cacheKey, response);
 
-    return assistantJson(response);
+    return assistantJson({ ...response, matches: extras.matches } satisfies AssistantAnalyzeResponse);
   } catch (error) {
     logAssistantAnalyzeError(error);
     await writeOpenAiFailureAuditLog(error);
@@ -1027,6 +1032,7 @@ export async function POST(request: NextRequest) {
             verifiedOnly: false,
           }).catch(() => [])
         : [];
+      const extras = await recommendCatalogServices(analysis, parsedRequest);
       return assistantJson({
         analysis,
         cached: false,
@@ -1034,7 +1040,8 @@ export async function POST(request: NextRequest) {
         degraded: true,
         imageReference: parsedRequest.imageReference,
         providers,
-        services: await recommendCatalogServices(analysis),
+        services: extras.services,
+        matches: extras.matches,
       } satisfies AssistantAnalyzeResponse);
     } catch (fallbackError) {
       logAssistantAnalyzeError(fallbackError);
@@ -1053,12 +1060,41 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function recommendCatalogServices(analysis: AssistantAnalysis) {
-  if (analysis.urgency === "emergency") return [];
+const SLOT_LOOKAHEAD_DAYS = 3;
+
+/** Bir paketin ilçedeki en yakın müsait saati (bugünden itibaren en fazla 3 gün; ilk boş saat). */
+function slotFinder(deadline: AbortSignal) {
+  const db = createSupabaseServerClient();
+  return async (offeringId: string, districtId: string) => {
+    const client = await db;
+    if (!client) return null;
+    const now = Date.now();
+    for (let offset = 0; offset < SLOT_LOOKAHEAD_DAYS; offset++) {
+      const { data, error } = await client.rpc("commerce_slots", { p_offering_id: offeringId, p_day: istanbulDay(now, offset), p_district_id: districtId }).abortSignal(deadline);
+      if (error) return null;
+      const slot = (data ?? []).find(item => Date.parse(item.starts_at) > now);
+      if (slot) return { starts_at: slot.starts_at, ends_at: slot.ends_at };
+    }
+    return null;
+  };
+}
+
+async function recommendCatalogServices(analysis: AssistantAnalysis, parsedRequest: ParsedAssistantRequest) {
+  if (analysis.urgency === "emergency") return { services: [], matches: [] };
   try {
     const catalog = await getCommerceCatalog();
-    return catalog.unavailable ? [] : recommendServices(analysis.category, catalog);
+    if (catalog.unavailable) return { services: [], matches: [] };
+    const services = recommendServices(analysis.category, catalog);
+    // En iyi usta: ilçe biliniyorsa sorunla en ilgili hizmetten, en yakın saati olan paketler (6 sn sınır).
+    const found = await findAssistantMatches({
+      category: analysis.category,
+      text: [parsedRequest.message, analysis.likelyIssue].join(" "),
+      district: parsedRequest.district,
+      catalog,
+      findSlot: slotFinder(AbortSignal.timeout(6000)),
+    }).catch(() => ({ matches: [] }));
+    return { services, matches: found.matches };
   } catch {
-    return [];
+    return { services: [], matches: [] };
   }
 }

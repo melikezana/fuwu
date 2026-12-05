@@ -77,3 +77,25 @@
 .order-inbox-meta, .order-inbox-list time { font-size:12.5px; color:var(--muted); }
 .order-inbox-last { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:1023px) { .doc-send-all { bottom:calc(var(--mobile-bottom-nav-height, 4.75rem) + var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 10px); } }
+.live-map-panel h2 { display:flex; align-items:center; gap:8px; }
+.live-map { position:relative; height:240px; margin:12px 0 8px; overflow:hidden; border:1px solid var(--border); border-radius:16px; background:var(--brand-orange-soft); }
+.live-map-tile { position:absolute; width:256px; height:256px; max-width:none; user-select:none; pointer-events:none; transition:left .9s ease, top .9s ease; }
+.live-map-route { position:absolute; height:0; border-top:3px dashed var(--brand-navy); transform-origin:0 50%; transition:left .9s ease, top .9s ease, width .9s ease, transform .9s ease; }
+.live-map-stage.is-near { color:var(--brand-orange-dark); }
+.live-map-stage.is-door { color:var(--trust-green); }
+.live-map-pin { position:absolute; z-index:1; transition:left .9s ease, top .9s ease; transform:translate(-50%,-50%); display:grid; place-items:center; min-width:44px; height:28px; padding:0 10px; border:3px solid #fff; border-radius:999px; font-size:12px; font-weight:800; box-shadow:var(--shadow-subtle); }
+.live-map-pin.is-provider { background:var(--brand-navy); color:#fff; }
+.live-map-pin.is-home { background:var(--brand-orange); color:var(--brand-navy-deep); }
+.live-map-credit { position:absolute; right:6px; bottom:6px; padding:2px 6px; border-radius:6px; background:rgba(255,255,255,.9); color:var(--brand-navy); font-size:11px; text-decoration:none; }
+.doc-bulk { display:grid; gap:10px; margin:0 0 14px; }
+.doc-bulk-drop { display:grid; justify-items:center; gap:6px; padding:22px 16px; border:2px dashed var(--brand-orange); border-radius:20px; background:var(--brand-orange-soft); color:var(--brand-navy); text-align:center; cursor:pointer; }
+.doc-bulk-drop strong { font-size:17px; }
+.doc-bulk-drop span { font-size:13.5px; color:var(--muted); }
+.doc-bulk:focus-within .doc-bulk-drop { outline:3px solid var(--brand-navy); outline-offset:2px; }
+.doc-bulk-status { margin:0; font-size:14px; font-weight:600; color:var(--brand-navy); }
+.doc-unsorted { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.doc-unsorted li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:#fff; }
+.doc-unsorted-name { flex:1 1 160px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.doc-unsorted select { min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-size:14px; }
+.doc-unsorted button { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:12px; background:transparent; color:var(--fuwu-danger); cursor:pointer; }
+

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { AppCategoryTiles } from "@/components/app/AppCategoryTiles";
-import { AppHomeTop } from "@/components/app/AppHomeTop";
-import { AppFuwiCard, AppHowItWorks, AppPromises, AppProviderCta } from "@/components/app/AppHomeSections";
+import { FuwiEntry } from "@/components/fuwi/FuwiEntry";
 import { AppProviderRail } from "@/components/app/AppProviderRail";
 import { AppServiceRail } from "@/components/app/AppServiceRail";
 import { railServices } from "@/lib/app/rail-services";
@@ -28,11 +27,9 @@ export async function AppHome() {
 
   return (
     <div className="app-home">
-      <div className="app-hero">
-        <AppHomeTop districts={districts} suggestions={categories.map(category => category.title)} />
-      </div>
+      {/* İlk ekran yalnızca Fuwi: yaz ya da söyle, en iyi usta ve en yakın saat tek kartta gelsin. */}
+      <FuwiEntry districts={discovery.districts} categories={discovery.categories.filter(category => category.is_visible !== false).map(({ id, name }) => ({ id, name }))} />
       <div className="app-body">
-        <AppPromises />
         <AppCategoryTiles districts={districts} items={tiles} moreSlugs={ordered.slice(tiles.length).map(category => category.slug)} total={ordered.length} />
         {discovery.unavailable ? <p className="app-notice" role="status">Hizmet bilgileri şu anda yüklenemedi. Biraz sonra yeniden dene.</p> : null}
         <Suspense fallback={<RailSkeleton />}>
@@ -41,9 +38,6 @@ export async function AppHome() {
         <Suspense fallback={null}>
           <HomeProviders directoryPromise={directory} />
         </Suspense>
-        <AppHowItWorks />
-        <AppFuwiCard />
-        <AppProviderCta />
       </div>
     </div>
   );

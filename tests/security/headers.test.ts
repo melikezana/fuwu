@@ -9,6 +9,9 @@ describe("CSP and session boundaries",()=>{
     expect(csp).toContain("frame-ancestors 'none'");expect(csp).toContain("object-src 'none'");
     expect(csp).not.toContain("'unsafe-eval'");expect(csp).not.toContain("http://localhost");
     expect(csp).toContain("upgrade-insecure-requests");
+    // Canlı harita: yalnızca OpenStreetMap karo görselleri; çerçeve/script izni verilmez.
+    expect(csp).toMatch(/img-src [^;]*https:\/\/tile\.openstreetmap\.org/);
+    expect(csp).not.toMatch(/(frame-src|script-src|connect-src) [^;]*openstreetmap/);
   });
   it("allows location and microphone only for FUWU's own pages (two-sided location, voice search)",async()=>{
     const {recommendedSecurityHeaders}=await import("@/lib/security/securityHeaders");
