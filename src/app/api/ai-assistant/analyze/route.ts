@@ -28,6 +28,7 @@ import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-ana
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { recommendServices } from "@/lib/ai/service-recommendations";
 import { findAssistantMatches, istanbulDay } from "@/lib/ai/assistant-match";
+import { emergencyDefault, localeInstruction, parseFuwiLocale, type FuwiLocale } from "@/lib/ai/locale";
 import { getCommerceCatalog } from "@/services/commerce";
 import { logError, logWarn } from "@/lib/logger";
 import { checkApiRateLimit, getApiRateLimitHeaders } from "@/lib/security";
@@ -74,6 +75,7 @@ type ParsedAssistantRequest = {
   imageReference: string | null;
   injectionSuspected: boolean;
   latitude: number | null;
+  locale: FuwiLocale;
   longitude: number | null;
   message: string;
 };
@@ -528,6 +530,7 @@ async function parseAssistantRequest(request: NextRequest): Promise<ParsedAssist
     imageReference,
     injectionSuspected: detectPromptInjection([message, ...history.filter(item => item.role === "user").map(item => item.content)].join("\n")),
     latitude: clampCoordinate(parseNumber(formData.get("latitude")), 90),
+    locale: parseFuwiLocale(formData.get("locale")),
     longitude: clampCoordinate(parseNumber(formData.get("longitude")), 180),
     message,
   };
@@ -541,6 +544,7 @@ function getCacheKey(parsedRequest: ParsedAssistantRequest) {
       history: parsedRequest.history,
       imageHash: parsedRequest.imageHash,
       latitude: parsedRequest.latitude,
+      locale: parsedRequest.locale,
       longitude: parsedRequest.longitude,
       message: parsedRequest.message,
     }),
@@ -737,7 +741,7 @@ function applySafetyOverrides(
     ...analysis,
     emergencyMessage:
       analysis.emergencyMessage ||
-      "Güvenliyse enerji veya su kaynağını kapat, bölgeden uzaklaş ve uygun acil hizmete başvur. Normal rezervasyon bu durum için ana çözüm değildir.",
+      emergencyDefault[parsedRequest.locale],
     professionalNeeded: true,
     providerSearchRecommended: false,
     urgency: "emergency",
@@ -849,7 +853,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
         return parseAssistantAnalysisResponse(
           await callOpenAi({
             input,
-            instructions: fuwuAssistantSystemPrompt,
+            instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
             max_output_tokens: 1200,
             model: config.model,
             store: false,
@@ -870,7 +874,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
       const result = await requestStructuredJson(
         {
           imageDataUrl: parsedRequest.imageDataUrl,
-          instructions: fuwuAssistantSystemPrompt,
+          instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
           maxOutputTokens: 1200,
           schema: assistantAnalysisJsonSchema as unknown as Record<string, unknown>,
           schemaDescription: assistantSchemaDescription,

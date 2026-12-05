@@ -1,0 +1,213 @@
+import type { FuwiLocale } from "@/lib/ai/locale";
+
+// Fuwi sohbetinin metinleri: Türkçe (varsayılan), İngilizce, Arapça (sağdan sola) ve Rusça.
+// Yapay zekâ yanıtları sunucuda aynı dille üretilir; hizmet, ilçe ve belge adları katalogdaki gibi kalır.
+
+export const FUWI_LANGS: { code: FuwiLocale; label: string; name: string; speech: string; intl: string }[] = [
+  { code: "tr", label: "TR", name: "Türkçe", speech: "tr-TR", intl: "tr-TR" },
+  { code: "en", label: "EN", name: "English", speech: "en-US", intl: "en-GB" },
+  { code: "ar", label: "AR", name: "العربية", speech: "ar-SA", intl: "ar-u-nu-latn" },
+  { code: "ru", label: "RU", name: "Русский", speech: "ru-RU", intl: "ru-RU" },
+];
+
+export const speechLang = (locale: FuwiLocale) => FUWI_LANGS.find(item => item.code === locale)?.speech ?? "tr-TR";
+export const isRtl = (locale: FuwiLocale) => locale === "ar";
+
+/** Cihaz dilinden Fuwi dili: desteklenmiyorsa Türkçe. */
+export function deviceFuwiLocale(languages: readonly string[] | undefined): FuwiLocale {
+  for (const language of languages ?? []) {
+    const code = language.toLowerCase().slice(0, 2);
+    if (code === "tr" || code === "en" || code === "ar" || code === "ru") return code;
+  }
+  return "tr";
+}
+
+const tr = {
+  title: "Ne lazım?", hint: "Dokun ve söyle", listening: "Dinliyorum… Bitince bekle, kendim gönderirim.", transcribing: "Yazıya çevriliyor…",
+  noVoice: "Derdini yaz, gerisini Fuwi halletsin.", placeholderIdle: "ya da yaz…", placeholderChat: "Yaz ya da konuş…",
+  micStart: "Konuşarak anlat", micStop: "Dinlemeyi durdur", send: "Gönder", restart: "Baştan başla", chat: "Fuwi sohbeti", search: "Fuwi'ye sor", input: "Ne lazım?", language: "Dil",
+  quick: [{ label: "Tesisat", message: "Tesisatta sorun var, usta lazım" }, { label: "Temizlik", message: "Ev temizliği istiyorum" }],
+  ustaChip: "Usta ol", ustaMessage: "Usta olmak istiyorum",
+  thinking: "Fuwi düşünüyor…", listeningShort: "Dinliyorum…", askDistrict: "Hangi ilçedesin? Sana en yakın ustayı bulayım.", districtSearch: "Başka ilçe ara",
+  rate: "Çok hızlı oldu. Birkaç saniye sonra tekrar dene.", failed: "Şu an yanıt veremedim. Bir kez daha dener misin?", offline: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
+  emergency: "Bu acil bir durum olabilir. Önce güvenliğini sağla ve 112'yi ara.", call112: "112'yi ara",
+  bestReady: "En iyisi hazır.", noSlot: (district: string) => `${district} için şu an boş saat bulamadım; hizmeti açıp başka gün seçebilirsin.`, services: "Uygun hizmetler",
+  followUp: "Biraz daha anlatır mısın? Ne oldu, nerede?", priceFrom: (price: string) => `${price}'den`,
+  suggested: (name: string) => `Önerilen usta: ${name}`, time: "Saat", price: "Fiyat", change: "Değiştir", payNote: "Ödeme iş bitince ustaya geçer", confirm: "Onayla", more: (n: number) => `${n} seçenek daha`,
+  today: "Bugün", tomorrow: "Yarın", orders: "Siparişinin durumunu, ustanın konumunu ve kapı kodunu Siparişlerim'de görebilirsin.", ordersLink: "Siparişlerimi aç",
+  usta: {
+    intro: "Başvurunu baştan sona burada bitiriyoruz: bilgilerin, belgelerin ve Face ID. Önce telefonunla giriş yapalım; sonra kaldığın yerden devam ederiz.", login: "Telefonla giriş yap",
+    approved: "Başvurun onaylandı, hoş geldin!", reviewing: "Başvurun elimizde, ekibimiz inceliyor.", start: "Harika! Üç adımda bitiriyoruz: bilgilerin, belgelerin, Face ID. Hangi işi yapıyorsun?",
+    where: "Hangi ilçede çalışıyorsun?", name: "Adın soyadın?", nameInvalid: "Adını ve soyadını birlikte yaz (örn. Ahmet Yılmaz).", phone: "Cep telefonun?", phoneInvalid: "05XX XXX XX XX biçiminde cep telefonunu yaz.",
+    phoneDone: "Telefonun zaten doğrulanmış.", smsSent: "Telefonuna 6 haneli bir kod gönderdim. Kodu yazar mısın?", codeInvalid: "Telefonuna gelen 6 haneli kodu yaz.", codeFailed: "Kod doğrulanamadı. Kodu kontrol edip yeniden yaz.",
+    verified: "Telefonun doğrulandı.", smsDown: "SMS şu an gönderilemiyor. Başvurunu yine de alıyorum; ekibimiz seni bu numaradan arayarak doğrulayacak.",
+    phoneExists: "Bu numara başka bir FUWU hesabına bağlı. O hesapla giriş yap ya da destek ekibine yaz.", smsRate: "Çok sık kod istendi. Bir dakika sonra tekrar dene.", otpExpired: "Kodun süresi doldu. Numaranı yeniden yaz, yeni kod göndereyim.",
+    missing: "Bir bilgi eksik kaldı. Baştan alalım.", submitted: "Başvurun alındı.", submittedCall: "Başvurun alındı. Ekibimiz seni arayarak telefonunu doğrulayacak.", submitFailed: "Başvuru gönderilemedi. Biraz sonra tekrar dene.",
+    stateFailed: "Başvuru bilgilerine şu an ulaşamadım. Biraz sonra tekrar dene.", docsDone: "Gerekli belgelerin tamam. Son adım Face ID.",
+    docsAsk: (labels: string) => `Şimdi belgeler: ${labels}. Hepsini tek seferde at ya da fotoğrafını çek; ben türlerine ayırıp düzenler, başvuruna eklerim.`,
+    docsSent: "Belgelerini düzenleyip başvuruna ekledim; ekibimiz inceleyecek.", consent: "Başvurun için hangi verilerin, neden ve ne kadar süreyle işlendiğini anlatır.", consentButton: "Okudum, başvurumu gönder", form: "Başvuru formunu aç",
+    placeholders: { name: "Adın soyadın", phone: "05XX XXX XX XX", code: "6 haneli kod" },
+  },
+  docs: {
+    status: { missing: "Bekleniyor", uploaded: "Yüklendi", in_review: "İnceleniyor", approved: "Onaylandı", rejected: "Yeniden yükle", expired: "Süresi doldu" },
+    optional: "isteğe bağlı", addIfAny: "Varsa ekle", ready: (n: number) => `${n} dosya hazır`, pick: "Belgeleri ekle", camera: "Fotoğraf çek", which: "Hangi belge?", remove: (name: string) => `${name} dosyasını çıkar`,
+    placed: (n: number) => `${n} dosyayı türüne yerleştirdim.`, choose: (n: number) => `${n} dosyanın hangi belge olduğunu seç.`, sending: "Gönderiliyor…", sendN: (n: number) => `Belgeleri gönder (${n})`, sendEmpty: "Belge ekleyince gönder",
+    preparing: "Hazırlanıyor…", failed: "Gönderilemedi. Tekrar dene.", unsorted: "Türü seçilecek dosyalar",
+  },
+  face: {
+    subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
+    unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
+    pending: "Başvurun onaylanınca Face ID'ni burada tek dokunuşla ekleyeceksin; seni SMS ile haberdar ederiz. İşe her başlarken müşterinin yanında yüzünle onaylarsın.",
+  },
+};
+
+export type FuwiText = typeof tr;
+
+const en: FuwiText = {
+  title: "What do you need?", hint: "Tap and speak", listening: "Listening… Pause when you're done and I'll send it.", transcribing: "Transcribing…",
+  noVoice: "Type your problem and let Fuwi handle the rest.", placeholderIdle: "or type…", placeholderChat: "Type or speak…",
+  micStart: "Speak your request", micStop: "Stop listening", send: "Send", restart: "Start over", chat: "Fuwi chat", search: "Ask Fuwi", input: "What do you need?", language: "Language",
+  quick: [{ label: "Plumbing", message: "I have a plumbing problem and need a pro" }, { label: "Cleaning", message: "I need home cleaning" }],
+  ustaChip: "Become a pro", ustaMessage: "I want to become a pro",
+  thinking: "Fuwi is thinking…", listeningShort: "Listening…", askDistrict: "Which district are you in? I'll find the nearest pro.", districtSearch: "Search another district",
+  rate: "That was quick. Try again in a few seconds.", failed: "I couldn't answer right now. Could you try once more?", offline: "Couldn't connect. Check your internet and try again.",
+  emergency: "This may be an emergency. Get to safety first and call 112.", call112: "Call 112",
+  bestReady: "Best match ready.", noSlot: (district: string) => `No free time in ${district} right now; open the service to pick another day.`, services: "Matching services",
+  followUp: "Could you tell me a bit more? What happened, and where?", priceFrom: (price: string) => `from ${price}`,
+  suggested: (name: string) => `Suggested pro: ${name}`, time: "Time", price: "Price", change: "Change", payNote: "Payment goes to the pro after the job", confirm: "Confirm", more: (n: number) => (n === 1 ? "1 more option" : `${n} more options`),
+  today: "Today", tomorrow: "Tomorrow", orders: "You can see your order status, your pro's location and the door code in My Orders.", ordersLink: "Open my orders",
+  usta: {
+    intro: "You can finish your whole application here: your details, documents and Face ID. Let's sign in with your phone first; then we'll pick up where you left off.", login: "Sign in with phone",
+    approved: "Your application is approved. Welcome!", reviewing: "We have your application; our team is reviewing it.", start: "Great! Three steps: your details, documents, Face ID. What work do you do?",
+    where: "Which district do you work in?", name: "Your full name?", nameInvalid: "Please write your first and last name (e.g. Ahmet Yılmaz).", phone: "Your mobile number?", phoneInvalid: "Write your Turkish mobile number as 05XX XXX XX XX.",
+    phoneDone: "Your phone is already verified.", smsSent: "I sent a 6-digit code to your phone. Could you type it?", codeInvalid: "Type the 6-digit code you received.", codeFailed: "The code couldn't be verified. Check it and type it again.",
+    verified: "Your phone is verified.", smsDown: "SMS can't be sent right now. I'll still take your application; our team will call this number to verify it.",
+    phoneExists: "This number is linked to another FUWU account. Sign in with that account or contact support.", smsRate: "Too many code requests. Try again in a minute.", otpExpired: "The code expired. Type your number again and I'll send a new one.",
+    missing: "Some information is missing. Let's start again.", submitted: "Your application has been received.", submittedCall: "Your application has been received. Our team will call you to verify your phone.", submitFailed: "The application couldn't be sent. Try again shortly.",
+    stateFailed: "I can't reach your application right now. Try again shortly.", docsDone: "Your required documents are complete. Last step: Face ID.",
+    docsAsk: (labels: string) => `Now the documents: ${labels}. Send them all at once or take photos; I'll sort them by type and add them to your application.`,
+    docsSent: "I've organised your documents and added them to your application; our team will review them.", consent: "Explains which data is processed for your application, why and for how long (in Turkish).", consentButton: "I've read it, send my application", form: "Open the application form",
+    placeholders: { name: "Full name", phone: "05XX XXX XX XX", code: "6-digit code" },
+  },
+  docs: {
+    status: { missing: "Waiting", uploaded: "Uploaded", in_review: "In review", approved: "Approved", rejected: "Upload again", expired: "Expired" },
+    optional: "optional", addIfAny: "Add if you have it", ready: (n: number) => `${n} file(s) ready`, pick: "Add documents", camera: "Take a photo", which: "Which document?", remove: (name: string) => `Remove ${name}`,
+    placed: (n: number) => `I sorted ${n} file(s) by type.`, choose: (n: number) => `Choose which document ${n} file(s) are.`, sending: "Sending…", sendN: (n: number) => `Send documents (${n})`, sendEmpty: "Add documents to send",
+    preparing: "Preparing…", failed: "Couldn't send. Try again.", unsorted: "Files to categorise",
+  },
+  face: {
+    subtitle: "Confirm with your face each time you start a job", ready: "Face ID is ready. Your face data never leaves your phone.", explain: "At the customer's door you confirm the start of the job with your face or fingerprint. Your face data never leaves your phone.",
+    unsupported: "Face ID or fingerprint isn't set up on this device. Turn it on and try again.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
+    pending: "Once your application is approved you'll add Face ID here with one tap; we'll let you know by SMS.",
+  },
+};
+
+const ar: FuwiText = {
+  title: "ماذا تحتاج؟", hint: "اضغط وتحدّث", listening: "أستمع… توقّف عند الانتهاء وسأرسل تلقائيًا.", transcribing: "جارٍ التحويل إلى نص…",
+  noVoice: "اكتب مشكلتك ودع فوي يتولى الباقي.", placeholderIdle: "أو اكتب…", placeholderChat: "اكتب أو تحدّث…",
+  micStart: "تحدّث بطلبك", micStop: "إيقاف الاستماع", send: "إرسال", restart: "البدء من جديد", chat: "محادثة فوي", search: "اسأل فوي", input: "ماذا تحتاج؟", language: "اللغة",
+  quick: [{ label: "سباكة", message: "عندي مشكلة في السباكة وأحتاج فنيًا" }, { label: "تنظيف", message: "أحتاج تنظيف المنزل" }],
+  ustaChip: "انضم كفني", ustaMessage: "أريد أن أصبح فنيًا",
+  thinking: "فوي يفكّر…", listeningShort: "أستمع…", askDistrict: "في أي منطقة أنت؟ سأجد لك أقرب فني.", districtSearch: "ابحث عن منطقة أخرى",
+  rate: "كان ذلك سريعًا. حاول بعد ثوانٍ.", failed: "تعذّر الرد الآن. هل تحاول مرة أخرى؟", offline: "تعذّر الاتصال. تحقّق من الإنترنت وحاول مجددًا.",
+  emergency: "قد تكون هذه حالة طارئة. ابتعد عن الخطر أولًا واتصل بـ 112.", call112: "اتصل بـ 112",
+  bestReady: "أفضل خيار جاهز.", noSlot: (district: string) => `لا يوجد وقت متاح في ${district} الآن؛ افتح الخدمة لاختيار يوم آخر.`, services: "خدمات مناسبة",
+  followUp: "هل يمكنك أن تخبرني بالمزيد؟ ماذا حدث وأين؟", priceFrom: (price: string) => `ابتداءً من ${price}`,
+  suggested: (name: string) => `الفني المقترح: ${name}`, time: "الوقت", price: "السعر", change: "تغيير", payNote: "يُحوَّل الدفع للفني بعد إنجاز العمل", confirm: "تأكيد", more: (n: number) => `${n} خيارات أخرى`,
+  today: "اليوم", tomorrow: "غدًا", orders: "يمكنك رؤية حالة طلبك وموقع الفني ورمز الباب في طلباتي.", ordersLink: "افتح طلباتي",
+  usta: {
+    intro: "يمكنك إكمال طلبك كاملًا هنا: بياناتك ووثائقك وبصمة الوجه. لنسجّل الدخول برقم هاتفك أولًا، ثم نكمل من حيث توقفت.", login: "تسجيل الدخول بالهاتف",
+    approved: "تمت الموافقة على طلبك، أهلًا بك!", reviewing: "طلبك لدينا وفريقنا يراجعه.", start: "رائع! ثلاث خطوات: بياناتك، وثائقك، بصمة الوجه. ما نوع عملك؟",
+    where: "في أي منطقة تعمل؟", name: "اسمك الكامل؟", nameInvalid: "اكتب الاسم والكنية معًا (مثال: Ahmet Yılmaz).", phone: "رقم جوالك؟", phoneInvalid: "اكتب رقم جوالك التركي بصيغة 05XX XXX XX XX.",
+    phoneDone: "رقم هاتفك موثّق مسبقًا.", smsSent: "أرسلت رمزًا من 6 أرقام إلى هاتفك. هل تكتبه؟", codeInvalid: "اكتب الرمز المكوّن من 6 أرقام.", codeFailed: "تعذّر التحقق من الرمز. تأكد منه واكتبه مجددًا.",
+    verified: "تم التحقق من هاتفك.", smsDown: "لا يمكن إرسال الرسائل الآن. سأستلم طلبك على أي حال، وسيتصل بك فريقنا للتحقق.",
+    phoneExists: "هذا الرقم مرتبط بحساب FUWU آخر. سجّل الدخول به أو راسل الدعم.", smsRate: "طلبات رمز كثيرة. حاول بعد دقيقة.", otpExpired: "انتهت صلاحية الرمز. اكتب رقمك مجددًا لأرسل رمزًا جديدًا.",
+    missing: "هناك معلومة ناقصة. لنبدأ من جديد.", submitted: "تم استلام طلبك.", submittedCall: "تم استلام طلبك. سيتصل بك فريقنا للتحقق من هاتفك.", submitFailed: "تعذّر إرسال الطلب. حاول بعد قليل.",
+    stateFailed: "تعذّر الوصول إلى طلبك الآن. حاول بعد قليل.", docsDone: "وثائقك المطلوبة مكتملة. الخطوة الأخيرة: بصمة الوجه.",
+    docsAsk: (labels: string) => `الآن الوثائق: ${labels}. أرسلها كلها دفعة واحدة أو التقط صورها؛ سأرتبها حسب النوع وأضيفها إلى طلبك.`,
+    docsSent: "رتّبت وثائقك وأضفتها إلى طلبك، وسيراجعها فريقنا.", consent: "يوضح البيانات التي تُعالَج لطلبك ولماذا وإلى متى (باللغة التركية).", consentButton: "قرأته، أرسل طلبي", form: "افتح نموذج الطلب",
+    placeholders: { name: "الاسم الكامل", phone: "05XX XXX XX XX", code: "رمز من 6 أرقام" },
+  },
+  docs: {
+    status: { missing: "بانتظار", uploaded: "تم الرفع", in_review: "قيد المراجعة", approved: "مقبول", rejected: "ارفع مجددًا", expired: "منتهي الصلاحية" },
+    optional: "اختياري", addIfAny: "أضفه إن وجد", ready: (n: number) => `${n} ملف جاهز`, pick: "أضف الوثائق", camera: "التقط صورة", which: "أي وثيقة؟", remove: (name: string) => `إزالة ${name}`,
+    placed: (n: number) => `رتّبت ${n} ملف حسب النوع.`, choose: (n: number) => `اختر نوع ${n} ملف.`, sending: "جارٍ الإرسال…", sendN: (n: number) => `أرسل الوثائق (${n})`, sendEmpty: "أضف وثائق لإرسالها",
+    preparing: "جارٍ التجهيز…", failed: "تعذّر الإرسال. حاول مجددًا.", unsorted: "ملفات تحتاج تحديد النوع",
+  },
+  face: {
+    subtitle: "تؤكد بوجهك في كل مرة تبدأ فيها العمل", ready: "بصمة الوجه جاهزة. بيانات وجهك لا تغادر هاتفك.", explain: "عند باب العميل تؤكد بدء العمل بوجهك أو ببصمتك. بيانات وجهك لا تغادر هاتفك أبدًا.",
+    unsupported: "بصمة الوجه أو الإصبع غير مفعّلة على هذا الجهاز. فعّلها وحاول مجددًا.", failed: "تعذّرت إضافة بصمة الوجه. حاول مجددًا.", waiting: "بانتظار…", add: "أضف بصمة الوجه",
+    pending: "بعد الموافقة على طلبك ستضيف بصمة الوجه هنا بلمسة واحدة؛ سنبلغك برسالة نصية.",
+  },
+};
+
+const ru: FuwiText = {
+  title: "Что вам нужно?", hint: "Нажмите и говорите", listening: "Слушаю… Сделайте паузу, и я отправлю сам.", transcribing: "Распознаю…",
+  noVoice: "Опишите проблему, остальное сделает Fuwi.", placeholderIdle: "или напишите…", placeholderChat: "Напишите или скажите…",
+  micStart: "Сказать голосом", micStop: "Остановить", send: "Отправить", restart: "Начать заново", chat: "Чат Fuwi", search: "Спросить Fuwi", input: "Что вам нужно?", language: "Язык",
+  quick: [{ label: "Сантехника", message: "Проблема с сантехникой, нужен мастер" }, { label: "Уборка", message: "Нужна уборка дома" }],
+  ustaChip: "Стать мастером", ustaMessage: "Хочу стать мастером",
+  thinking: "Fuwi думает…", listeningShort: "Слушаю…", askDistrict: "В каком вы районе? Найду ближайшего мастера.", districtSearch: "Найти другой район",
+  rate: "Слишком быстро. Попробуйте через несколько секунд.", failed: "Не удалось ответить. Попробуете ещё раз?", offline: "Нет соединения. Проверьте интернет и повторите.",
+  emergency: "Возможно, это экстренная ситуация. Сначала обеспечьте безопасность и позвоните 112.", call112: "Позвонить 112",
+  bestReady: "Лучший вариант готов.", noSlot: (district: string) => `В районе ${district} сейчас нет свободного времени; откройте услугу и выберите другой день.`, services: "Подходящие услуги",
+  followUp: "Расскажете чуть подробнее? Что случилось и где?", priceFrom: (price: string) => `от ${price}`,
+  suggested: (name: string) => `Рекомендуемый мастер: ${name}`, time: "Время", price: "Цена", change: "Изменить", payNote: "Оплата переходит мастеру после работы", confirm: "Подтвердить", more: (n: number) => `Ещё вариантов: ${n}`,
+  today: "Сегодня", tomorrow: "Завтра", orders: "Статус заказа, местоположение мастера и код двери — в разделе «Мои заказы».", ordersLink: "Мои заказы",
+  usta: {
+    intro: "Всю заявку можно оформить здесь: данные, документы и Face ID. Сначала войдите по номеру телефона, затем продолжим с того же места.", login: "Войти по телефону",
+    approved: "Ваша заявка одобрена. Добро пожаловать!", reviewing: "Ваша заявка у нас, команда её рассматривает.", start: "Отлично! Три шага: данные, документы, Face ID. Чем вы занимаетесь?",
+    where: "В каком районе вы работаете?", name: "Ваше имя и фамилия?", nameInvalid: "Напишите имя и фамилию (например, Ahmet Yılmaz).", phone: "Ваш мобильный номер?", phoneInvalid: "Укажите турецкий мобильный номер в формате 05XX XXX XX XX.",
+    phoneDone: "Ваш телефон уже подтверждён.", smsSent: "Я отправил 6-значный код на ваш телефон. Введите его, пожалуйста.", codeInvalid: "Введите 6-значный код из SMS.", codeFailed: "Код не подтверждён. Проверьте и введите снова.",
+    verified: "Телефон подтверждён.", smsDown: "Сейчас SMS не отправляются. Я всё равно приму заявку; наша команда позвонит на этот номер для проверки.",
+    phoneExists: "Этот номер привязан к другому аккаунту FUWU. Войдите в него или напишите в поддержку.", smsRate: "Слишком много запросов кода. Попробуйте через минуту.", otpExpired: "Срок кода истёк. Введите номер снова, и я пришлю новый.",
+    missing: "Не хватает данных. Начнём заново.", submitted: "Заявка принята.", submittedCall: "Заявка принята. Мы позвоним, чтобы подтвердить телефон.", submitFailed: "Не удалось отправить заявку. Попробуйте позже.",
+    stateFailed: "Сейчас не удаётся получить данные заявки. Попробуйте позже.", docsDone: "Обязательные документы на месте. Последний шаг — Face ID.",
+    docsAsk: (labels: string) => `Теперь документы: ${labels}. Отправьте всё сразу или сфотографируйте; я разложу их по типам и добавлю к заявке.`,
+    docsSent: "Я упорядочил документы и добавил их к заявке; команда их проверит.", consent: "Объясняет, какие данные обрабатываются для заявки, зачем и как долго (на турецком).", consentButton: "Прочитал(а), отправить заявку", form: "Открыть форму заявки",
+    placeholders: { name: "Имя и фамилия", phone: "05XX XXX XX XX", code: "6-значный код" },
+  },
+  docs: {
+    status: { missing: "Ожидается", uploaded: "Загружено", in_review: "На проверке", approved: "Одобрено", rejected: "Загрузить снова", expired: "Истёк срок" },
+    optional: "необязательно", addIfAny: "Добавьте, если есть", ready: (n: number) => `Файлов готово: ${n}`, pick: "Добавить документы", camera: "Сделать фото", which: "Какой документ?", remove: (name: string) => `Удалить ${name}`,
+    placed: (n: number) => `Разложил по типам файлов: ${n}.`, choose: (n: number) => `Выберите тип для файлов: ${n}.`, sending: "Отправка…", sendN: (n: number) => `Отправить документы (${n})`, sendEmpty: "Добавьте документы",
+    preparing: "Подготовка…", failed: "Не отправилось. Попробуйте снова.", unsorted: "Файлы без типа",
+  },
+  face: {
+    subtitle: "Подтверждаете лицом каждый раз перед началом работы", ready: "Face ID готов. Данные лица не покидают телефон.", explain: "У двери клиента вы подтверждаете начало работы лицом или отпечатком. Данные лица никогда не покидают телефон.",
+    unsupported: "На этом устройстве не настроены Face ID или отпечаток. Включите и повторите.", failed: "Не удалось добавить Face ID. Попробуйте снова.", waiting: "Ожидание…", add: "Добавить Face ID",
+    pending: "После одобрения заявки вы добавите Face ID здесь одним нажатием; мы сообщим по SMS.",
+  },
+};
+
+export const FUWI_TEXT: Record<FuwiLocale, FuwiText> = { tr, en, ar, ru };
+
+const ISTANBUL = "Europe/Istanbul";
+const dayKey = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: ISTANBUL, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+
+/** "Bugün 17:00" / "Today 17:00" / "اليوم 17:00" / "Сегодня 17:00"; daha ilerisi o dilde tarih (İstanbul saati). */
+export function slotLabelIn(locale: FuwiLocale, iso: string, now: number) {
+  const intl = FUWI_LANGS.find(item => item.code === locale)?.intl ?? "tr-TR";
+  const time = new Intl.DateTimeFormat(intl, { timeZone: ISTANBUL, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  const day = dayKey(Date.parse(iso));
+  const text = FUWI_TEXT[locale];
+  if (day === dayKey(now)) return `${text.today} ${time}`;
+  if (day === dayKey(now + 86_400_000)) return `${text.tomorrow} ${time}`;
+  return `${new Intl.DateTimeFormat(intl, { timeZone: ISTANBUL, day: "numeric", month: "long", weekday: "short" }).format(new Date(iso))} ${time}`;
+}
+
+// Sunucudan Türkçe gelen eşleşme gerekçeleri ve belge türleri (kod sabit, ad dile göre).
+const REASONS: Record<Exclude<FuwiLocale, "tr">, Record<string, string>> = {
+  en: { "En erken müsait": "Earliest available", "En yüksek puan": "Top rated", "En uygun fiyat": "Best price" },
+  ar: { "En erken müsait": "الأقرب موعدًا", "En yüksek puan": "الأعلى تقييمًا", "En uygun fiyat": "أفضل سعر" },
+  ru: { "En erken müsait": "Раньше всех", "En yüksek puan": "Лучший рейтинг", "En uygun fiyat": "Лучшая цена" },
+};
+const DOC_LABELS: Record<Exclude<FuwiLocale, "tr">, Record<string, string>> = {
+  en: { identity: "ID document", qualification: "Professional qualification", criminal_record: "Criminal record certificate", business: "Business registration", authorized_service: "Authorised service certificate", hygiene: "Hygiene certificate" },
+  ar: { identity: "وثيقة الهوية", qualification: "شهادة الكفاءة المهنية", criminal_record: "شهادة السجل العدلي", business: "تسجيل النشاط التجاري", authorized_service: "شهادة الخدمة المعتمدة", hygiene: "شهادة النظافة الصحية" },
+  ru: { identity: "Удостоверение личности", qualification: "Профессиональная квалификация", criminal_record: "Справка о несудимости", business: "Регистрация бизнеса", authorized_service: "Сертификат авторизованного сервиса", hygiene: "Санитарный сертификат" },
+};
+
+export const reasonIn = (locale: FuwiLocale, reason: string) => (locale === "tr" ? reason : REASONS[locale][reason] ?? reason);
+export const docLabelIn = (locale: FuwiLocale, code: string, label: string) => (locale === "tr" ? label : DOC_LABELS[locale][code] ?? label);
+export const numberIn = (locale: FuwiLocale, value: number) => value.toLocaleString(FUWI_LANGS.find(item => item.code === locale)?.intl ?? "tr-TR", { maximumFractionDigits: 1 });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseFuwiLocale, type FuwiLocale } from "@/lib/ai/locale";
 import { logWarn } from "@/lib/logger";
 import { checkApiRateLimit, getApiRateLimitHeaders } from "@/lib/security/apiRateLimit";
 import { assertSameOrigin, boundRequestBody, RequestBoundaryError } from "@/lib/security/requestBoundary";
@@ -40,8 +41,10 @@ export async function POST(request: NextRequest) {
   if (!apiKey || !model) return json({ error: "voice_unavailable" }, { status: 503 });
 
   let audio: File;
+  let language: FuwiLocale = "tr";
   try {
     const form = await request.formData();
+    language = parseFuwiLocale(form.get("language"));
     const value = form.get("audio");
     if (!(value instanceof File)) throw new Error("missing");
     audio = value;
@@ -54,9 +57,10 @@ export async function POST(request: NextRequest) {
   const upstream = new FormData();
   upstream.append("file", new File([await audio.arrayBuffer()], `ses.${extensions[type] ?? "m4a"}`, { type }));
   upstream.append("model", model);
-  upstream.append("language", "tr");
+  // Seçilen dil (tr, en, ar, ru). Türkçe hizmet sözlüğü yalnızca Türkçede verilir; başka dili Türkçeye çekmesin.
+  upstream.append("language", language);
   upstream.append("response_format", "json");
-  upstream.append("prompt", vocabulary);
+  if (language === "tr") upstream.append("prompt", vocabulary);
 
   try {
     const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
