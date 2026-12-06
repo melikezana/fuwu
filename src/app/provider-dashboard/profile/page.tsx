@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, FileCheck } from "lucide-react";
 import { PartnerProfileForms } from "@/components/dashboard/PartnerProfileForms";
 import Link from "next/link";
 import { ProviderPasskeys } from "@/components/dashboard/ProviderPasskeys";
+import { ProviderBaseLocation } from "@/components/dashboard/ProviderBaseLocation";
 import { GalleryManager } from "@/components/dashboard/GalleryManager";
 import { ProfileImageUploader } from "@/components/dashboard/ProfileImageUploader";
 import {
@@ -285,6 +286,7 @@ export default async function ProviderDashboardProfilePage({
         />
       )}
       <ProviderPasskeys />
+      <ProviderBaseLocation />
       <section className="commerce-panel doc-link-card" id="documents">
         <FileCheck aria-hidden size={22} />
         <div>

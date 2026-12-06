@@ -26,7 +26,11 @@ test.describe("provider application flow", () => {
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
     await setCheckboxReliably(form.getByRole('checkbox',{name:'Başvuru aydınlatma metnini okudum, bilgi edindim.',exact:true}),true);
     await form.getByRole("button", { name: "Başvurumu gönder", exact: true }).click();
-    await expect.poll(async () => (await admin.from("provider_applications").select("id").eq("user_id", uid)).data?.length).toBe(1);
+    // İki işçili koşuda sunucu yoğun olabilir: kayıt 30 sn içinde beklenir; olmazsa ekrandaki hata da raporlanır.
+    await expect.poll(async () => (await admin.from("provider_applications").select("id").eq("user_id", uid)).data?.length, { timeout: 30_000 }).toBe(1).catch(async error => {
+      const alerts = await page.getByRole("alert").allTextContents().catch(() => []);
+      throw new Error(`Başvuru kaydı oluşmadı. Ekrandaki uyarı: ${alerts.join(" | ") || "yok"}\n${(error as Error).message}`);
+    });
     const saved = await admin.from("provider_applications").select("privacy_notice_version,privacy_notice_acknowledged_at").eq("user_id", uid).single();
     expect(saved.data?.privacy_notice_version).toBe("aydinlatma-usta-2026-11-13");
     expect(saved.data?.privacy_notice_acknowledged_at).not.toBeNull();

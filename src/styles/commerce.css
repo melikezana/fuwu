@@ -70,3 +70,4 @@
 .order-chat .order-chat-empty{max-width:none;justify-self:center;color:var(--muted);text-align:center}
 .order-chat-form{display:flex;gap:8px}.order-chat-form input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--border);border-radius:14px;background:#fff;font-size:16px}
 .order-chat-form .commerce-button{min-width:52px;padding-inline:14px}
+.booking-locate{display:grid;gap:6px;margin:12px 0 0}.booking-locate-chip{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:8px 14px;border:1px dashed #d6d2c8;border-radius:12px;background:#fff;color:#252421;font-size:14px;font-weight:600;text-align:start;cursor:pointer}.booking-locate-chip span{flex:1;min-width:0}.booking-locate-chip small{color:#b94b00;font-weight:700}.booking-locate-chip svg{color:#b94b00;flex:none}.booking-locate-chip:disabled{opacity:.7;cursor:default}

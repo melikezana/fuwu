@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock3, Loader2, MapPin, Mic, Phone, ScanFace, Square } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX } from "lucide-react";
 import { getUstaState, type UstaState } from "@/app/fuwi/actions";
 import { submitProviderApplicationAction } from "@/app/provider-application/actions";
 import { LegalNoticeDisclosure } from "@/components/legal/LegalNoticeDisclosure";
@@ -13,8 +14,11 @@ import { detectAssistantIntent } from "@/lib/ai/intents";
 import { useDistrictPreference } from "@/lib/app/district-preference";
 import { money } from "@/lib/commerce/display";
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
-import { FUWI_LANGS, FUWI_TEXT, docLabelIn, isRtl, numberIn, reasonIn, slotLabelIn, speechLang, type FuwiText } from "@/lib/fuwi/i18n";
+import { FUWI_LANGS, FUWI_TEXT, distanceIn, docLabelIn, isRtl, numberIn, reasonIn, slotLabelIn, speechLang, voiceCommand, type FuwiText } from "@/lib/fuwi/i18n";
 import { useFuwiLocale } from "@/lib/fuwi/locale-preference";
+import { foldPlace, nearestDistrictSlug, type GeoPoint } from "@/lib/geo/istanbul";
+import { locateCustomer, locationPermissionGranted, useCustomerLocation, type LocateError, type SavedLocation } from "@/lib/geo/useCustomerLocation";
+import { useSpeaker } from "@/lib/hooks/useSpeaker";
 import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
 import { PROVIDER_APPLICATION_NOTICE } from "@/lib/legal/notices";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -28,6 +32,10 @@ import { sanitizePhone } from "@/lib/validations/phone";
 //   aydınlatma onayı, belgeler (tek seferde; Fuwi türlerine ayırır, çok sayfalıyı tek PDF yapar) ve Face ID.
 // - Dil: Türkçe (varsayılan), English, العربية (sağdan sola), Русский. Ses tanıma, yapay zekâ yanıtı ve arayüz aynı dilde.
 //   Aydınlatma metni hukuki metin olduğu için Türkçe kalır.
+// - Konum (Getir / Uber kalıbı): "Konumumu kullan" GPS'ten ilçe ve mahalleyi bulur; ustalar yakınlığa göre de sıralanır
+//   ve kartta "1,2 km · ~8 dk" görünür. İzin daha önce verildiyse konum sessizce yenilenir.
+// - Sesli ajan: mikrofonla başlayan sohbette Fuwi cevabını sesli okur, soru sorduysa yeniden dinler; sonuç kartında
+//   "onayla", "değiştir", "diğer" gibi kısa sesli komutları anlar. Sesli yanıt tek dokunuşla kapatılır.
 
 type Option = { id: string; name: string };
 type Signed = Extract<UstaState, { signedIn: true }>;
@@ -45,7 +53,8 @@ type Turn =
   | { id: number; kind: "emergency"; text: string }
   | { id: number; kind: "result"; title: string; best: Match; others: Match[] }
   | { id: number; kind: "services"; title: string; services: NonNullable<AnalyzeBody["services"]> }
-  | { id: number; kind: "ask-district"; purpose: "match" | "usta" }
+  | { id: number; kind: "ask-district"; purpose: "usta" }
+  | { id: number; kind: "ask-location" }
   | { id: number; kind: "ask-category" }
   | { id: number; kind: "usta-login"; href: string }
   | { id: number; kind: "usta-consent" }
@@ -56,6 +65,9 @@ type Expect = "name" | "phone" | "code" | null;
 type Usta = { category?: Option; district?: Option; name?: string; phone?: string; smsSkipped?: boolean };
 
 const fold = (value: string) => value.toLocaleLowerCase("tr");
+const pointOf = (location: SavedLocation | null): GeoPoint | null => (location?.source === "gps" && location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null);
+/** Metinde geçen seçenek adı ("Kadıköy'deyim" → Kadıköy). */
+const named = (text: string, options: Option[]) => { const value = foldPlace(text); return options.find(option => foldPlace(option.name).length > 2 && value.includes(foldPlace(option.name))) ?? null; };
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toLocaleUpperCase("tr")).join("");
 
 function smsError(error: { code?: string; status?: number; message?: string }, t: FuwiText) {
@@ -77,10 +89,17 @@ function LangSwitch({ locale, onChange, label }: { locale: FuwiLocale; onChange:
 }
 
 export function FuwiEntry({ districts, categories }: { districts: Option[]; categories: Option[] }) {
+  const router = useRouter();
   const [districtName, setDistrictName] = useDistrictPreference(districts.map(district => district.name));
   const [locale, setLocale] = useFuwiLocale();
   const t = FUWI_TEXT[locale];
   const dir = isRtl(locale) ? "rtl" : "ltr";
+  const { location, locating, error: locError, locate, setManualDistrict } = useCustomerLocation();
+  const speaker = useSpeaker(speechLang(locale));
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  /** Mikrofonla başlayan sohbet: Fuwi sesli cevaplar ve gerektiğinde yeniden dinler. Yazmaya geçilince kapanır. */
+  const handsFree = useRef(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
@@ -219,12 +238,17 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   }
 
   // ---- Müşteri: en iyi usta ----
-  const ask = useCallback(async (message: string, district: string) => {
+  const districtOf = useCallback((slug: string | null | undefined) => (slug ? districts.find(option => foldPlace(option.name) === slug) ?? null : null), [districts]);
+
+  const ask = useCallback(async (message: string, district: string, point?: GeoPoint | null) => {
     setBusy(true);
     try {
       const form = new FormData();
       form.append("message", message);
       form.append("district", district);
+      // Konum yalnızca seçili ilçeyle uyumluysa gönderilir (ustalara uzaklık için; sunucuda saklanmaz).
+      const shared = point ?? (districtOf(location?.district)?.name === district ? pointOf(location) : null);
+      if (shared) { form.append("latitude", String(shared.lat)); form.append("longitude", String(shared.lng)); }
       form.append("history", JSON.stringify(history()));
       form.append("locale", locale);
       const response = await fetch("/api/ai-assistant/analyze", { method: "POST", body: form });
@@ -239,7 +263,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const now = Date.now();
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
       const issue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
-      if (matches.length) push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) });
+      if (matches.length) { setExpanded(null); push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) }); }
       else if (body.services?.length) push({ kind: "services", title: `${issue || t.services}. ${t.noSlot(district)}`, services: body.services.slice(0, 3) });
       else say(analysis.followUpQuestions?.[0] || analysis.summary || t.followUp);
     } catch {
@@ -247,39 +271,108 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     } finally {
       setBusy(false);
     }
-  }, [history, locale, push, say, startUsta, t]);
+  }, [districtOf, history, location, locale, push, say, startUsta, t]);
+
+  // ---- Konum ----
+  /** "Konumumu kullan": GPS → ilçe ve mahalle; bekleyen soru varsa hemen en iyi ustayı arar. */
+  const shareLocation = useCallback(async () => {
+    const result = await locate();
+    if (!result) return;
+    const point = pointOf(result);
+    const option = districtOf(result.district) ?? (point ? districtOf(nearestDistrictSlug(point)) : null);
+    if (!option) { say(t.loc.errors.unavailable); return; }
+    setDistrictName(option.name);
+    setPlaceOpen(false);
+    drop("ask-location");
+    if (!pending) return;
+    push({ kind: "user", text: `📍 ${[result.area, option.name].filter(Boolean).join(", ")}` });
+    const message = pending; setPending(null);
+    void ask(message, option.name, point);
+  }, [ask, districtOf, drop, locate, pending, push, say, setDistrictName, t]);
+
+  // İzin daha önce verildiyse konum sessizce yenilenir (en fazla yarım saatte bir); yeni izin penceresi açılmaz.
+  useEffect(() => {
+    let alive = true;
+    const saved = location;
+    if (saved?.source === "manual" || (saved && Date.now() - saved.at < 30 * 60_000)) return;
+    void locationPermissionGranted().then(granted => (granted && alive ? locateCustomer() : null)).then(result => {
+      if (!alive || !result || typeof result === "string") return;
+      const point = pointOf(result);
+      const option = districtOf(result.district) ?? (point ? districtOf(nearestDistrictSlug(point)) : null);
+      if (option) setDistrictName(option.name);
+    });
+    return () => { alive = false; };
+    // Yalnızca açılışta bir kez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const send = useCallback((raw: string) => {
     const text = raw.replace(/\s+/g, " ").trim().slice(0, 600);
     if (!text || busy) return;
+    speaker.stop();
     setDraft("");
+    const last = turns[turns.length - 1];
     // Kod kişisel bilgidir: sohbette yıldızlı görünür.
     push({ kind: "user", text: expect === "code" ? "••••••" : text });
     if (expect) { void handleUstaAnswer(text); return; }
+    // Kısa sesli/yazılı komutlar: son karta göre.
+    if (last?.kind === "result") {
+      const command = voiceCommand(text, ["confirm", "change", "more", "stop"]);
+      if (command === "confirm") { handsFree.current = false; void speaker.speak(t.voice.opening); router.push(last.best.bookingHref); return; }
+      if (command === "change") { handsFree.current = false; router.push(changeHref(last.best.bookingHref)); return; }
+      if (command === "more") { setExpanded(last.id); return; }
+      if (command === "stop") { handsFree.current = false; say(t.voice.stopped); return; }
+    }
+    if (last?.kind === "ask-location") {
+      const option = named(text, districts);
+      if (option) { chooseDistrict(option, false); return; }
+      const command = voiceCommand(text, ["locate", "confirm", "stop"]);
+      if (command === "locate" || command === "confirm") { void shareLocation(); return; }
+      if (command === "stop") { handsFree.current = false; return; }
+    }
+    if (last?.kind === "ask-district" || last?.kind === "ask-category") {
+      const option = named(text, last.kind === "ask-district" ? districts : categories);
+      if (option) { if (last.kind === "ask-district") chooseUstaDistrict(option); else chooseCategory(option); return; }
+    }
     if (detectAssistantIntent(text)?.action.type === "provider_application") { void startUsta(); return; }
     if (!districtName) {
       setPending(text);
-      push({ kind: "text", text: t.askDistrict }, { kind: "ask-district", purpose: "match" });
+      push({ kind: "text", text: t.loc.ask }, { kind: "ask-location" });
+      // İzin zaten verildiyse beklemeden konumu kullan.
+      void locationPermissionGranted().then(granted => { if (granted) void shareLocationRef.current(); });
       return;
     }
     void ask(text, districtName);
     // handleUstaAnswer her çizimde yeniden oluşur; güncel `expect` ile çağrılır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask, busy, districtName, expect, push, startUsta, t]);
+  }, [ask, busy, categories, districtName, districts, expect, push, router, say, speaker, startUsta, t, turns]);
+
+  // shareLocation `send`den sonra tanımlı bekleyen soruyu kullanır; en güncel hâli ref'ten çağrılır.
+  const shareLocationRef = useRef(shareLocation);
+  useEffect(() => { shareLocationRef.current = shareLocation; }, [shareLocation]);
 
   const dictation = useSpeechDictation(useCallback((text: string) => send(text), [send]), setDraft, { lang: speechLang(locale), locale });
+  const startListening = useRef(dictation.start);
+  useEffect(() => { startListening.current = dictation.start; }, [dictation.start]);
 
-  function chooseDistrict(option: Option, purpose: "match" | "usta") {
+  /** Müşteri ilçeyi elle seçti (konum yerine): bekleyen soru bu ilçede aranır. */
+  function chooseDistrict(option: Option, echo = true) {
+    drop("ask-location");
+    setPlaceOpen(false);
+    setManualDistrict(foldPlace(option.name));
+    setDistrictName(option.name);
+    if (!pending) return;
+    if (echo) push({ kind: "user", text: option.name });
+    const message = pending; setPending(null);
+    void ask(message, option.name, null);
+  }
+
+  function chooseUstaDistrict(option: Option) {
     drop("ask-district");
     push({ kind: "user", text: option.name });
-    if (purpose === "usta") {
-      usta.current.district = option;
-      say(t.usta.name);
-      setExpect("name");
-      return;
-    }
-    setDistrictName(option.name);
-    if (pending) { const message = pending; setPending(null); void ask(message, option.name); }
+    usta.current.district = option;
+    say(t.usta.name);
+    setExpect("name");
   }
 
   function chooseCategory(option: Option) {
@@ -294,8 +387,52 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   }
 
   function reset() {
-    setTurns([]); setPending(null); setDraft(""); setExpect(null); usta.current = {};
+    handsFree.current = false; speaker.stop();
+    setTurns([]); setPending(null); setDraft(""); setExpect(null); setExpanded(null); usta.current = {};
   }
+
+  /** Mikrofon: dokununca eller serbest sesli sohbet başlar; yeniden dokununca durur. */
+  function toggleMic() {
+    if (dictation.listening) { handsFree.current = false; dictation.stop(); return; }
+    handsFree.current = true;
+    speaker.unlock();
+    speaker.stop();
+    dictation.start();
+  }
+
+  // ---- Sesli ajan: yeni Fuwi cevaplarını okur, soru sorduysa yeniden dinler ----
+  const spokenUpTo = useRef(0);
+  const speechPlan = useRef(0);
+  const speakRef = useRef(speaker.speak);
+  useEffect(() => { speakRef.current = speaker.speak; }, [speaker.speak]);
+  useEffect(() => {
+    const fresh = turns.filter(turn => turn.id > spokenUpTo.current);
+    if (!fresh.length || busy) return;
+    spokenUpTo.current = turns[turns.length - 1].id;
+    if (!handsFree.current) return;
+    const last = fresh[fresh.length - 1];
+    if (last.kind === "user") return;
+    const lines = fresh.flatMap(turn => {
+      if (turn.kind === "text" || turn.kind === "emergency") return [turn.text];
+      if (turn.kind === "services") return [turn.title];
+      if (turn.kind === "ask-location") return [t.voice.locationHint];
+      if (turn.kind === "result") {
+        const best = turn.best;
+        return [turn.title, best.inWindow === false ? t.voice.windowMissed : "", `${best.providerName}. ${best.when}. ${Math.round(best.priceMinor / 100)} ${t.voice.currency}.`,
+          best.distance ? distanceIn(locale, best.distance.meters, best.distance.approx).replace(/~/g, "") : "", t.voice.confirmHint];
+      }
+      return [];
+    }).filter(Boolean);
+    const listenAfter = (last.kind === "text" && !last.link) || last.kind === "ask-location" || last.kind === "result" || last.kind === "ask-district" || last.kind === "ask-category";
+    // Yeni bir cevap gelirse önceki planın "sonra dinle" adımı iptal olur.
+    const plan = ++speechPlan.current;
+    void speakRef.current(lines.join(" ")).then(() => {
+      if (plan === speechPlan.current && handsFree.current && listenAfter) startListening.current();
+    });
+  }, [busy, locale, t, turns]);
+
+  const locatedDistrict = districtOf(location?.district);
+  const placeLabel = districtName ? [location?.source === "gps" && locatedDistrict?.name === districtName ? location.area : null, districtName].filter(Boolean).join(", ") : "";
 
   const listening = dictation.listening;
   const micLabel = listening ? t.micStop : t.micStart;
@@ -305,10 +442,10 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   const composer = (
     <form className="fuwi-composer" onSubmit={submit} role="search" aria-label={t.search}>
       <label className="sr-only" htmlFor="fuwi-input">{expect ? placeholders[expect] : t.input}</label>
-      <input id="fuwi-input" dir="auto" value={draft} onChange={event => setDraft(event.target.value)} placeholder={expect ? placeholders[expect] : chatting ? t.placeholderChat : t.placeholderIdle} autoComplete={expect === "code" ? "one-time-code" : expect === "phone" ? "tel" : expect === "name" ? "name" : "off"}
+      <input id="fuwi-input" dir="auto" value={draft} onChange={event => { if (handsFree.current) { handsFree.current = false; speaker.stop(); } setDraft(event.target.value); }} placeholder={expect ? placeholders[expect] : chatting ? t.placeholderChat : t.placeholderIdle} autoComplete={expect === "code" ? "one-time-code" : expect === "phone" ? "tel" : expect === "name" ? "name" : "off"}
         inputMode={expect === "code" ? "numeric" : expect === "phone" ? "tel" : "text"} enterKeyHint="send" maxLength={600} disabled={busy} />
       {chatting && dictation.supported && !expect && (
-        <button type="button" className="fuwi-mini-mic" aria-label={micLabel} aria-pressed={listening} onClick={listening ? dictation.stop : dictation.start} disabled={busy || dictation.transcribing}>
+        <button type="button" className="fuwi-mini-mic" aria-label={micLabel} aria-pressed={listening} onClick={toggleMic} disabled={busy || dictation.transcribing}>
           {listening ? <Square size={16} aria-hidden /> : <Mic size={18} aria-hidden />}
         </button>
       )}
@@ -323,7 +460,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         <div className="fuwi-stage">
           <h1 id="fuwi-title">{t.title}</h1>
           {dictation.supported ? (
-            <button type="button" className="fuwi-mic" data-listening={listening || undefined} aria-label={micLabel} aria-pressed={listening} onClick={listening ? dictation.stop : dictation.start} disabled={dictation.transcribing}>
+            <button type="button" className="fuwi-mic" data-listening={listening || undefined} aria-label={micLabel} aria-pressed={listening} onClick={toggleMic} disabled={dictation.transcribing}>
               {dictation.transcribing ? <Loader2 className="fuwi-spin" size={52} aria-hidden /> : listening ? <Square size={44} aria-hidden /> : <Mic size={56} strokeWidth={1.8} aria-hidden />}
             </button>
           ) : null}
@@ -335,7 +472,10 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
             {t.quick.map(item => <button type="button" key={item.label} onClick={() => send(item.message)}>{item.label}</button>)}
             <button type="button" className="is-usta" onClick={() => send(t.ustaMessage)}>{t.ustaChip}</button>
           </div>
-          {districtName ? <p className="fuwi-place"><MapPin size={14} aria-hidden /> {districtName}</p> : null}
+          <button type="button" className="fuwi-place is-button" aria-expanded={placeOpen} onClick={() => setPlaceOpen(open => !open)}>
+            <MapPin size={14} aria-hidden /> {placeLabel || t.loc.use}
+          </button>
+          {placeOpen && <LocationPicker t={t} districts={districts} locating={locating} error={locError} onLocate={() => void shareLocation()} onPick={chooseDistrict} />}
         </div>
       </section>
     );
@@ -346,12 +486,21 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       <div className="fuwi-chat-head">
         <button type="button" className="fuwi-back" onClick={reset} aria-label={t.restart}><ArrowLeft size={20} aria-hidden /></button>
         <strong>Fuwi</strong>
-        {districtName ? <span className="fuwi-place"><MapPin size={14} aria-hidden /> {districtName}</span> : <span />}
+        <div className="fuwi-head-tools">
+          {districtName ? <button type="button" className="fuwi-place is-button" onClick={() => { if (!turns.some(turn => turn.kind === "ask-location")) push({ kind: "ask-location" }); }} aria-label={`${t.loc.change}: ${placeLabel}`}><MapPin size={14} aria-hidden /> {placeLabel}</button> : null}
+          {speaker.supported && (
+            <button type="button" className="fuwi-voice" aria-pressed={speaker.enabled} aria-label={speaker.enabled ? t.voice.mute : t.voice.unmute} title={speaker.enabled ? t.voice.mute : t.voice.unmute} onClick={() => speaker.setEnabled(!speaker.enabled)}>
+              {speaker.enabled ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+            </button>
+          )}
+        </div>
       </div>
       <div className="fuwi-log" ref={log} role="log" aria-live="polite" aria-busy={busy}>
         {turns.map(turn => (
           <TurnView key={turn.id} turn={turn} districts={districts} categories={categories} busy={busy} t={t} locale={locale}
-            onDistrict={chooseDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
+            expanded={expanded === turn.id} onToggleMore={() => setExpanded(current => (current === turn.id ? null : turn.id))}
+            locating={locating} locError={locError} onLocate={() => void shareLocation()} onPickDistrict={chooseDistrict}
+            onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
             onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }} />
         ))}
         {busy && <p className="fuwi-typing"><Loader2 className="fuwi-spin" size={16} aria-hidden /> {t.thinking}</p>}
@@ -389,11 +538,39 @@ function FaceCard({ approved, devices, t }: { approved: boolean; devices: number
   );
 }
 
-function TurnView({ turn, districts, categories, busy, t, locale, onDistrict, onCategory, onConsent, onDocsSent }: {
-  turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
-  onDistrict: (option: Option, purpose: "match" | "usta") => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
+/** Sonuç kartındaki "Değiştir": aynı usta ve paket, saat seçimi açık. */
+function changeHref(bookingHref: string) {
+  return bookingHref.replace(/([?&])slot=[^&]*&?/, "$1").replace(/[?&]$/, "");
+}
+
+/** Konum seçimi: "Konumumu kullan" (önerilen) ya da ilçe arama. */
+function LocationPicker({ t, districts, locating, error, onLocate, onPick }: {
+  t: FuwiText; districts: Option[]; locating: boolean; error: LocateError | null; onLocate: () => void; onPick: (option: Option) => void;
 }) {
-  const [more, setMore] = useState(false);
+  const [filter, setFilter] = useState("");
+  const needle = fold(filter.trim());
+  const list = needle ? districts.filter(option => fold(option.name).includes(needle)) : districts.slice(0, 8);
+  return (
+    <div className="fuwi-locate">
+      <button type="button" className="fuwi-primary is-locate" onClick={onLocate} disabled={locating}>
+        {locating ? <Loader2 className="fuwi-spin" size={18} aria-hidden /> : <LocateFixed size={18} aria-hidden />} {locating ? t.loc.locating : t.loc.use}
+      </button>
+      {error ? <p className="fuwi-doc-note" role="alert">{t.loc.errors[error]}</p> : null}
+      <p className="fuwi-locate-or">{t.loc.orPick}</p>
+      <div className="fuwi-options">
+        {list.slice(0, 12).map(option => <button type="button" key={option.id} onClick={() => onPick(option)}>{option.name}</button>)}
+        <label className="fuwi-filter"><span className="sr-only">{t.districtSearch}</span><input value={filter} onChange={event => setFilter(event.target.value)} placeholder={t.districtSearch} /></label>
+      </div>
+      <p className="fuwi-card-note">{t.loc.privacy}</p>
+    </div>
+  );
+}
+
+function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent }: {
+  turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
+  expanded: boolean; onToggleMore: () => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
+  onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
+}) {
   const [filter, setFilter] = useState("");
   switch (turn.kind) {
     case "user":
@@ -424,11 +601,13 @@ function TurnView({ turn, districts, categories, busy, t, locale, onDistrict, on
       const list = needle ? districts.filter(option => fold(option.name).includes(needle)) : districts.slice(0, 8);
       return (
         <div className="fuwi-options">
-          {list.slice(0, 12).map(option => <button type="button" key={option.id} onClick={() => onDistrict(option, turn.purpose)}>{option.name}</button>)}
+          {list.slice(0, 12).map(option => <button type="button" key={option.id} onClick={() => onDistrict(option)}>{option.name}</button>)}
           <label className="fuwi-filter"><span className="sr-only">{t.districtSearch}</span><input value={filter} onChange={event => setFilter(event.target.value)} placeholder={t.districtSearch} /></label>
         </div>
       );
     }
+    case "ask-location":
+      return <LocationPicker t={t} districts={districts} locating={locating} error={locError} onLocate={onLocate} onPick={onPickDistrict} />;
     case "services":
       return (
         <div className="fuwi-line">
@@ -438,14 +617,16 @@ function TurnView({ turn, districts, categories, busy, t, locale, onDistrict, on
       );
     case "result": {
       const best = turn.best;
-      const change = best.bookingHref.replace(/([?&])slot=[^&]*&?/, "$1").replace(/[?&]$/, "");
+      const change = changeHref(best.bookingHref);
       return (
         <div className="fuwi-result">
           <h2>{turn.title}</h2>
+          {best.inWindow === false ? <p className="fuwi-window-note">{t.voice.windowMissed}</p> : null}
           <article className="fuwi-card" aria-label={t.suggested(best.providerName)}>
             <div className="fuwi-card-top">
               {best.profileImageUrl ? <span className="fuwi-avatar" style={{ backgroundImage: `url(${JSON.stringify(best.profileImageUrl)})` }} aria-hidden /> : <span className="fuwi-avatar" aria-hidden>{initials(best.providerName)}</span>}
-              <div><Link className="fuwi-provider-link" href={`/providers/${best.providerId}`}>{best.providerName}</Link><span>{[best.variantName || best.serviceName, best.rating ? `★ ${numberIn(locale, best.rating)}` : null].filter(Boolean).join(" · ")}</span></div>
+              <div><Link className="fuwi-provider-link" href={`/providers/${best.providerId}`}>{best.providerName}</Link><span>{[best.variantName || best.serviceName, best.rating ? `★ ${numberIn(locale, best.rating)}` : null].filter(Boolean).join(" · ")}</span>
+                {best.distance ? <span className="fuwi-distance"><MapPin size={13} aria-hidden /> {distanceIn(locale, best.distance.meters, best.distance.approx)}</span> : null}</div>
             </div>
             {best.reasons.length ? <p className="fuwi-reasons">{best.reasons.join(" · ")}</p> : null}
             <dl className="fuwi-facts">
@@ -456,8 +637,8 @@ function TurnView({ turn, districts, categories, busy, t, locale, onDistrict, on
           </article>
           {turn.others.length > 0 && (
             <div className="fuwi-more">
-              <button type="button" aria-expanded={more} onClick={() => setMore(value => !value)}>{t.more(turn.others.length)} <ChevronDown size={18} aria-hidden /></button>
-              {more && <div className="fuwi-rows">{turn.others.map(match => <Link key={match.offerId} href={match.bookingHref}><span>{match.providerName}<small>{match.when}{match.rating ? ` · ★ ${numberIn(locale, match.rating)}` : ""}</small></span><small>{money(match.priceMinor)}</small><ArrowRight size={16} aria-hidden /></Link>)}</div>}
+              <button type="button" aria-expanded={expanded} onClick={onToggleMore}>{t.more(turn.others.length)} <ChevronDown size={18} aria-hidden /></button>
+              {expanded && <div className="fuwi-rows">{turn.others.map(match => <Link key={match.offerId} href={match.bookingHref}><span>{match.providerName}<small>{[match.when, match.rating ? `★ ${numberIn(locale, match.rating)}` : null, match.distance ? distanceIn(locale, match.distance.meters, match.distance.approx) : null].filter(Boolean).join(" · ")}</small></span><small>{money(match.priceMinor)}</small><ArrowRight size={16} aria-hidden /></Link>)}</div>}
             </div>
           )}
         </div>

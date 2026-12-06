@@ -236,6 +236,14 @@
    "note": "Yalnızca yayımlı gerçek ustaların aktif tekliflerini döndürür; telefon/finans alanı içermez."
   },
   {
+   "function": "commerce_order_destination(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi veya (yalnızca onaylı/yolda/işte iken) ustası kontrolü; yalnızca o siparişin varış noktasını döndürür."
+  },
+  {
    "function": "commerce_order_finance(uuid)",
    "anon": false,
    "authenticated": true,
@@ -266,6 +274,14 @@
    "guard": "admin",
    "search_path": "\"\"",
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
+  },
+  {
+   "function": "commerce_provider_distances(double precision,double precision,uuid[])",
+   "anon": true,
+   "authenticated": true,
+   "guard": "public",
+   "search_path": "\"\"",
+   "note": "Yalnızca aktif ve onaylı ustalar, en fazla 20 kimlik; ustanın koordinatını değil 100 m'ye yuvarlı uzaklığı ve ana ilçesini döndürür."
   },
   {
    "function": "commerce_provider_finance(uuid)",
@@ -346,6 +362,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
+  },
+  {
+   "function": "commerce_set_order_destination(uuid,double precision,double precision)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile siparişin müşterisi kontrolü; yalnızca iş başlamadan ve Türkiye sınırları içindeki noktayı yazar."
   },
   {
    "function": "commerce_slots(uuid,date,uuid)",
@@ -484,6 +508,14 @@
    "note": "auth.uid() ile yalnızca çağıranın kendi profili; UPDATE politikası yardımcı fonksiyonu."
   },
   {
+   "function": "provider_base_location()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca oturumdaki kullanıcının kendi usta kaydının çalışma noktasını döndürür."
+  },
+  {
    "function": "provider_is_published(uuid)",
    "anon": true,
    "authenticated": true,
@@ -522,6 +554,14 @@
    "guard": "admin",
    "search_path": "\"\"",
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
+  },
+  {
+   "function": "provider_set_base_location(double precision,double precision)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile kendi usta kaydı; yalnızca Türkiye sınırları içindeki noktayı yazar ya da siler."
   },
   {
    "function": "review_eligible_sources(uuid)",

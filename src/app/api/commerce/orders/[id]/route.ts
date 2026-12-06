@@ -17,7 +17,7 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const { data: order, error } = await db.from("commerce_orders").select("provider_id,customer_id").eq("id", id).maybeSingle();
   if (error || !order) return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   const isCustomer = order.customer_id === user.id;
-  const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating] = await Promise.all([
+  const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating, destination] = await Promise.all([
     db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at").eq("order_id", id).order("created_at"),
     db.from("providers").select("name,profile_image_url").eq("id", order.provider_id).maybeSingle(),
     // İki taraflı konum durumu: yalnızca mesafe ve yakınlık; karşı tarafın koordinatı dönmez.
@@ -26,8 +26,10 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
     isCustomer ? db.rpc("trust_provider_position", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null) : Promise.resolve(null),
     // Yalnızca ustaya: müşterinin toplam puanı ve bu siparişi puanlayıp puanlamadığı.
     isCustomer ? Promise.resolve(null) : db.rpc("trust_customer_rating", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
+    // Varış noktası (müşteri adresi konumdan seçtiyse): müşteriye ve aktif siparişte ustaya; harita ve yol tarifi için.
+    db.rpc("commerce_order_destination" as never, { p_order_id: id } as never).then(r => (r.error ? null : r.data), () => null),
   ]);
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating }, { status: changesError ? 503 : 200 });
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination }, { status: changesError ? 503 : 200 });
 }
 export const GET = withCommerceApi(handleGET);
 async function handlePOST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -45,6 +47,12 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     const { data, error } = await db.rpc("trust_share_location", { p_order_id: id, p_lat: b.lat, p_lng: b.lng, p_accuracy: b.accuracy });
     const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
     return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { presence: data }, { status: error || failure ? 409 : 200 });
+  }
+  if (b.action === "destination") {
+    if (![b.lat, b.lng].every(value => typeof value === "number" && Number.isFinite(value))) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+    const { data, error } = await db.rpc("commerce_set_order_destination" as never, { p_order_id: id, p_lat: b.lat, p_lng: b.lng } as never);
+    const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String((data as { error: unknown }).error) : null;
+    return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { ok: true }, { status: error || failure ? 409 : 200 });
   }
   if (b.action === "rate_customer") {
     const tags = Array.isArray(b.tags) ? b.tags.filter((t: unknown): t is string => typeof t === "string").slice(0, 5) : [];

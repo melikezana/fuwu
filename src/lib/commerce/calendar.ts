@@ -37,7 +37,8 @@ export function buildOrderIcs(order: CalendarOrder, siteUrl: string, now = new D
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
-export function directionsUrl(order: Pick<CalendarOrder, "address" | "district_name">) {
-  const destination = [order.address, order.district_name, "İstanbul"].filter(Boolean).join(", ");
+/** Yol tarifi: müşteri adresi konumdan seçtiyse tam nokta, değilse yazılı adres. */
+export function directionsUrl(order: Pick<CalendarOrder, "address" | "district_name">, point?: { lat: number; lng: number } | null) {
+  const destination = point ? `${point.lat},${point.lng}` : [order.address, order.district_name, "İstanbul"].filter(Boolean).join(", ");
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }

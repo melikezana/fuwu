@@ -106,3 +106,18 @@
 .fuwi-entry[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left) { transform: scaleX(-1); }
 .fuwi-entry[lang="ar"] { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; }
 
+
+/* Konum (Getir / Uber kalıbı) ve sesli yanıt */
+.fuwi-place.is-button { min-height: 44px; padding: 0 14px; border: 1px solid var(--fuwu-border); border-radius: 22px; background: #fff; color: var(--fuwu-text); font-weight: 600; cursor: pointer; justify-self: center; max-width: 100%; }
+.fuwi-place.is-button:hover { border-color: var(--fuwu-orange); }
+.fuwi-place.is-button svg { color: var(--brand-orange-dark); flex: none; }
+.fuwi-head-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.fuwi-head-tools .fuwi-place.is-button { min-height: 40px; padding: 0 12px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; display: inline-flex; }
+.fuwi-voice { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--fuwu-border); border-radius: 50%; background: #fff; color: var(--fuwu-text); cursor: pointer; flex: none; }
+.fuwi-voice[aria-pressed="false"] { color: var(--fuwu-muted); }
+.fuwi-locate { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--fuwu-border); border-radius: 20px; background: #fff; }
+.fuwi-primary.is-locate { gap: 10px; min-height: 52px; font-size: 16px; }
+.fuwi-locate-or { margin: 4px 0 0; color: var(--fuwu-muted); font-size: 13px; text-align: center; }
+.fuwi-distance { display: inline-flex; align-items: center; gap: 4px; color: var(--fuwu-text) !important; font-weight: 600; }
+.fuwi-distance svg { color: var(--brand-orange-dark); }
+.fuwi-window-note { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--fuwu-background); color: var(--fuwu-text); font-size: 14px; }
