@@ -786,6 +786,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile yalnızca çağıranın e-posta onayını geri çeker."
+  },
+  {
+   "function": "account_close_self(text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile açık onay metniyle yalnızca çağıranın hesabını kapatır; yönetici hesabını ve süren işi reddeder."
   }
  ]
 }

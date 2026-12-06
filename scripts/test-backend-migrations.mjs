@@ -15,6 +15,7 @@ import { bolaChecks } from "./bola-db-checks.mjs";
 import { directPurchaseChecks } from "./direct-purchase-db-checks.mjs";
 import { distanceContractChecks } from "./distance-contract-db-checks.mjs";
 import { locationChecks } from "./location-db-checks.mjs";
+import { accountClosureChecks } from "./account-closure-db-checks.mjs";
 import { legacySnapshot as snapshotLegacy, verifyLegacyPreservation } from "./testing/legacy-preservation.mjs";
 import { sourceHash, writeArtifactFile } from "./testing/evidence.mjs";
 
@@ -125,6 +126,7 @@ try {
   await directPurchaseChecks(db, report.checks);
   await distanceContractChecks(db, report.checks);
   await locationChecks(db, report.checks);
+  await accountClosureChecks(db, report.checks);
   await compareProviderSchema(db, output);
   writeArtifactFile(path.join(output,"isolated-constraints.json"),JSON.stringify(schema.rows,null,2));
   console.log(`PASS ${files.length} migrations, ${report.scenario}, ${report.checks.length} checks`);

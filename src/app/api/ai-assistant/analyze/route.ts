@@ -930,7 +930,8 @@ export async function POST(request: NextRequest) {
     logAssistantAnalyzeError(error);
     return assistantJson(
       { ok: false, error: "assistant_analysis_failed", message: "İstek okunamadı. Mesajını ve fotoğrafını kontrol edip tekrar dene.", requestId: null },
-      { status: getAssistantFailureStatus(error) },
+      // Okunamayan istek istemci hatasıdır; 5xx izleme alarmlarını boşuna tetiklemez.
+      { status: 400 },
     );
   }
 
