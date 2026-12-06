@@ -2,9 +2,8 @@
 -- (1) Canlı veritabanında migration dışında (panelden) eklenmiş gevşek RLS politikalarını kaldırır.
 --     "with check (true)" ekleme politikaları, oturum açmış herkesin başkası adına ya da atanmış/kabul edilmiş
 --     durumda talep ve onaylı usta başvurusu yaratmasına izin veriyordu. Sertleştirilmiş politikalar yerinde kalır.
--- (2) Migration zincirinde olmayan eski (boş, kullanılmayan) tabloların politikalarını satır başına auth.uid()
---     çağırmayacak biçimde yeniler ve yabancı anahtar indekslerini ekler (Supabase danışman uyarıları).
--- (3) Uygulama içi hesap silme (App Store 5.1.1(v), Google Play, KVKK md. 7):
+--     Eski finans tabloları (orders, payouts, disputes…) legacy-preservation sözleşmesi gereği bilinçli olarak dokunulmaz.
+-- (2) Uygulama içi hesap silme (App Store 5.1.1(v), Google Play, KVKK md. 7):
 --     public.account_close_self('HESABIMI_SIL') kişisel verileri siler/anonimleştirir. Yasal saklama gerektiren sipariş
 --     kaydı yoksa sunucu kimlik kaydını tamamen siler (erase); varsa kimlik kaydı kalıcı olarak kapatılır (retain).
 begin;
@@ -19,45 +18,7 @@ drop policy if exists "Anyone can read approved active providers" on public.prov
 drop policy if exists "Anyone can read districts" on public.districts;
 drop policy if exists "Anyone can read service categories" on public.service_categories;
 
--- (2) Eski tablolar yalnızca canlıda var; zincirde yoksa bu blok hiçbir şey yapmaz.
-do $legacy$
-begin
- if to_regclass('public.orders') is not null and to_regclass('public.providers') is not null then
-  drop policy if exists orders_select_customer on public.orders;
-  create policy orders_select_customer on public.orders for select to authenticated
-   using (customer_id = (select auth.uid()));
-  drop policy if exists orders_select_provider on public.orders;
-  create policy orders_select_provider on public.orders for select to authenticated
-   using (exists (select 1 from public.providers p where p.id = orders.provider_id and p.user_id = (select auth.uid())));
- end if;
- if to_regclass('public.order_payments') is not null and to_regclass('public.orders') is not null then
-  drop policy if exists order_payments_select_customer on public.order_payments;
-  create policy order_payments_select_customer on public.order_payments for select to authenticated
-   using (exists (select 1 from public.orders o where o.id = order_payments.order_id and o.customer_id = (select auth.uid())));
- end if;
- if to_regclass('public.payouts') is not null then
-  drop policy if exists payouts_select_provider on public.payouts;
-  create policy payouts_select_provider on public.payouts for select to authenticated
-   using (exists (select 1 from public.providers p where p.id = payouts.provider_id and p.user_id = (select auth.uid())));
- end if;
- if to_regclass('public.disputes') is not null and to_regclass('public.orders') is not null then
-  drop policy if exists disputes_select_related on public.disputes;
-  create policy disputes_select_related on public.disputes for select to authenticated
-   using (public.current_user_is_admin() or exists (
-    select 1 from public.orders o where o.id = disputes.order_id and (o.customer_id = (select auth.uid())
-     or exists (select 1 from public.providers p where p.id = o.provider_id and p.user_id = (select auth.uid())))));
-  drop policy if exists disputes_insert_related on public.disputes;
-  create policy disputes_insert_related on public.disputes for insert to authenticated
-   with check (opened_by_user_id = (select auth.uid()) and status = 'OPEN' and exists (
-    select 1 from public.orders o where o.id = disputes.order_id and (o.customer_id = (select auth.uid())
-     or exists (select 1 from public.providers p where p.id = o.provider_id and p.user_id = (select auth.uid())))));
-  create index if not exists disputes_opened_by_user_id_idx on public.disputes(opened_by_user_id);
-  create index if not exists disputes_resolved_by_idx on public.disputes(resolved_by);
- end if;
-end
-$legacy$;
-
--- (3) Hesap kapatma.
+-- (2) Hesap kapatma.
 create table fuwu_private.account_closures (
  user_id uuid primary key,
  mode text not null check (mode in ('erase','retain')),
