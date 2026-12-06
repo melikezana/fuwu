@@ -46,6 +46,20 @@ const tr = {
     placed: (n: number) => `${n} dosyayı türüne yerleştirdim.`, choose: (n: number) => `${n} dosyanın hangi belge olduğunu seç.`, sending: "Gönderiliyor…", sendN: (n: number) => `Belgeleri gönder (${n})`, sendEmpty: "Belge ekleyince gönder",
     preparing: "Hazırlanıyor…", failed: "Gönderilemedi. Tekrar dene.", unsorted: "Türü seçilecek dosyalar",
   },
+  loc: {
+    ask: "Neredesin? Konumunu kullanayım, sana en yakın ustayı bulayım.", use: "Konumumu kullan", locating: "Konumun bulunuyor…", orPick: "ya da ilçeni seç",
+    change: "Konumu değiştir", privacy: "Konumun yalnızca sana en yakın ustayı bulmak için kullanılır ve bu cihazda saklanır.",
+    errors: {
+      denied: "Konum izni verilmedi. Tarayıcı ayarlarından izin verebilir ya da ilçeni seçebilirsin.", unavailable: "Konum alınamadı. Konum servisini açıp tekrar dene ya da ilçeni seç.",
+      timeout: "Konum bulunamadı, çok uzun sürdü. Tekrar dene ya da ilçeni seç.", outside: "Şimdilik yalnızca İstanbul'da hizmet veriyoruz. İstanbul'daki ilçeni seçebilirsin.", unsupported: "Bu tarayıcı konum paylaşamıyor. İlçeni seç.",
+    },
+    away: (distance: string, minutes: number) => `${distance} · ~${minutes} dk`, km: "km", m: "m",
+  },
+  voice: {
+    mute: "Sesli yanıtı kapat", unmute: "Sesli yanıtı aç", confirmHint: "Onaylamak için “onayla”, başka saat için “değiştir” de.",
+    locationHint: "Konumunu kullanmam için “evet” de ya da ilçeni söyle.", currency: "lira", windowMissed: "İstediğin saatte boş usta yok; en yakın saat bu.",
+    opening: "Ödeme sayfasını açıyorum.", stopped: "Tamam, buradayım.",
+  },
   face: {
     subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
     unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
@@ -87,6 +101,20 @@ const en: FuwiText = {
     placed: (n: number) => `I sorted ${n} file(s) by type.`, choose: (n: number) => `Choose which document ${n} file(s) are.`, sending: "Sending…", sendN: (n: number) => `Send documents (${n})`, sendEmpty: "Add documents to send",
     preparing: "Preparing…", failed: "Couldn't send. Try again.", unsorted: "Files to categorise",
   },
+  loc: {
+    ask: "Where are you? Let me use your location to find the nearest pro.", use: "Use my location", locating: "Finding your location…", orPick: "or choose your district",
+    change: "Change location", privacy: "Your location is only used to find the nearest pro and is stored on this device.",
+    errors: {
+      denied: "Location permission wasn't granted. Allow it in your browser settings or choose your district.", unavailable: "Couldn't get your location. Turn on location services and try again, or choose your district.",
+      timeout: "Finding your location took too long. Try again or choose your district.", outside: "For now we only serve Istanbul. You can choose a district in Istanbul.", unsupported: "This browser can't share location. Choose your district.",
+    },
+    away: (distance: string, minutes: number) => `${distance} · ~${minutes} min`, km: "km", m: "m",
+  },
+  voice: {
+    mute: "Turn voice replies off", unmute: "Turn voice replies on", confirmHint: "Say “confirm” to book, or “change” for another time.",
+    locationHint: "Say “yes” to use your location, or tell me your district.", currency: "lira", windowMissed: "No pro is free at the time you asked; this is the nearest time.",
+    opening: "Opening the payment page.", stopped: "Okay, I'm here.",
+  },
   face: {
     subtitle: "Confirm with your face each time you start a job", ready: "Face ID is ready. Your face data never leaves your phone.", explain: "At the customer's door you confirm the start of the job with your face or fingerprint. Your face data never leaves your phone.",
     unsupported: "Face ID or fingerprint isn't set up on this device. Turn it on and try again.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
@@ -125,6 +153,20 @@ const ar: FuwiText = {
     optional: "اختياري", addIfAny: "أضفه إن وجد", ready: (n: number) => `${n} ملف جاهز`, pick: "أضف الوثائق", camera: "التقط صورة", which: "أي وثيقة؟", remove: (name: string) => `إزالة ${name}`,
     placed: (n: number) => `رتّبت ${n} ملف حسب النوع.`, choose: (n: number) => `اختر نوع ${n} ملف.`, sending: "جارٍ الإرسال…", sendN: (n: number) => `أرسل الوثائق (${n})`, sendEmpty: "أضف وثائق لإرسالها",
     preparing: "جارٍ التجهيز…", failed: "تعذّر الإرسال. حاول مجددًا.", unsorted: "ملفات تحتاج تحديد النوع",
+  },
+  loc: {
+    ask: "أين أنت؟ دعني أستخدم موقعك لأجد لك أقرب فني.", use: "استخدم موقعي", locating: "جارٍ تحديد موقعك…", orPick: "أو اختر منطقتك",
+    change: "تغيير الموقع", privacy: "يُستخدم موقعك فقط للعثور على أقرب فني ويُحفظ على هذا الجهاز.",
+    errors: {
+      denied: "لم يُمنح إذن الموقع. اسمح به من إعدادات المتصفح أو اختر منطقتك.", unavailable: "تعذّر تحديد موقعك. فعّل خدمات الموقع وحاول مجددًا أو اختر منطقتك.",
+      timeout: "استغرق تحديد الموقع وقتًا طويلًا. حاول مجددًا أو اختر منطقتك.", outside: "نخدم حاليًا إسطنبول فقط. يمكنك اختيار منطقة في إسطنبول.", unsupported: "هذا المتصفح لا يشارك الموقع. اختر منطقتك.",
+    },
+    away: (distance: string, minutes: number) => `${distance} · ~${minutes} د`, km: "كم", m: "م",
+  },
+  voice: {
+    mute: "إيقاف الرد الصوتي", unmute: "تشغيل الرد الصوتي", confirmHint: "قل «تأكيد» للحجز أو «تغيير» لوقت آخر.",
+    locationHint: "قل «نعم» لأستخدم موقعك أو أخبرني بمنطقتك.", currency: "ليرة", windowMissed: "لا يوجد فني متاح في الوقت الذي طلبته؛ هذا أقرب وقت.",
+    opening: "أفتح صفحة الدفع.", stopped: "حسنًا، أنا هنا.",
   },
   face: {
     subtitle: "تؤكد بوجهك في كل مرة تبدأ فيها العمل", ready: "بصمة الوجه جاهزة. بيانات وجهك لا تغادر هاتفك.", explain: "عند باب العميل تؤكد بدء العمل بوجهك أو ببصمتك. بيانات وجهك لا تغادر هاتفك أبدًا.",
@@ -165,6 +207,20 @@ const ru: FuwiText = {
     placed: (n: number) => `Разложил по типам файлов: ${n}.`, choose: (n: number) => `Выберите тип для файлов: ${n}.`, sending: "Отправка…", sendN: (n: number) => `Отправить документы (${n})`, sendEmpty: "Добавьте документы",
     preparing: "Подготовка…", failed: "Не отправилось. Попробуйте снова.", unsorted: "Файлы без типа",
   },
+  loc: {
+    ask: "Где вы? Определю местоположение и найду ближайшего мастера.", use: "Определить местоположение", locating: "Определяю местоположение…", orPick: "или выберите район",
+    change: "Изменить местоположение", privacy: "Местоположение используется только для поиска ближайшего мастера и хранится на этом устройстве.",
+    errors: {
+      denied: "Доступ к геолокации не предоставлен. Разрешите его в настройках браузера или выберите район.", unavailable: "Не удалось определить местоположение. Включите геолокацию и повторите или выберите район.",
+      timeout: "Определение заняло слишком много времени. Повторите или выберите район.", outside: "Пока мы работаем только в Стамбуле. Выберите район Стамбула.", unsupported: "Этот браузер не передаёт местоположение. Выберите район.",
+    },
+    away: (distance: string, minutes: number) => `${distance} · ~${minutes} мин`, km: "км", m: "м",
+  },
+  voice: {
+    mute: "Выключить голосовые ответы", unmute: "Включить голосовые ответы", confirmHint: "Скажите «подтвердить» для записи или «изменить» для другого времени.",
+    locationHint: "Скажите «да», чтобы использовать местоположение, или назовите район.", currency: "лир", windowMissed: "В нужное время свободных мастеров нет; это ближайшее время.",
+    opening: "Открываю страницу оплаты.", stopped: "Хорошо, я здесь.",
+  },
   face: {
     subtitle: "Подтверждаете лицом каждый раз перед началом работы", ready: "Face ID готов. Данные лица не покидают телефон.", explain: "У двери клиента вы подтверждаете начало работы лицом или отпечатком. Данные лица никогда не покидают телефон.",
     unsupported: "На этом устройстве не настроены Face ID или отпечаток. Включите и повторите.", failed: "Не удалось добавить Face ID. Попробуйте снова.", waiting: "Ожидание…", add: "Добавить Face ID",
@@ -203,3 +259,31 @@ const DOC_LABELS: Record<Exclude<FuwiLocale, "tr">, Record<string, string>> = {
 export const reasonIn = (locale: FuwiLocale, reason: string) => (locale === "tr" ? reason : REASONS[locale][reason] ?? reason);
 export const docLabelIn = (locale: FuwiLocale, code: string, label: string) => (locale === "tr" ? label : DOC_LABELS[locale][code] ?? label);
 export const numberIn = (locale: FuwiLocale, value: number) => value.toLocaleString(FUWI_LANGS.find(item => item.code === locale)?.intl ?? "tr-TR", { maximumFractionDigits: 1 });
+
+/** "350 m · ~3 dk", "1,2 km · ~8 dk" (birim ve ondalık dile göre). approx: ilçe merkezinden yaklaşık. */
+export function distanceIn(locale: FuwiLocale, meters: number, approx = false) {
+  const text = FUWI_TEXT[locale].loc;
+  const intl = FUWI_LANGS.find(item => item.code === locale)?.intl ?? "tr-TR";
+  const value = meters < 950 ? `${Math.max(100, Math.round(meters / 50) * 50)} ${text.m}` : `${(meters / 1000).toLocaleString(intl, { maximumFractionDigits: meters < 10_000 ? 1 : 0 })} ${text.km}`;
+  const minutes = Math.max(3, Math.round((meters * 1.3) / 1000 / 20 * 60));
+  return text.away(approx ? `~${value}` : value, minutes);
+}
+
+// Sesli komutlar (kısa cevaplar, her dilde): onayla, değiştir, diğer seçenekler, hayır/dur, konumumu kullan.
+const COMMANDS = {
+  confirm: ["onayla", "onaylıyorum", "onayliyorum", "evet", "tamam", "olur", "kabul", "rezervasyon yap", "confirm", "yes", "ok", "okay", "book", "book it", "نعم", "أكد", "اكد", "تأكيد", "موافق", "да", "подтвердить", "подтверждаю", "хорошо", "ок"],
+  change: ["değiştir", "degistir", "başka saat", "baska saat", "saati değiştir", "change", "another time", "different time", "غير", "تغيير", "وقت آخر", "изменить", "другое время"],
+  more: ["diğer", "diger", "diğerleri", "başka usta", "baska usta", "seçenek", "seçenekler", "other", "others", "more", "options", "أخرى", "اخرى", "خيارات", "другие", "ещё", "еще", "варианты"],
+  stop: ["hayır", "hayir", "vazgeç", "vazgec", "iptal", "dur", "no", "cancel", "stop", "لا", "إلغاء", "توقف", "нет", "отмена", "стоп"],
+  locate: ["konumumu kullan", "konum", "konumum", "use my location", "location", "موقعي", "الموقع", "местоположение", "геолокация"],
+} as const;
+export type VoiceCommand = keyof typeof COMMANDS;
+
+/** Kısa cevabı (en fazla 4 sözcük) komuta çevirir; uzun cümleler normal soru olarak işlenir. */
+export function voiceCommand(text: string, allowed: VoiceCommand[]): VoiceCommand | null {
+  const clean = text.toLocaleLowerCase("tr").replace(/[.,!?;:،؟"“”«»]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean || clean.split(" ").length > 4) return null;
+  const padded = ` ${clean} `;
+  for (const command of allowed) if (COMMANDS[command].some(word => padded.includes(` ${word} `) || clean === word)) return command;
+  return null;
+}

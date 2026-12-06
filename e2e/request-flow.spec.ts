@@ -52,6 +52,35 @@ test.describe("direct purchase entry", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     }
   });
+  test("Fuwi finds the customer's district from location and sends the point for distance", async ({ page, baseURL }) => {
+    skipUnlessLocalSupabase();
+    await page.context().grantPermissions(["geolocation"], { origin: baseURL });
+    await page.context().setGeolocation({ latitude: 40.9875, longitude: 29.027, accuracy: 20 });
+    await page.route("**/api/geo/reverse**", route => route.fulfill({ json: { district: "kadikoy", area: "Caferağa Mah.", line: "Caferağa Mah., Moda Cd.", outside: false, source: "osm" } }));
+    await page.goto("/");
+    // İzin daha önce verildiği için konum sessizce bulunur.
+    await expect(page.getByRole("button", { name: /Caferağa Mah\., Kadıköy/ })).toBeVisible({ timeout: 15_000 });
+    const analyze = page.waitForRequest(request => request.url().includes("/api/ai-assistant/analyze") && request.method() === "POST");
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Mutfakta musluk damlatıyor");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    const body = (await analyze).postData() ?? "";
+    expect(body).toContain('name="district"\r\n\r\nKadıköy');
+    expect(body).toMatch(/name="latitude"\r\n\r\n40\.98/);
+    await expect(page.getByRole("log").getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+  });
+  test("without location permission Fuwi asks for location and accepts a spoken district", async ({ page }) => {
+    skipUnlessLocalSupabase();
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Ev temizliği istiyorum");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    const log = page.getByRole("log");
+    await expect(log.getByRole("button", { name: "Konumumu kullan" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Kadıköy'deyim");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    await expect(log.getByRole("button", { name: "Konumumu kullan" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Konumu değiştir: Kadıköy/ })).toBeVisible();
+    await expect(log.getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+  });
   test("all eleven active categories retain district filters and expose the real catalog", async ({ page }) => {
     skipUnlessLocalSupabase();
     const slugs=["bahce-bakimi","boya-badana","cilingir","elektrik-hizmeti","hali-yikama","havuz-bakimi","klima-beyaz-esya","mobilya-montaj","nakliye-yardimi","temizlik","tesisat"];

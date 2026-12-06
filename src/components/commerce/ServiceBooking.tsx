@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Banknote, CalendarDays, Check, Clock3, CreditCard, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, CalendarDays, Check, Clock3, CreditCard, Loader2, LocateFixed, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
 import { appointment, commerceError, money, slotTime, todayIstanbul } from "@/lib/commerce/display";
 import { bookingDays } from "@/lib/commerce/booking";
 import type { CatalogService, PaymentMethod, PublicOffer, ServiceAddon, ServiceVariant, Slot } from "@/lib/commerce/types";
@@ -16,6 +16,8 @@ import { sandboxPaymentUrl } from "@/lib/commerce/payment";
 import { basketMatches, decodeBasket, encodeBasket, type BasketQuote, type BasketSelection } from "@/lib/commerce/pricing";
 import { ServicePhoto } from "@/components/ui/ServicePhoto";
 import { LegalDocument } from "@/components/legal/LegalDocument";
+import { foldPlace } from "@/lib/geo/istanbul";
+import { useCustomerLocation } from "@/lib/geo/useCustomerLocation";
 import { DISTANCE_CONTRACT_VERSION, distanceContractSections, preInformationSections, startsWithinWithdrawalPeriod, withdrawalFormSection, type ContractInput, type LegalParty } from "@/lib/legal/distance-contract";
 
 type BookingProps = {
@@ -36,6 +38,11 @@ const slotDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "E
 export function ServiceBooking({ service, offers, variants, districts, unavailable, addons = [], cardPaymentEnabled = false, payAtDoorEnabled = false, initialProvider, initialDistrict, initialVariant, initialRebook, initialSlot, savedAddresses = [] }: BookingProps) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
+  // Konumdan adres (Getir kalıbı): mahalle ve cadde konumdan gelir, bina/kat/daire müşteri ekler.
+  // Konum kullanıldıysa sipariş oluşunca varış noktası kaydedilir (canlı takip haritası ve ustanın yol tarifi).
+  const { location: here, locating, error: locateError, locate } = useCustomerLocation();
+  const usedLocation = useRef(false);
+  const addressInput = useRef<HTMLTextAreaElement>(null);
   const variantId = variants.find(v => v.id === initialVariant)?.id || variants[0]?.id || "";
   const presetSlot = initialSlot && ISO_SLOT.test(initialSlot) && initialProvider && initialDistrict ? initialSlot : "";
   const [form, setForm] = useState({ variantId, districtId: districts.find(d => d.id === initialDistrict || d.name === initialDistrict)?.id || "", offeringId: offers.find(o => o.provider_id === initialProvider && (!variantId || o.variant_id === variantId))?.id || "", preferredProviderId: initialProvider || "", day: presetSlot ? slotDay(presetSlot) : todayIstanbul(), startsAt: presetSlot, address: "", note: "", addons: "", paymentMethod: "CARD", earlyConsent: "", idempotencyKey: "", stage: presetSlot ? "1" : "0" });
@@ -81,6 +88,19 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
   const slots = key === result.key ? result.slots : [];
   const validSlot = slots.some(s => s.starts_at === form.startsAt);
   const validAddress = form.address.trim().length >= 10 && form.address.length <= 1000;
+  const selectedDistrictSlug = foldPlace(districts.find(d => d.id === form.districtId)?.name ?? "") || null;
+  const hereInDistrict = Boolean(here?.source === "gps" && here.lat != null && selectedDistrictSlug && here.district === selectedDistrictSlug);
+  /** Konumdan gelen mahalle ve caddeyi adresin başına ekler; bina, kat ve daire için imleç sona gider. */
+  function insertHere(line: string) {
+    usedLocation.current = true;
+    setForm(f => ({ ...f, address: f.address.trim() ? `${line}, ${f.address.trim()}` : `${line}, `, idempotencyKey: "" }));
+    requestAnimationFrame(() => { const input = addressInput.current; if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } });
+  }
+  async function locateHere() {
+    const result = await locate();
+    if (result?.source === "gps" && result.district === selectedDistrictSlug && result.line) insertHere(result.line);
+    else if (result?.source === "gps" && result.district === selectedDistrictSlug) usedLocation.current = true;
+  }
   const validNote = form.note.length <= NOTE_LIMIT;
   const canContinue = step === 0 ? Boolean(selected && form.districtId) : step === 1 ? validSlot : step === 2 ? validAddress && validNote : Boolean(paymentMethod && selected && validSlot && validAddress && validNote && quote && consent && legalState.status === "ok" && legalState.ready && (!earlyStart || earlyConsent));
   const maxDate = new Date(`${todayIstanbul()}T12:00:00+03:00`); maxDate.setUTCDate(maxDate.getUTCDate() + 30);
@@ -187,6 +207,9 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
         router.push(buildLoginRedirectUrl(resumePath)); setNeedsLogin(true); throw new Error("unauthorized");
       }
       if (!response.ok) throw new Error(body.error);
+      if (usedLocation.current && hereInDistrict && here?.lat != null && here.lng != null && (here.accuracy ?? 0) <= 250) {
+        await fetch(`/api/commerce/orders/${body.order.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "destination", lat: here.lat, lng: here.lng }), signal: AbortSignal.timeout(2500) }).catch(() => null);
+      }
       if (paymentMethod === "PAY_AT_DOOR") { clearDraft(); router.push(`/orders/${body.order.id}?siparis=alindi`); return; }
       // Keep the durable order accessible if initialization fails or times out.
       try {
@@ -269,7 +292,14 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
         {step === 2 && <section className="commerce-panel"><h3><MapPin size={20} aria-hidden /> Hizmet adresin</h3>
           {savedAddresses.length > 0 && <label className="commerce-field">Kayıtlı adreslerim<select value={savedAddresses.find(a => a.address === form.address && a.district_id === form.districtId)?.id || ""} onChange={e => { const address = savedAddresses.find(a => a.id === e.target.value); if (address && address.district_id === form.districtId) setForm(f => ({ ...f, address: address.address, idempotencyKey: "" })); }}><option value="">Bu ilçedeki kayıtlı adresini seç</option>{savedAddresses.filter(a => a.district_id === form.districtId).map(address => <option key={address.id} value={address.id}>{address.label}</option>)}</select></label>}
           <p className="commerce-help">{districts.find(d => d.id === form.districtId)?.name}, İstanbul <button type="button" className="booking-inline-edit" onClick={() => go(0)}>İlçeyi değiştir</button></p>
-          <label className="commerce-field">Mahalle, sokak, bina ve daire<textarea autoComplete="street-address" required minLength={10} maxLength={1000} rows={4} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value, idempotencyKey: "" }))} placeholder="Mahalle, sokak, bina no, kat ve daire" aria-describedby="booking-address-help" /></label>
+          <div className="booking-locate">
+            {hereInDistrict && here?.line && !form.address.includes(here.line)
+              ? <button type="button" className="booking-locate-chip" onClick={() => insertHere(here.line!)}><MapPin size={16} aria-hidden /> <span>{here.line}</span><small>Adrese ekle</small></button>
+              : !hereInDistrict && <button type="button" className="booking-locate-chip" onClick={() => void locateHere()} disabled={locating}>{locating ? <Loader2 className="fuwi-spin" size={16} aria-hidden /> : <LocateFixed size={16} aria-hidden />} <span>{locating ? "Konumun bulunuyor…" : "Konumumu kullan"}</span></button>}
+            {locateError && <p className="commerce-help" role="alert">{locateError === "denied" ? "Konum izni verilmedi; adresini yazabilirsin." : "Konum alınamadı; adresini yazabilirsin."}</p>}
+            {here?.source === "gps" && here.district && !hereInDistrict && selectedDistrictSlug && <p className="commerce-help">Konumun {districts.find(d => foldPlace(d.name) === here.district)?.name ?? "başka bir ilçede"} görünüyor; bu sipariş {districts.find(d => d.id === form.districtId)?.name} için.</p>}
+          </div>
+          <label className="commerce-field">Mahalle, sokak, bina ve daire<textarea ref={addressInput} autoComplete="street-address" required minLength={10} maxLength={1000} rows={4} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value, idempotencyKey: "" }))} placeholder="Mahalle, sokak, bina no, kat ve daire" aria-describedby="booking-address-help" /></label>
           <p className="commerce-help" id="booking-address-help">En az 10 karakter yaz. Giriş tarifi ve varsa kapı bilgilerini de ekleyebilirsin.</p>
           <label className="commerce-field">Ustaya not <small>İsteğe bağlı</small><textarea maxLength={NOTE_LIMIT} rows={3} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value.slice(0, NOTE_LIMIT), idempotencyKey: "" }))} placeholder="Örn. Zil çalışmıyor, gelince arayın. Musluk mutfakta." aria-describedby="booking-note-help" /></label>
           <p className="commerce-help" id="booking-note-help">{form.note.length} / {NOTE_LIMIT}. Not yalnızca ustana gösterilir; kart, şifre veya kimlik bilgisi yazma.</p>

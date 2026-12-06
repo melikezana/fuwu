@@ -5,8 +5,9 @@ import { Navigation } from "lucide-react";
 // Usta yoldayken iki taraflı canlı takip (Martı TAG / Uber kalıbı), mobil uygulamadaki haritanın web karşılığı:
 // usta ve sen aynı haritada, aradaki yol kesikli çizgi, aşama (yolda → yaklaşıyor → kapıda) ve tahmini varış.
 // Konum yalnızca o siparişin müşterisine ve yalnızca "yolda" durumunda döner (trust_provider_position).
-// Müşterinin kendi konumu yalnızca tarayıcı izni zaten verilmişse okunur; yeni izin penceresi açılmaz
-// ve müşterinin konumu bu bileşenden hiçbir yere gönderilmez (yalnızca tahmini varış süresi için).
+// Hedef nokta: müşteri adresi konumdan seçtiyse siparişin varış noktası (sunucudan, yalnızca bu siparişin müşterisine);
+// değilse müşterinin o anki konumu: izin zaten verilmişse okunur, verilmemişse "Konumumu göster" ile istenir.
+// Müşterinin konumu bu bileşenden hiçbir yere gönderilmez (yalnızca tahmini varış süresi için).
 
 type Point = { lat: number; lng: number };
 type ProviderPosition = Point & { accuracy_m: number; recorded_at: string };
@@ -58,6 +59,8 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
   const [position, setPosition] = useState<ProviderPosition | null>(null);
   const [serverDistance, setServerDistance] = useState<number | null>(null);
   const [home, setHome] = useState<Point | null>(null);
+  const [destination, setDestination] = useState<Point | null>(null);
+  const [asking, setAsking] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(0);
 
@@ -72,6 +75,8 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
           const p = d.providerPosition;
           setPosition(p && typeof p.lat === "number" && typeof p.lng === "number" ? (p as ProviderPosition) : null);
           setServerDistance(typeof d.presence?.distance_m === "number" ? d.presence.distance_m : null);
+          const dest = d.destination;
+          setDestination(dest && typeof dest.lat === "number" && typeof dest.lng === "number" ? { lat: dest.lat, lng: dest.lng } : null);
           setNow(Date.now());
         })
         .catch(() => {})
@@ -95,7 +100,13 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [orderId]);
 
-  const meters = position && home ? Math.round(haversineMeters(position, home)) : serverDistance;
+  const target = destination ?? home;
+  const showMe = () => {
+    if (!navigator.geolocation) return;
+    setAsking(true);
+    navigator.geolocation.getCurrentPosition(p => { setHome({ lat: p.coords.latitude, lng: p.coords.longitude }); setAsking(false); }, () => setAsking(false), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 });
+  };
+  const meters = position && target ? Math.round(haversineMeters(position, target)) : serverDistance;
   const eta = etaMinutes(meters);
   const stage = meters == null ? null : stageFor(meters);
   const headline = stage === "door" ? `${providerName} kapıda` : eta ? `${providerName} ${stage === "near" ? "yaklaşıyor" : "yolda"} · ~${eta} dk` : `${providerName} yolda`;
@@ -107,9 +118,9 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     </section>;
   }
 
-  const zoom = pickZoom(position, home);
+  const zoom = pickZoom(position, target);
   const pp = project(position, zoom);
-  const ph = home ? project(home, zoom) : null;
+  const ph = target ? project(target, zoom) : null;
   const cx = ph ? (pp.x + ph.x) / 2 : pp.x, cy = ph ? (pp.y + ph.y) / 2 : pp.y;
   const n = 2 ** zoom;
   const tiles: { key: string; src: string; left: number; top: number }[] = [];
@@ -126,14 +137,15 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
 
   return <section className="commerce-panel live-map-panel" aria-live="polite">
     <h2 className={stage ? `live-map-stage is-${stage}` : undefined}><Navigation size={19} aria-hidden /> {headline}</h2>
-    <div className="live-map" role="img" aria-label={`Haritada ${providerName} ve ${home ? "senin konumun" : "ustanın konumu"}${meters != null ? `; aradaki mesafe yaklaşık ${meters >= 1000 ? `${(meters / 1000).toFixed(1).replace(".", ",")} km` : `${meters} m`}` : ""}`}>
+    <div className="live-map" role="img" aria-label={`Haritada ${providerName} ve ${destination ? "hizmet adresin" : home ? "senin konumun" : "ustanın konumu"}${meters != null ? `; aradaki mesafe yaklaşık ${meters >= 1000 ? `${(meters / 1000).toFixed(1).replace(".", ",")} km` : `${meters} m`}` : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Harita karoları 256 px sabit; next/image optimizasyonu gereksiz trafik ve gecikme ekler. */}
       {tiles.map(t => <img key={t.key} className="live-map-tile" src={t.src} alt="" width={TILE} height={TILE} loading="lazy" decoding="async" draggable={false} style={{ left: `calc(50% + ${Math.round(t.left)}px)`, top: `calc(50% + ${Math.round(t.top)}px)` }} />)}
       {ph && <span className="live-map-route" style={route(pp, ph)} aria-hidden />}
-      {ph && <span className="live-map-pin is-home" style={at(ph)} aria-hidden>Sen</span>}
+      {ph && <span className="live-map-pin is-home" style={at(ph)} aria-hidden>{destination ? "Adres" : "Sen"}</span>}
       <span className="live-map-pin is-provider" style={at(pp)} aria-hidden>Usta</span>
       <a className="live-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap katkıcıları</a>
     </div>
-    <p className="commerce-help">Konum {secondsAgo(position.recorded_at, now)} güncellendi · 10 saniyede bir yenilenir.{!home && meters == null ? " Kendi konumunu açarsan tahmini varış süresi de görünür." : ""}</p>
+    <p className="commerce-help">Konum {secondsAgo(position.recorded_at, now)} güncellendi · 5 saniyede bir yenilenir.</p>
+    {!target && <button type="button" className="commerce-secondary" onClick={showMe} disabled={asking}><Navigation size={16} aria-hidden /> {asking ? "Konumun bulunuyor…" : "Konumumu göster (tahmini varış için)"}</button>}
   </section>;
 }

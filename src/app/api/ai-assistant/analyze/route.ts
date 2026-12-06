@@ -27,7 +27,9 @@ import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { recommendServices } from "@/lib/ai/service-recommendations";
-import { findAssistantMatches, istanbulDay } from "@/lib/ai/assistant-match";
+import { findAssistantMatches, istanbulDay, resolveDistrict, type Distances } from "@/lib/ai/assistant-match";
+import { inWindow, latestTimePreference, timeWindow, type TimeWindow } from "@/lib/ai/time-preference";
+import { DISTRICT_CENTERS, foldPlace, haversineMeters, inIstanbul, nearestDistrictSlug, type GeoPoint } from "@/lib/geo/istanbul";
 import { emergencyDefault, localeInstruction, parseFuwiLocale, type FuwiLocale } from "@/lib/ai/locale";
 import { getCommerceCatalog } from "@/services/commerce";
 import { logError, logWarn } from "@/lib/logger";
@@ -543,9 +545,9 @@ function getCacheKey(parsedRequest: ParsedAssistantRequest) {
       district: parsedRequest.district,
       history: parsedRequest.history,
       imageHash: parsedRequest.imageHash,
-      latitude: parsedRequest.latitude,
+      latitude: parsedRequest.latitude == null ? null : Math.round(parsedRequest.latitude * 1000),
       locale: parsedRequest.locale,
-      longitude: parsedRequest.longitude,
+      longitude: parsedRequest.longitude == null ? null : Math.round(parsedRequest.longitude * 1000),
       message: parsedRequest.message,
     }),
   );
@@ -569,10 +571,10 @@ function buildOpenAiInput(parsedRequest: ParsedAssistantRequest): OpenAiInputMes
   const contextPayload = {
     category: parsedRequest.category,
     conversationContext: parsedRequest.history,
+    // Yapay zekâya kesin koordinat gönderilmez; ilçe yeterli.
     location: {
       district: parsedRequest.district,
-      latitude: parsedRequest.latitude,
-      longitude: parsedRequest.longitude,
+      sharedLocation: parsedRequest.latitude != null && parsedRequest.longitude != null,
     },
     message: parsedRequest.message,
   };
@@ -1066,20 +1068,58 @@ export async function POST(request: NextRequest) {
 
 const SLOT_LOOKAHEAD_DAYS = 3;
 
-/** Bir paketin ilçedeki en yakın müsait saati (bugünden itibaren en fazla 3 gün; ilk boş saat). */
-function slotFinder(deadline: AbortSignal) {
+/**
+ * Bir paketin ilçedeki en yakın müsait saati (bugünden itibaren en fazla 3 gün). Müşteri bir zaman söylediyse
+ * ("yarın akşam") önce o aralıkta arar; yoksa en yakın saati `inWindow: false` olarak döndürür.
+ */
+function slotFinder(deadline: AbortSignal, window: TimeWindow | null) {
   const db = createSupabaseServerClient();
   return async (offeringId: string, districtId: string) => {
     const client = await db;
     if (!client) return null;
     const now = Date.now();
+    const today = istanbulDay(now, 0);
+    const offsetOf = (iso: string) => [0, 1, 2].find(offset => istanbulDay(Date.parse(iso), 0) === istanbulDay(now, offset)) ?? 9;
+    let first: { starts_at: string; ends_at: string } | null = null;
     for (let offset = 0; offset < SLOT_LOOKAHEAD_DAYS; offset++) {
-      const { data, error } = await client.rpc("commerce_slots", { p_offering_id: offeringId, p_day: istanbulDay(now, offset), p_district_id: districtId }).abortSignal(deadline);
-      if (error) return null;
-      const slot = (data ?? []).find(item => Date.parse(item.starts_at) > now);
-      if (slot) return { starts_at: slot.starts_at, ends_at: slot.ends_at };
+      if (window && first && !window.days.some(day => day >= offset)) break;
+      const { data, error } = await client.rpc("commerce_slots", { p_offering_id: offeringId, p_day: offset === 0 ? today : istanbulDay(now, offset), p_district_id: districtId }).abortSignal(deadline);
+      if (error) return first ? { ...first, inWindow: window ? false : null } : null;
+      const open = (data ?? []).filter(item => Date.parse(item.starts_at) > now);
+      if (!first && open[0]) first = { starts_at: open[0].starts_at, ends_at: open[0].ends_at };
+      if (!window) { if (first) return { ...first, inWindow: null }; continue; }
+      const wanted = open.find(item => inWindow(item.starts_at, window, offsetOf));
+      if (wanted) return { starts_at: wanted.starts_at, ends_at: wanted.ends_at, inWindow: true };
     }
-    return null;
+    return first ? { ...first, inWindow: window ? false : null } : null;
+  };
+}
+
+/** Müşterinin noktası: istemcinin gönderdiği konum (İstanbul içinde) ya da yoksa null. */
+function customerPoint(parsedRequest: ParsedAssistantRequest): GeoPoint | null {
+  if (parsedRequest.latitude == null || parsedRequest.longitude == null) return null;
+  const point = { lat: parsedRequest.latitude, lng: parsedRequest.longitude };
+  return inIstanbul(point) ? point : null;
+}
+
+/**
+ * Ustalara yaklaşık uzaklık: ustanın kayıtlı çalışma noktasından (100 m'ye yuvarlı, sunucuda hesaplanır);
+ * çalışma noktası yoksa ustanın ana ilçesinin merkezinden (yaklaşık). Koordinat istemciye hiç dönmez.
+ */
+function distanceFinder(point: GeoPoint, districts: { id: string; name: string }[], deadline: AbortSignal) {
+  return async (providerIds: string[]): Promise<Distances> => {
+    const result: Distances = new Map();
+    const client = await createSupabaseServerClient();
+    if (!client || !providerIds.length) return result;
+    const { data, error } = await client.rpc("commerce_provider_distances" as never, { p_lat: point.lat, p_lng: point.lng, p_provider_ids: providerIds.slice(0, 20) } as never).abortSignal(deadline);
+    if (error || !Array.isArray(data)) return result;
+    for (const row of data as { provider_id: string; distance_m: number | null; district_id: string | null }[]) {
+      if (typeof row.distance_m === "number") { result.set(row.provider_id, { meters: row.distance_m, approx: false }); continue; }
+      const name = districts.find(district => district.id === row.district_id)?.name;
+      const center = name ? DISTRICT_CENTERS[foldPlace(name)] : undefined;
+      if (center) result.set(row.provider_id, { meters: Math.max(500, Math.round(haversineMeters(point, center) / 100) * 100), approx: true });
+    }
+    return result;
   };
 }
 
@@ -1089,13 +1129,20 @@ async function recommendCatalogServices(analysis: AssistantAnalysis, parsedReque
     const catalog = await getCommerceCatalog();
     if (catalog.unavailable) return { services: [], matches: [] };
     const services = recommendServices(analysis.category, catalog);
-    // En iyi usta: ilçe biliniyorsa sorunla en ilgili hizmetten, en yakın saati olan paketler (6 sn sınır).
+    const deadline = AbortSignal.timeout(6000);
+    const point = customerPoint(parsedRequest);
+    // İlçe söylenmediyse konumdan (en yakın ilçe merkezi) bulunur.
+    const nearestSlug = point && !resolveDistrict(catalog.districts, parsedRequest.district) ? nearestDistrictSlug(point) : null;
+    const district = nearestSlug ? catalog.districts.find(item => foldPlace(item.name) === nearestSlug)?.name ?? parsedRequest.district : parsedRequest.district;
+    const userMessages = [...parsedRequest.history.filter(item => item.role === "user").map(item => item.content), parsedRequest.message];
+    // En iyi usta: ilçe biliniyorsa sorunla en ilgili hizmetten; saat, puan, fiyat ve (konum varsa) yakınlığa göre (6 sn sınır).
     const found = await findAssistantMatches({
       category: analysis.category,
       text: [parsedRequest.message, analysis.likelyIssue].join(" "),
-      district: parsedRequest.district,
+      district,
       catalog,
-      findSlot: slotFinder(AbortSignal.timeout(6000)),
+      findSlot: slotFinder(deadline, timeWindow(latestTimePreference(userMessages.slice(-4)))),
+      distancesFor: point ? distanceFinder(point, catalog.districts, deadline) : undefined,
     }).catch(() => ({ matches: [] }));
     return { services, matches: found.matches };
   } catch {

@@ -23,13 +23,19 @@ export type AssistantMatch = {
   reviewCount: number;
   districtId: string;
   slot: Slot | null;
+  /** Müşterinin konumundan ustaya yaklaşık uzaklık (m); konum yoksa null. approx: ustanın çalışma noktası yok, ilçe merkezinden. */
+  distance: { meters: number; approx: boolean } | null;
+  /** Müşterinin istediği zaman aralığında mı (tercih yoksa null). */
+  inWindow: boolean | null;
   /** Rezervasyon sayfası: usta, paket, ilçe ve (varsa) saat önceden seçili gelir. */
   bookingHref: string;
   reasons: string[];
 };
 
 export type MatchCatalog = { categories: CatalogCategory[]; services: CatalogService[]; offers: PublicOffer[]; districts: { id: string; name: string }[] };
-export type SlotFinder = (offerId: string, districtId: string) => Promise<Slot | null>;
+export type FoundSlot = Slot & { inWindow?: boolean | null };
+export type SlotFinder = (offerId: string, districtId: string) => Promise<FoundSlot | null>;
+export type Distances = Map<string, { meters: number; approx: boolean }>;
 
 const fold = (value: string) => value.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
 const words = (value: string) => fold(value).split(/[^a-z0-9]+/).filter(word => word.length >= 3);
@@ -72,24 +78,40 @@ export function candidateOffers(input: { category: AssistantCategory; text: stri
     .slice(0, input.limit ?? 6);
 }
 
-type Scored = { offer: PublicOffer; service: CatalogService; slot: Slot | null };
+type Scored = { offer: PublicOffer; service: CatalogService; slot: FoundSlot | null };
 
-/** Puanlama: en yakın saat %45, puan %30, fiyat %25. Saati olmayan paket sona kalır. */
-export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3): AssistantMatch[] {
-  const withSlot = candidates.filter(candidate => candidate.slot);
+/**
+ * Puanlama: en yakın saat %45, puan %30, fiyat %25. Müşterinin konumu biliniyorsa saat %40, puan %25, fiyat %20,
+ * yakınlık %15. Müşteri bir zaman söylediyse (ör. "yarın akşam") o aralıkta saati olan ustalar önce gelir.
+ */
+export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3, distances?: Distances): AssistantMatch[] {
+  const slotted = candidates.filter(candidate => candidate.slot);
+  const preferred = slotted.filter(candidate => candidate.slot!.inWindow === true);
+  const withSlot = preferred.length ? preferred : slotted;
   if (!withSlot.length) return [];
   const minPrice = Math.min(...withSlot.map(candidate => price(candidate.offer)));
   const hours = (slot: Slot) => Math.max(0, (Date.parse(slot.starts_at) - now) / 3_600_000);
-  const score = ({ offer, slot }: Scored) => {
+  const meters = (candidate: Scored) => distances?.get(candidate.offer.provider_id)?.meters ?? null;
+  const known = withSlot.map(meters).filter((value): value is number => value != null);
+  const useDistance = known.length > 0;
+  const score = (candidate: Scored) => {
+    const { offer, slot } = candidate;
     const soon = 1 - Math.min(hours(slot!), 72) / 72;
     const rating = offer.review_count > 0 && offer.rating ? Math.max(0, Math.min(1, (offer.rating - 3) / 2)) : 0.5;
-    return soon * 0.45 + rating * 0.3 + (minPrice / price(offer)) * 0.25;
+    const cheap = minPrice / price(offer);
+    if (!useDistance) return soon * 0.45 + rating * 0.3 + cheap * 0.25;
+    const d = meters(candidate);
+    const near = d == null ? 0.4 : 1 - Math.min(d, 20_000) / 20_000;
+    return soon * 0.4 + rating * 0.25 + cheap * 0.2 + near * 0.15;
   };
   const sorted = [...withSlot].sort((a, b) => score(b) - score(a) || Date.parse(a.slot!.starts_at) - Date.parse(b.slot!.starts_at));
   const earliest = Math.min(...withSlot.map(candidate => Date.parse(candidate.slot!.starts_at)));
   const bestRated = Math.max(...withSlot.map(candidate => (candidate.offer.review_count > 0 ? candidate.offer.rating ?? 0 : 0)));
-  return sorted.slice(0, limit).map(({ offer, service, slot }) => {
+  const nearest = known.length > 1 ? Math.min(...known) : null;
+  return sorted.slice(0, limit).map(candidate => {
+    const { offer, service, slot } = candidate;
     const reasons: string[] = [];
+    if (nearest != null && meters(candidate) === nearest) reasons.push("En yakın");
     if (Date.parse(slot!.starts_at) === earliest) reasons.push("En erken müsait");
     if (bestRated > 0 && offer.review_count > 0 && offer.rating === bestRated) reasons.push("En yüksek puan");
     if (price(offer) === minPrice) reasons.push("En uygun fiyat");
@@ -110,7 +132,9 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
       rating: offer.review_count > 0 ? offer.rating : null,
       reviewCount: offer.review_count,
       districtId,
-      slot,
+      slot: { starts_at: slot!.starts_at, ends_at: slot!.ends_at },
+      distance: distances?.get(offer.provider_id) ?? null,
+      inWindow: slot!.inWindow ?? null,
       bookingHref: `/services/${encodeURIComponent(service.slug)}?${query}`,
       reasons: reasons.slice(0, 2),
     };
@@ -128,14 +152,19 @@ export async function findAssistantMatches(input: {
   district: string | null;
   catalog: MatchCatalog;
   findSlot: SlotFinder;
+  /** Müşterinin konumu biliniyorsa ustalara uzaklık (gizlilik: yalnızca yuvarlı değer). */
+  distancesFor?: (providerIds: string[]) => Promise<Distances>;
   now?: number;
 }): Promise<{ districtId: string | null; matches: AssistantMatch[] }> {
   const district = resolveDistrict(input.catalog.districts, input.district);
   if (!district) return { districtId: null, matches: [] };
   const candidates = candidateOffers({ category: input.category, text: input.text, districtId: district.id, catalog: input.catalog });
   if (!candidates.length) return { districtId: district.id, matches: [] };
-  const withSlots = await Promise.all(candidates.map(async candidate => ({ ...candidate, slot: await input.findSlot(candidate.offer.id, district.id).catch(() => null) })));
-  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now) };
+  const [withSlots, distances] = await Promise.all([
+    Promise.all(candidates.map(async candidate => ({ ...candidate, slot: await input.findSlot(candidate.offer.id, district.id).catch(() => null) }))),
+    input.distancesFor ? input.distancesFor([...new Set(candidates.map(candidate => candidate.offer.provider_id))]).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
+  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now, 3, distances) };
 }
 
 const istDay = (ms: number) => istanbulDay(ms, 0);
