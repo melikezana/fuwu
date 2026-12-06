@@ -6,6 +6,7 @@ import { PartnerProfileForms } from "@/components/dashboard/PartnerProfileForms"
 import Link from "next/link";
 import { ProviderPasskeys } from "@/components/dashboard/ProviderPasskeys";
 import { ProviderBaseLocation } from "@/components/dashboard/ProviderBaseLocation";
+import { AccountDeletionRequest } from "@/components/commerce/AccountDeletionRequest";
 import { GalleryManager } from "@/components/dashboard/GalleryManager";
 import { ProfileImageUploader } from "@/components/dashboard/ProfileImageUploader";
 import {
@@ -294,6 +295,11 @@ export default async function ProviderDashboardProfilePage({
           <p className="commerce-help">Kimlik, MYK/ustalık, vergi levhası ve diğer belgelerini her biri için ayrı ayrı ya da hepsini birden gönder. Çok sayfalı belgeler tek PDF&apos;te birleşir.</p>
         </div>
         <Link className="commerce-button" href="/provider-dashboard/documents">Belgelerime git</Link>
+      </section>
+      <section className="commerce-panel" aria-labelledby="provider-privacy-title">
+        <h2 id="provider-privacy-title">Gizlilik ve hesabın</h2>
+        <p className="commerce-help">Hesabını silersen profilin yayından kalkar. Süren işlerin varsa önce tamamlanmalıdır. Ayrıntılar: <Link href="/hesap-silme">Hesap ve veri silme</Link>.</p>
+        <AccountDeletionRequest email={null} />
       </section>
     </ProviderDashboardShell>
   );

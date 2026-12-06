@@ -50,6 +50,21 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    title: "Konumla yakın usta bulma ve adres doldurma",
+    body: [
+      "Fuwi'de veya sipariş adımında \"Konumumu kullan\" dediğinizde, size en yakın ustaları sıralamak ve ilçe ile adres satırını kolayca doldurmak için cihaz konumunuz anlık olarak kullanılır; koordinatlarınız sunucuda saklanmaz. Konum izni yalnızca bu düğmeye dokunduğunuzda istenir; izin vermezseniz ilçeyi listeden seçebilirsiniz.",
+      "Adres önerisi için konumunuz yaklaşık 100 metreye yuvarlanarak FUWU sunucusu üzerinden OpenStreetMap Vakfı'nın adres hizmetine (Nominatim) iletilir; bu istekte kimlik, iletişim veya sipariş bilgisi gönderilmez. Son konumunuz yalnızca kendi cihazınızda tutulur.",
+      "Siparişte konumdan adres seçerseniz bu nokta yalnızca siparişin canlı takip haritası ve ustanın yol tarifi için saklanır, sipariş bittiğinde silinir. Ustanın çalışma noktası müşteriye hiçbir zaman gösterilmez; yalnızca 100 metreye yuvarlanmış yaklaşık uzaklık gösterilir.",
+    ],
+  },
+  {
+    title: "Fuwi yapay zekâ asistanı",
+    body: [
+      "Fuwi'ye yazdığınız mesaj ve isteğe bağlı olarak eklediğiniz fotoğraf, sorunu anlamak ve uygun hizmeti önermek için FUWU sunucusu üzerinden yapay zekâ hizmet sağlayıcımıza (OpenAI) iletilir. Bu aktarım hizmetin sunulması için gereklidir; sağlayıcı verileri FUWU adına işler.",
+      "Giriş yaptıysanız Fuwi sohbetleriniz hesabınızda saklanabilir ve hesabınızı sildiğinizde silinir. Fuwi bir öneri aracıdır; acil durumlarda 112'yi arayın.",
+    ],
+  },
+  {
     title: "Sipariş içi mesajlaşma, arama ve karşılıklı puanlama",
     body: [
       "Müşteri ile usta, sipariş onaylandığından iş bitiminden 24 saat sonrasına kadar uygulama içinden yazışabilir. Mesajlar hizmetin ifası, uyuşmazlıkların çözümü ve dolandırıcılığın önlenmesi amacıyla saklanır; mesajlardaki telefon numarası, e-posta ve IBAN otomatik olarak gizlenir.",
@@ -83,6 +98,7 @@ const sections: PolicySection[] = [
     body: [
       "KVKK kapsamındaki haklarınızla ilgili bilgi almak, verilerinize erişim talep etmek veya düzeltme/silme taleplerinizi iletmek için fuwuhizmet@gmail.com adresinden FUWU ekibine ulaşabilirsiniz.",
       "Talepler, kimlik doğrulama ve yasal saklama yükümlülükleri dikkate alınarak değerlendirilir.",
+      "Hesabınızı uygulamada Hesabım bölümünden, web sitesinde Hesabım → Ayarlar → Gizlilik ve verilerin bölümünden anında silebilirsiniz. Silme ile profil, adres, favori ve Fuwi sohbet verileriniz silinir; Türk Ticaret Kanunu ve Vergi Usul Kanunu gereği saklanması zorunlu sipariş, ödeme ve fatura kayıtları yalnızca yasal süre boyunca tutulur. Ayrıntılar: fuwu.com.tr/hesap-silme",
     ],
   },
 ];
@@ -95,7 +111,7 @@ export default function KvkkPage() {
       sections={sections}
       title="KVKK Aydınlatma Metni"
       titleKey="policy.kvkk.title"
-      updatedAt="13 Kasım 2026"
+      updatedAt="6 Aralık 2026"
     />
   );
 }

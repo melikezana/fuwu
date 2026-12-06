@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
   if (!rateLimit.allowed) return json({ error: "rate_limit" }, { status: 429, headers: getApiRateLimitHeaders(rateLimit) });
 
   const params = request.nextUrl.searchParams;
-  const point = { lat: Number(params.get("lat")), lng: Number(params.get("lng")) };
+  const rawLat = params.get("lat")?.trim(), rawLng = params.get("lng")?.trim();
+  const point = { lat: rawLat ? Number(rawLat) : Number.NaN, lng: rawLng ? Number(rawLng) : Number.NaN };
   if (!isValidPoint(point)) return json({ error: "invalid_point" }, { status: 400 });
   if (!inIstanbul(point)) return json({ district: null, area: null, line: null, outside: true, source: "none" });
 
