@@ -58,9 +58,17 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    title: "Usta ekibi (çırak / kalfa)",
+    body: [
+      "Usta, ekibine eklediği kişiyi davet bağlantısıyla ekler; kişi kendi FUWU hesabıyla katılır. Bir iş ekip üyesine atanırsa müşteriye yalnızca o kişinin adı gösterilir ve işe başlarken o kişinin kendi cihazındaki Face ID / parmak izi onayı istenir; biyometrik veri cihazdan çıkmaz.",
+      "Ekip üyesi yalnızca kendisine atanan işin saha bilgilerini (randevu, adres, konum durumu, mesajlar) görür; müşterinin kimlik bilgilerini, ücret ve hak ediş bilgilerini göremez. Ekipten çıkan kişinin erişimi ve cihaz kaydı hemen kapanır.",
+    ],
+  },
+  {
     title: "Fuwi yapay zekâ asistanı",
     body: [
-      "Fuwi'ye yazdığınız mesaj ve isteğe bağlı olarak eklediğiniz fotoğraf, sorunu anlamak ve uygun hizmeti önermek için FUWU sunucusu üzerinden yapay zekâ hizmet sağlayıcımıza (OpenAI) iletilir. Bu aktarım hizmetin sunulması için gereklidir; sağlayıcı verileri FUWU adına işler.",
+      "Fuwi'ye yazdığınız mesaj ve isteğe bağlı olarak eklediğiniz fotoğraf, sorunu anlamak ve uygun hizmeti önermek için FUWU sunucusu üzerinden yapay zekâ hizmet sağlayıcılarımıza (OpenAI ya da Anthropic) iletilir. Bu aktarım hizmetin sunulması için gereklidir; sağlayıcı verileri FUWU adına işler.",
+      "Sipariş mesajlarında \"Çevir\" dediğinizde yalnızca o mesaj aynı sağlayıcıya iletilerek çevrilir; çeviri sipariş kaydıyla birlikte saklanır. Ustaya hazırlanan iş özeti için sipariş notunuz da aynı şekilde işlenir; iletişim bilgileri nottan ayıklanır.",
       "Giriş yaptıysanız Fuwi sohbetleriniz hesabınızda saklanabilir ve hesabınızı sildiğinizde silinir. Fuwi bir öneri aracıdır; acil durumlarda 112'yi arayın.",
     ],
   },
