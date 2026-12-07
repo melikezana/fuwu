@@ -61,10 +61,16 @@ const providerEnv: Record<AiProviderName, { key: string; model: string }> = {
 const defaultOrder: AiProviderName[] = ["anthropic", "openai"];
 const imageDataUrlPattern = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
 
+/**
+ * Model adı girilmediyse kullanılacak varsayılan: yalnızca anahtar eklemek yapay zekâyı açmaya yeter.
+ * Panelde model adı yazılırsa o kullanılır.
+ */
+export const DEFAULT_AI_MODELS: Record<AiProviderName, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4.1-mini" };
+
 function configFor(provider: AiProviderName, env: Env): AiProviderConfig | null {
   const apiKey = env[providerEnv[provider].key]?.trim();
-  const model = env[providerEnv[provider].model]?.trim();
-  return apiKey && model ? { apiKey, model, provider } : null;
+  const model = env[providerEnv[provider].model]?.trim() || DEFAULT_AI_MODELS[provider];
+  return apiKey ? { apiKey, model, provider } : null;
 }
 
 /**

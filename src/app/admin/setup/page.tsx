@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, CircleDashed, Info, XCircle } from "lucide-react";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { AdminPageShell } from "@/components/admin/AdminUI";
+import { AiCheckButton } from "@/components/admin/AiCheckButton";
 import { getAdminAccess } from "@/services/admin";
 import { getServerAuthContext } from "@/services/auth/server";
 import { authChecks, contentChecks, environmentChecks, readAuthSettings, supabaseDashboardUrl, type SetupGroup, type SetupStatus } from "@/services/admin/setup-status";
@@ -57,6 +58,7 @@ export default async function SetupPage() {
         })}</ul>
       </section>;
     })}
+    <AiCheckButton />
     <p className="commerce-help">Vercel&apos;de ayar değiştirdikten sonra yeniden deploy et ve bu sayfayı yenile.</p>
   </AdminPageShell></AdminAccessGate>;
 }

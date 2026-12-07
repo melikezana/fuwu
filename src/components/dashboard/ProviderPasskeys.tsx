@@ -5,9 +5,9 @@ import { addThisDevice, faceSupported, removeDevice, type FaceDevice } from "@/l
 
 const date = (value: string | null) => (value ? new Date(value).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "Henüz kullanılmadı");
 
-// Usta profilindeki Face ID / parmak izi cihazları. Ekipteki her usta kendi telefonundan bu sayfayı açıp cihazını ekler;
-// hizmete başlamadan önce kayıtlı cihazlardan herhangi biriyle onay istenir.
-export function ProviderPasskeys() {
+// Usta profilindeki Face ID / parmak izi cihazları. Ekip üyeleri (çırak/kalfa) kendi hesabıyla Ekip sayfasından kendi
+// telefonunu ekler; usta tüm ekibin cihazlarını görür. İş bir üyeye atanmışsa yalnızca onun cihazıyla işe başlanır.
+export function ProviderPasskeys({ crew = false }: { crew?: boolean } = {}) {
   const [devices, setDevices] = useState<FaceDevice[] | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [label, setLabel] = useState("");
@@ -48,7 +48,7 @@ export function ProviderPasskeys() {
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--brand-navy)] text-white"><ScanFace size={22} aria-hidden /></span>
         <div>
           <h2 id="face-id-title" className="text-lg font-bold">Face ID ile işe başlama</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">Hizmete başlamadan önce kayıtlı telefonlardan biriyle Face ID veya parmak izi onayı istenir. Ekipteki her usta kendi telefonundan bu sayfayı açıp cihazını ekleyebilir. Yüz ve parmak izi verisi telefondan çıkmaz; FUWU yalnızca cihazın güvenlik anahtarını saklar.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">{crew ? "Sana atanan işe başlarken kendi telefonunla Face ID veya parmak izi onayı verirsin; başka biri senin yerine başlatamaz." : "Hizmete başlamadan önce kayıtlı telefonlardan biriyle Face ID veya parmak izi onayı istenir. Ekibindeki kişiler kendi telefonlarını Ekip sayfasından ekler; iş birine atanmışsa yalnızca onun telefonu geçerli olur."} Yüz ve parmak izi verisi telefondan çıkmaz; FUWU yalnızca cihazın güvenlik anahtarını saklar.</p>
         </div>
       </div>
 
@@ -59,7 +59,7 @@ export function ProviderPasskeys() {
             <li key={device.id} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] p-3">
               <Smartphone size={20} aria-hidden className="shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{device.label}</p>
+                <p className="truncate font-semibold">{device.member && !crew ? `${device.member} · ` : ""}{device.label}</p>
                 <p className="text-xs text-[var(--muted)]">Eklendi: {date(device.created_at)} · Son kullanım: {date(device.last_used_at)}</p>
               </div>
               <button type="button" className="commerce-secondary" disabled={busy} onClick={() => remove(device)} aria-label={`${device.label} cihazını kaldır`}><Trash2 size={16} aria-hidden /> Kaldır</button>
@@ -68,7 +68,7 @@ export function ProviderPasskeys() {
       </ul>
 
       <form onSubmit={add} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <label className="commerce-field">Bu telefonun adı<input value={label} onChange={e => setLabel(e.target.value.slice(0, 60))} placeholder="Örn. Mehmet - iPhone" minLength={2} maxLength={60} required autoComplete="off" /></label>
+        <label className="commerce-field">Bu telefonun adı<input value={label} onChange={e => setLabel(e.target.value.slice(0, 60))} placeholder={crew ? "Örn. iPhone" : "Örn. Mehmet - iPhone"} minLength={2} maxLength={60} required autoComplete="off" /></label>
         <button type="submit" className="commerce-button" disabled={busy || supported === false || label.trim().length < 2}><Fingerprint size={18} aria-hidden /> {busy ? "Bekleniyor…" : "Bu telefonu ekle"}</button>
       </form>
       {supported === false && <p className="commerce-help mt-3">{"Bu tarayıcı Face ID / parmak izi doğrulamasını desteklemiyor. iPhone'da Safari, Android'de Chrome ile dene."}</p>}

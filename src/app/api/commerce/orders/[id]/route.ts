@@ -14,10 +14,17 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const { user, supabase: db } = await getServerAuthContext();
   if (!user || !db) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isUuid(id)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-  const { data: order, error } = await db.from("commerce_orders").select("provider_id,customer_id").eq("id", id).maybeSingle();
+  const { data: owned, error } = await db.from("commerce_orders").select("provider_id,customer_id").eq("id", id).maybeSingle();
+  let order: { provider_id: string; customer_id: string | null } | null = owned;
+  if (!error && !order) {
+    // İşe atanmış ekip üyesi: siparişi RLS ile okuyamaz; yalnızca saha bilgileri (konum durumu, varış noktası) döner.
+    const { data: crewView } = await db.rpc("crew_order_view" as never, { p_order_id: id } as never);
+    const providerId = (crewView as { order?: { provider_id?: string } } | null)?.order?.provider_id;
+    if (providerId) order = { provider_id: providerId, customer_id: null };
+  }
   if (error || !order) return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   const isCustomer = order.customer_id === user.id;
-  const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating, destination] = await Promise.all([
+  const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating, destination, crew] = await Promise.all([
     db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at").eq("order_id", id).order("created_at"),
     db.from("providers").select("name,profile_image_url").eq("id", order.provider_id).maybeSingle(),
     // İki taraflı konum durumu: yalnızca mesafe ve yakınlık; karşı tarafın koordinatı dönmez.
@@ -28,8 +35,10 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
     isCustomer ? Promise.resolve(null) : db.rpc("trust_customer_rating", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
     // Varış noktası (müşteri adresi konumdan seçtiyse): müşteriye ve aktif siparişte ustaya; harita ve yol tarifi için.
     db.rpc("commerce_order_destination" as never, { p_order_id: id } as never).then(r => (r.error ? null : r.data), () => null),
+    // Bu işe kim geliyor? (ekip üyesi atandıysa adı ve Face ID hazır mı)
+    db.rpc("commerce_order_crew" as never, { p_order_id: id } as never).then(r => (r.error ? null : r.data), () => null),
   ]);
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination }, { status: changesError ? 503 : 200 });
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination, crew }, { status: changesError ? 503 : 200 });
 }
 export const GET = withCommerceApi(handleGET);
 async function handlePOST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

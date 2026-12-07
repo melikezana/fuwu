@@ -19,7 +19,7 @@ const messages: Record<string, string> = {
   active_orders: "Süren siparişin var. Hesabını silmeden önce siparişin tamamlanmalı ya da iptal edilmeli.",
   admin_account: "Yönetici hesapları uygulamadan silinemez. Destek ekibine yaz.",
   confirmation_required: "Onay alınamadı. Tekrar dene.",
-  unavailable: "Hesap silme şu anda yapılamıyor. Biraz sonra tekrar dene ya da destek ekibine yaz.",
+  account_delete_unavailable: "Hesap silme şu anda yapılamıyor. Biraz sonra tekrar dene ya da destek ekibine yaz.",
 };
 
 async function removeStorage(admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>, userId: string) {
@@ -45,14 +45,14 @@ async function handlePOST(request: NextRequest) {
 
   // Kimlik kaydını kapatmak sunucu anahtarı ister; yoksa hiçbir veriye dokunmadan durulur.
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return NextResponse.json({ error: "unavailable", message: messages.unavailable }, { status: 503, headers });
+  if (!admin) return NextResponse.json({ error: "account_delete_unavailable", message: messages.account_delete_unavailable }, { status: 503, headers });
 
   const { data, error } = await supabase.rpc("account_close_self" as never, { p_confirm: ACCOUNT_DELETE_CONFIRMATION } as never);
   const result = (data ?? {}) as CloseResult;
   if (error || !result.ok) {
-    const code = result.error && messages[result.error] ? result.error : "unavailable";
-    if (code === "unavailable") logError("Account closure RPC failed.", { code: error?.code ?? result.error ?? null });
-    return NextResponse.json({ error: code, message: messages[code], count: result.count ?? null }, { status: code === "unavailable" ? 503 : 409, headers });
+    const code = result.error && messages[result.error] ? result.error : "account_delete_unavailable";
+    if (code === "account_delete_unavailable") logError("Account closure RPC failed.", { code: error?.code ?? result.error ?? null });
+    return NextResponse.json({ error: code, message: messages[code], count: result.count ?? null }, { status: code === "account_delete_unavailable" ? 503 : code === "admin_account" ? 403 : 409, headers });
   }
 
   await removeStorage(admin, user.id).catch((storageError: unknown) => logError("Account closure storage cleanup failed.", { message: String(storageError) }));
@@ -69,7 +69,7 @@ async function handlePOST(request: NextRequest) {
     const closed = await admin.auth.admin.updateUserById(user.id, { ban_duration: CLOSED_BAN, user_metadata: {} });
     if (closed.error) {
       logError("Account closure ban failed.", { message: closed.error.message });
-      return NextResponse.json({ error: "unavailable", message: messages.unavailable }, { status: 503, headers });
+      return NextResponse.json({ error: "account_delete_unavailable", message: messages.account_delete_unavailable }, { status: 503, headers });
     }
   }
 

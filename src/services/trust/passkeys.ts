@@ -20,7 +20,7 @@ export class PasskeyError extends Error {
   }
 }
 
-export type PasskeyDevice = { id: string; label: string; created_at: string; last_used_at: string | null; device_type: string | null };
+export type PasskeyDevice = { id: string; label: string; created_at: string; last_used_at: string | null; device_type: string | null; member: string | null; own: boolean };
 
 const CHALLENGE_TTL_MS = 5 * 60_000;
 
@@ -43,17 +43,37 @@ export function cleanLabel(value: unknown) {
   return label.length >= 2 && label.length <= 60 ? label : null;
 }
 
-async function providerFor(userId: string) {
-  const { data, error } = await db().from("providers").select("id,name").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+/**
+ * Cihaz sahibi: usta profilinin sahibi ya da o profilin ekibinde etkin bir üye (çırak/kalfa).
+ * Üyenin cihazları kendi adıyla (member_id) kaydedilir; usta tüm ekibin cihazlarını görür ve kaldırabilir.
+ */
+type Actor = { providerId: string; providerName: string; memberId: string | null; memberName: string | null };
+type KeyRow = { id: string; credential_id: string; public_key: string; counter: number; transports: NonNullable<Parameters<typeof generateAuthenticationOptions>[0]["allowCredentials"]>[number]["transports"]; label: string; created_at: string; last_used_at: string | null; device_type: string | null; member_id: string | null };
+
+async function actorFor(userId: string): Promise<Actor> {
+  const client = db();
+  const { data: own, error } = await client.from("providers").select("id,name").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
-  if (!data) throw new PasskeyError("provider_required");
-  return data as { id: string; name: string };
+  if (own) return { providerId: own.id, providerName: own.name, memberId: null, memberName: null };
+  const { data: member, error: memberError } = await client.from("provider_team_members" as never).select("id,display_name,provider_id").eq("user_id" as never, userId as never).eq("status" as never, "active" as never).maybeSingle();
+  if (memberError) throw new PasskeyError("service_unavailable");
+  const row = member as { id: string; display_name: string; provider_id: string } | null;
+  if (!row) throw new PasskeyError("provider_required");
+  const { data: provider } = await client.from("providers").select("name").eq("id", row.provider_id).maybeSingle();
+  return { providerId: row.provider_id, providerName: provider?.name ?? "FUWU", memberId: row.id, memberName: row.display_name };
 }
 
-async function activeKeys(providerId: string) {
-  const { data, error } = await db().from("provider_passkeys").select("id,credential_id,public_key,counter,transports,label,created_at,last_used_at,device_type").eq("provider_id", providerId).is("revoked_at", null).order("created_at");
+async function activeKeys(providerId: string, memberId?: string | null): Promise<KeyRow[]> {
+  let query = db().from("provider_passkeys").select("id,credential_id,public_key,counter,transports,label,created_at,last_used_at,device_type,member_id" as "*").eq("provider_id", providerId).is("revoked_at", null);
+  if (memberId !== undefined) query = memberId === null ? query.is("member_id" as never, null) : query.eq("member_id" as never, memberId as never);
+  const { data, error } = await query.order("created_at");
   if (error) throw new PasskeyError("service_unavailable");
-  return data ?? [];
+  return (data ?? []) as unknown as KeyRow[];
+}
+
+async function memberNames(providerId: string) {
+  const { data } = await db().from("provider_team_members" as never).select("id,display_name").eq("provider_id" as never, providerId as never);
+  return new Map(((data ?? []) as { id: string; display_name: string }[]).map(m => [m.id, m.display_name]));
 }
 
 async function saveChallenge(row: { user_id: string; provider_id: string; purpose: "register" | "start"; order_id: string | null; challenge: string }) {
@@ -84,36 +104,44 @@ async function audit(userId: string, entityType: "provider" | "order", entityId:
 }
 
 export async function listDevices(userId: string): Promise<PasskeyDevice[]> {
-  const provider = await providerFor(userId);
-  return (await activeKeys(provider.id)).map(({ id, label, created_at, last_used_at, device_type }) => ({ id, label, created_at, last_used_at, device_type }));
+  const actor = await actorFor(userId);
+  // Usta ekibin tüm cihazlarını, ekip üyesi yalnızca kendi cihazlarını görür.
+  const keys = await activeKeys(actor.providerId, actor.memberId ?? undefined);
+  const names = actor.memberId ? new Map<string, string>() : await memberNames(actor.providerId);
+  return keys.map(({ id, label, created_at, last_used_at, device_type, member_id }) => ({
+    id, label, created_at, last_used_at, device_type,
+    member: member_id ? (actor.memberId ? actor.memberName : names.get(member_id) ?? null) : null,
+    own: (member_id ?? null) === actor.memberId,
+  }));
 }
 
 export async function registrationOptions(request: Request, userId: string, label: string) {
-  const provider = await providerFor(userId);
-  const keys = await activeKeys(provider.id);
-  if (keys.length >= 10) throw new PasskeyError("invalid_selection");
+  const actor = await actorFor(userId);
+  const all = await activeKeys(actor.providerId);
+  const mine = all.filter(k => (k.member_id ?? null) === actor.memberId);
+  if (all.length >= 30 || mine.length >= (actor.memberId ? 3 : 10)) throw new PasskeyError("invalid_selection");
   const { rpID, rpName } = relyingParty(request);
   const options = await generateRegistrationOptions({
     rpName,
     rpID,
-    // Aynı usta profili için kullanıcı kimliği sabit: bir cihazda tekrar kayıt eskisinin yerine geçer.
-    userID: new TextEncoder().encode(provider.id),
-    userName: `${provider.name} · ${label}`.slice(0, 64),
-    userDisplayName: label,
+    // Kullanıcı kimliği kişi başına sabit (usta: profil, üye: üyelik): bir cihazda tekrar kayıt eskisinin yerine geçer.
+    userID: new TextEncoder().encode(actor.memberId ?? actor.providerId),
+    userName: `${actor.providerName} · ${actor.memberName ?? label}`.slice(0, 64),
+    userDisplayName: actor.memberName ?? label,
     attestationType: "none",
-    excludeCredentials: keys.map(k => ({ id: k.credential_id, transports: k.transports })),
+    excludeCredentials: mine.map(k => ({ id: k.credential_id, transports: k.transports })),
     // Cihazın kendi doğrulayıcısı (Face ID, Touch ID, parmak izi); kullanıcı doğrulaması zorunlu.
     authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
     challenge: randomBytes(32),
   });
-  await saveChallenge({ user_id: userId, provider_id: provider.id, purpose: "register", order_id: null, challenge: options.challenge });
+  await saveChallenge({ user_id: userId, provider_id: actor.providerId, purpose: "register", order_id: null, challenge: options.challenge });
   return options;
 }
 
 export async function registerDevice(request: Request, userId: string, label: string, response: RegistrationResponseJSON) {
   const challenge = await consumeChallenge(userId, "register", null);
-  const provider = await providerFor(userId);
-  if (provider.id !== challenge.provider_id) throw new PasskeyError("passkey_expired");
+  const actor = await actorFor(userId);
+  if (actor.providerId !== challenge.provider_id) throw new PasskeyError("passkey_expired");
   const { origin, rpID } = relyingParty(request);
   let result;
   try {
@@ -122,7 +150,8 @@ export async function registerDevice(request: Request, userId: string, label: st
   if (!result.verified) throw new PasskeyError("passkey_failed");
   const { credential, credentialDeviceType } = result.registrationInfo;
   const { data, error } = await db().from("provider_passkeys").insert({
-    provider_id: provider.id,
+    provider_id: actor.providerId,
+    member_id: actor.memberId,
     credential_id: credential.id,
     public_key: isoBase64URL.fromBuffer(credential.publicKey),
     counter: credential.counter,
@@ -130,32 +159,46 @@ export async function registerDevice(request: Request, userId: string, label: st
     device_type: credentialDeviceType,
     label,
     created_by: userId,
-  }).select("id,label,created_at,last_used_at,device_type").single();
+  } as never).select("id,label,created_at,last_used_at,device_type").single();
   if (error) throw new PasskeyError(error.code === "23505" ? "invalid_selection" : "service_unavailable");
-  await audit(userId, "provider", provider.id, "trust.passkey.added", { label });
-  return data as PasskeyDevice;
+  await audit(userId, "provider", actor.providerId, "trust.passkey.added", { label, member: actor.memberName });
+  const row = data as unknown as Omit<PasskeyDevice, "member" | "own">;
+  return { ...row, member: actor.memberName, own: true } satisfies PasskeyDevice;
 }
 
 export async function revokeDevice(userId: string, id: string) {
-  const provider = await providerFor(userId);
-  const { data, error } = await db().from("provider_passkeys").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("provider_id", provider.id).is("revoked_at", null).select("label").maybeSingle();
+  const actor = await actorFor(userId);
+  let query = db().from("provider_passkeys").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("provider_id", actor.providerId).is("revoked_at", null);
+  // Ekip üyesi yalnızca kendi cihazını kaldırabilir; usta ekibin tüm cihazlarını.
+  if (actor.memberId) query = query.eq("member_id" as never, actor.memberId as never);
+  const { data, error } = await query.select("label").maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
   if (!data) throw new PasskeyError("invalid_selection");
-  await audit(userId, "provider", provider.id, "trust.passkey.revoked", { label: data.label });
+  await audit(userId, "provider", actor.providerId, "trust.passkey.revoked", { label: data.label });
 }
 
+/**
+ * İşe başlama onayını kim, hangi cihazla verebilir?
+ * - Usta profili sahibi: iş kimseye atanmamışsa profildeki herhangi bir cihaz.
+ * - İş bir ekip üyesine atanmışsa yalnızca o üye, yalnızca kendi cihazıyla (kapıdaki kişi = atanan kişi).
+ */
 async function startableOrder(userId: string, orderId: string) {
-  const provider = await providerFor(userId);
-  const { data: order, error } = await db().from("commerce_orders").select("id,provider_id,customer_id,status").eq("id", orderId).maybeSingle();
+  const client = db();
+  const { data: order, error } = await client.from("commerce_orders").select("id,provider_id,customer_id,status").eq("id", orderId).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
-  if (!order || order.provider_id !== provider.id || order.customer_id === userId) throw new PasskeyError("transition_forbidden");
-  if (order.status !== "PROVIDER_ON_THE_WAY") throw new PasskeyError("transition_forbidden");
-  return provider;
+  if (!order || order.customer_id === userId || order.status !== "PROVIDER_ON_THE_WAY") throw new PasskeyError("transition_forbidden");
+  const { data: assigned, error: assignError } = await client.from("order_crew_assignments" as never).select("member_id").eq("order_id" as never, orderId as never).maybeSingle();
+  if (assignError) throw new PasskeyError("service_unavailable");
+  const memberId = (assigned as { member_id: string } | null)?.member_id ?? null;
+  const actor = await actorFor(userId).catch(() => null);
+  if (!actor || actor.providerId !== order.provider_id) throw new PasskeyError("transition_forbidden");
+  if (actor.memberId && actor.memberId !== memberId) throw new PasskeyError("transition_forbidden");
+  const keys = await activeKeys(order.provider_id, memberId ?? undefined);
+  return { providerId: order.provider_id as string, keys };
 }
 
 export async function startOptions(request: Request, userId: string, orderId: string) {
-  const provider = await startableOrder(userId, orderId);
-  const keys = await activeKeys(provider.id);
+  const { providerId, keys } = await startableOrder(userId, orderId);
   if (!keys.length) throw new PasskeyError("passkey_missing");
   const { rpID } = relyingParty(request);
   const options = await generateAuthenticationOptions({
@@ -164,16 +207,16 @@ export async function startOptions(request: Request, userId: string, orderId: st
     userVerification: "required",
     challenge: randomBytes(32),
   });
-  await saveChallenge({ user_id: userId, provider_id: provider.id, purpose: "start", order_id: orderId, challenge: options.challenge });
+  await saveChallenge({ user_id: userId, provider_id: providerId, purpose: "start", order_id: orderId, challenge: options.challenge });
   return options;
 }
 
-/** Profildeki herhangi bir aktif cihazın imzası geçerliyse işe başlama onayı (10 dk) yazılır. */
+/** İzin verilen cihazlardan birinin imzası geçerliyse işe başlama onayı (10 dk) yazılır. */
 export async function verifyStart(request: Request, userId: string, orderId: string, response: AuthenticationResponseJSON) {
   const challenge = await consumeChallenge(userId, "start", orderId);
-  const provider = await startableOrder(userId, orderId);
-  if (provider.id !== challenge.provider_id) throw new PasskeyError("passkey_expired");
-  const key = (await activeKeys(provider.id)).find(k => k.credential_id === response?.id);
+  const { providerId, keys } = await startableOrder(userId, orderId);
+  if (providerId !== challenge.provider_id) throw new PasskeyError("passkey_expired");
+  const key = keys.find(k => k.credential_id === response?.id);
   if (!key) throw new PasskeyError("passkey_failed");
   const { origin, rpID } = relyingParty(request);
   let result;
@@ -202,12 +245,12 @@ export async function verifyStart(request: Request, userId: string, orderId: str
  * Sayfa yenilense ya da onay az önce telefonda verilmiş olsa da usta yeniden doğrulamak zorunda kalmaz.
  */
 export async function currentStartVerification(userId: string, orderId: string) {
-  const provider = await startableOrder(userId, orderId);
+  const { keys } = await startableOrder(userId, orderId);
   const since = new Date(Date.now() - 10 * 60_000).toISOString();
   const { data, error } = await db().from("order_start_verifications").select("verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
   if (!data) return { verified: false as const };
-  const key = (await activeKeys(provider.id)).find(k => k.id === data.passkey_id);
+  const key = keys.find(k => k.id === data.passkey_id);
   if (!key) return { verified: false as const };
   return { verified: true as const, device: key.label, valid_until: new Date(Date.parse(data.verified_at) + 10 * 60_000).toISOString() };
 }

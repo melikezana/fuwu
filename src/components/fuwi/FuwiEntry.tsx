@@ -14,6 +14,7 @@ import { detectAssistantIntent } from "@/lib/ai/intents";
 import { useDistrictPreference } from "@/lib/app/district-preference";
 import { money } from "@/lib/commerce/display";
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
+import { BOOKING_NOTE_LIMIT, saveConversationalOrder, stripContact } from "@/lib/commerce/booking-draft";
 import { FUWI_LANGS, FUWI_TEXT, distanceIn, docLabelIn, isRtl, numberIn, reasonIn, slotLabelIn, speechLang, voiceCommand, type FuwiText } from "@/lib/fuwi/i18n";
 import { useFuwiLocale } from "@/lib/fuwi/locale-preference";
 import { foldPlace, nearestDistrictSlug, type GeoPoint } from "@/lib/geo/istanbul";
@@ -44,7 +45,7 @@ type AnalyzeBody = {
   degraded?: boolean;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
-  services?: { id: string; name: string; href: string; startingPriceMinor: number | null }[];
+  services?: { id: string; name: string; href: string; startingPriceMinor: number | null; offerCount?: number }[];
 };
 type Match = AssistantMatch & { when: string };
 type Turn =
@@ -59,10 +60,15 @@ type Turn =
   | { id: number; kind: "usta-login"; href: string }
   | { id: number; kind: "usta-consent" }
   | { id: number; kind: "usta-docs"; state: Signed }
-  | { id: number; kind: "usta-face"; approved: boolean; devices: number };
+  | { id: number; kind: "usta-face"; approved: boolean; devices: number }
+  | { id: number; kind: "order" };
 type NewTurn = Turn extends infer T ? (T extends Turn ? Omit<T, "id"> : never) : never;
 type Expect = "name" | "phone" | "code" | null;
 type Usta = { category?: Option; district?: Option; name?: string; phone?: string; smsSkipped?: boolean };
+/** Konuşarak sipariş: Fuwi adres, not ve ödeme tercihini sohbette toplar; sözleşme onayı sipariş sayfasının son adımında kalır. */
+type OrderForm = { match: Match; address: string; note: string; payment: "PAY_AT_DOOR" | "CARD" };
+/** Yazılan/söylenen metin adrese benziyor mu? (mahalle, sokak, no, daire… ya da sayı içeren uzun metin) */
+const looksLikeAddress = (text: string) => /(mah|mahalle|sok|sokak|cad|cadde|bulvar|blv|no\b|no:|daire|kat\b|apt|apartman|site|street|st\.|flat|floor|شارع|حي|улица|ул\.|дом|кв)/i.test(text) || (/\d/.test(text) && text.split(/\s+/).length >= 3);
 
 const fold = (value: string) => value.toLocaleLowerCase("tr");
 const pointOf = (location: SavedLocation | null): GeoPoint | null => (location?.source === "gps" && location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null);
@@ -101,6 +107,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   /** Mikrofonla başlayan sohbet: Fuwi sesli cevaplar ve gerektiğinde yeniden dinler. Yazmaya geçilince kapanır. */
   const handsFree = useRef(false);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [order, setOrder] = useState<OrderForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -264,7 +271,12 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
       const issue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
       if (matches.length) { setExpanded(null); push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) }); }
-      else if (body.services?.length) push({ kind: "services", title: `${issue || t.services}. ${t.noSlot(district)}`, services: body.services.slice(0, 3) });
+      else if (body.services?.length) {
+        // Hizmet sayfası ilçeyi yeniden sormasın: bağlantılar seçili ilçeyle açılır.
+        const services = body.services.slice(0, 3).map(service => ({ ...service, href: withDistrict(service.href, district) }));
+        const anyPro = body.services.some(service => (service.offerCount ?? 1) > 0);
+        push({ kind: "services", title: `${issue || t.services}. ${anyPro ? t.noSlot(district) : t.noProvider(district)}`, services });
+      }
       else say(analysis.followUpQuestions?.[0] || analysis.summary || t.followUp);
     } catch {
       say(t.offline);
@@ -272,6 +284,32 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       setBusy(false);
     }
   }, [districtOf, history, location, locale, push, say, startUsta, t]);
+
+  // ---- Konuşarak sipariş ----
+  /** "Onayla": ödeme sayfasına atlamak yerine adres, not ve ödeme sohbette toplanır. */
+  const startOrder = useCallback((match: Match) => {
+    // Not: müşterinin kendi anlatımı (kısa komutlar ve konum satırları hariç); iletişim bilgisi ayıklanır.
+    const said = turns.flatMap(turn => (turn.kind === "user" && !turn.text.startsWith("📍") && turn.text.split(/\s+/).length > 2 ? [turn.text] : [])).slice(-3).join(" ");
+    const line = location?.source === "gps" && location.line ? location.line : "";
+    setOrder({ match, address: line ? `${line}, ` : "", note: stripContact(said).slice(0, BOOKING_NOTE_LIMIT), payment: "PAY_AT_DOOR" });
+    drop("order");
+    push({ kind: "text", text: t.order.ask }, { kind: "order" });
+  }, [drop, location, push, t, turns]);
+
+  const finishOrder = useCallback(() => {
+    if (!order) return;
+    if (order.address.replace(/\s+/g, " ").trim().length < 10) { say(t.order.needAddress); return; }
+    saveConversationalOrder(order.match.bookingHref, { address: order.address, note: order.note, paymentMethod: order.payment });
+    handsFree.current = false;
+    void speaker.speak(t.order.opening);
+    router.push(order.match.bookingHref);
+  }, [order, router, say, speaker, t]);
+
+  const fillAddressFromLocation = useCallback(async () => {
+    const result = await locate();
+    if (!result?.line) return;
+    setOrder(current => current && { ...current, address: `${result.line}, ${current.address.replace(/^.*?,\s*/, "")}`.trim() });
+  }, [locate]);
 
   // ---- Konum ----
   /** "Konumumu kullan": GPS → ilçe ve mahalle; bekleyen soru varsa hemen en iyi ustayı arar. */
@@ -315,10 +353,18 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     // Kod kişisel bilgidir: sohbette yıldızlı görünür.
     push({ kind: "user", text: expect === "code" ? "••••••" : text });
     if (expect) { void handleUstaAnswer(text); return; }
+    // Sohbette sipariş: "onayla" son adıma geçer; adrese benzeyen metin adres olur; başka bir şey yeni soru sayılır.
+    if (order) {
+      const command = voiceCommand(text, ["confirm", "stop"]);
+      if (command === "confirm") { finishOrder(); return; }
+      if (command === "stop") { handsFree.current = false; say(t.voice.stopped); return; }
+      if (looksLikeAddress(text)) { setOrder(current => current && { ...current, address: text.slice(0, 300) }); say(t.order.gotAddress); return; }
+      setOrder(null); drop("order");
+    }
     // Kısa sesli/yazılı komutlar: son karta göre.
     if (last?.kind === "result") {
       const command = voiceCommand(text, ["confirm", "change", "more", "stop"]);
-      if (command === "confirm") { handsFree.current = false; void speaker.speak(t.voice.opening); router.push(last.best.bookingHref); return; }
+      if (command === "confirm") { startOrder(last.best); return; }
       if (command === "change") { handsFree.current = false; router.push(changeHref(last.best.bookingHref)); return; }
       if (command === "more") { setExpanded(last.id); return; }
       if (command === "stop") { handsFree.current = false; say(t.voice.stopped); return; }
@@ -345,7 +391,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     void ask(text, districtName);
     // handleUstaAnswer her çizimde yeniden oluşur; güncel `expect` ile çağrılır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask, busy, categories, districtName, districts, expect, push, router, say, speaker, startUsta, t, turns]);
+  }, [ask, busy, categories, districtName, districts, drop, expect, finishOrder, order, push, router, say, speaker, startOrder, startUsta, t, turns]);
 
   // shareLocation `send`den sonra tanımlı bekleyen soruyu kullanır; en güncel hâli ref'ten çağrılır.
   const shareLocationRef = useRef(shareLocation);
@@ -388,7 +434,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
 
   function reset() {
     handsFree.current = false; speaker.stop();
-    setTurns([]); setPending(null); setDraft(""); setExpect(null); setExpanded(null); usta.current = {};
+    setTurns([]); setPending(null); setDraft(""); setExpect(null); setExpanded(null); setOrder(null); usta.current = {};
   }
 
   /** Mikrofon: dokununca eller serbest sesli sohbet başlar; yeniden dokununca durur. */
@@ -423,7 +469,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       }
       return [];
     }).filter(Boolean);
-    const listenAfter = (last.kind === "text" && !last.link) || last.kind === "ask-location" || last.kind === "result" || last.kind === "ask-district" || last.kind === "ask-category";
+    const listenAfter = (last.kind === "text" && !last.link) || last.kind === "ask-location" || last.kind === "result" || last.kind === "order" || last.kind === "ask-district" || last.kind === "ask-category";
     // Yeni bir cevap gelirse önceki planın "sonra dinle" adımı iptal olur.
     const plan = ++speechPlan.current;
     void speakRef.current(lines.join(" ")).then(() => {
@@ -501,7 +547,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
             expanded={expanded === turn.id} onToggleMore={() => setExpanded(current => (current === turn.id ? null : turn.id))}
             locating={locating} locError={locError} onLocate={() => void shareLocation()} onPickDistrict={chooseDistrict}
             onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
-            onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }} />
+            onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }}
+            onBook={startOrder} order={order} onOrderChange={patch => setOrder(current => current && { ...current, ...patch })} onOrderGo={finishOrder} onOrderLocate={() => void fillAddressFromLocation()} />
         ))}
         {busy && <p className="fuwi-typing"><Loader2 className="fuwi-spin" size={16} aria-hidden /> {t.thinking}</p>}
         {listening && <p className="fuwi-typing"><Mic size={16} aria-hidden /> {draft ? `“${draft}”` : t.listeningShort}</p>}
@@ -538,6 +585,12 @@ function FaceCard({ approved, devices, t }: { approved: boolean; devices: number
   );
 }
 
+/** Hizmet bağlantısına seçili ilçeyi ekler (sipariş sayfası ilçeyi ve konumu yeniden sormasın). */
+function withDistrict(href: string, district: string) {
+  if (!district || /[?&]district=/.test(href)) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}district=${encodeURIComponent(district)}`;
+}
+
 /** Sonuç kartındaki "Değiştir": aynı usta ve paket, saat seçimi açık. */
 function changeHref(bookingHref: string) {
   return bookingHref.replace(/([?&])slot=[^&]*&?/, "$1").replace(/[?&]$/, "");
@@ -566,10 +619,11 @@ function LocationPicker({ t, districts, locating, error, onLocate, onPick }: {
   );
 }
 
-function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent }: {
+function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate }: {
   turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
   expanded: boolean; onToggleMore: () => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
   onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
+  onBook: (match: Match) => void; order: OrderForm | null; onOrderChange: (patch: Partial<Omit<OrderForm, "match">>) => void; onOrderGo: () => void; onOrderLocate: () => void;
 }) {
   const [filter, setFilter] = useState("");
   switch (turn.kind) {
@@ -615,6 +669,25 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
           <div className="fuwi-rows">{turn.services.map(service => <Link key={service.id} href={service.href}><span>{service.name}</span>{service.startingPriceMinor ? <small>{t.priceFrom(money(service.startingPriceMinor))}</small> : null}<ArrowRight size={16} aria-hidden /></Link>)}</div>
         </div>
       );
+    case "order": {
+      if (!order) return null;
+      const m = order.match;
+      return (
+        <form className="fuwi-order" aria-label={t.order.title} onSubmit={event => { event.preventDefault(); onOrderGo(); }}>
+          <h2>{t.order.title}</h2>
+          <p className="fuwi-order-sum">{m.providerName} · {m.when} · {money(m.priceMinor)}</p>
+          <label>{t.order.address}<textarea dir="auto" rows={2} value={order.address} maxLength={300} placeholder={t.order.addressHint} autoComplete="street-address" onChange={event => onOrderChange({ address: event.target.value })} /></label>
+          <button type="button" className="fuwi-order-locate" onClick={onOrderLocate} disabled={locating}><LocateFixed size={16} aria-hidden /> {t.order.useHere}</button>
+          <fieldset><legend>{t.order.pay}</legend>
+            <label><input type="radio" name="fuwi-pay" checked={order.payment === "PAY_AT_DOOR"} onChange={() => onOrderChange({ payment: "PAY_AT_DOOR" })} /> {t.order.payDoor}</label>
+            <label><input type="radio" name="fuwi-pay" checked={order.payment === "CARD"} onChange={() => onOrderChange({ payment: "CARD" })} /> {t.order.payCard}</label>
+          </fieldset>
+          <label>{t.order.note}<textarea dir="auto" rows={2} value={order.note} maxLength={BOOKING_NOTE_LIMIT} onChange={event => onOrderChange({ note: event.target.value })} /><small>{t.order.noteHint}</small></label>
+          <p className="fuwi-card-note">{t.order.legal}</p>
+          <button type="submit" className="fuwi-primary" disabled={busy}>{t.order.go}</button>
+        </form>
+      );
+    }
     case "result": {
       const best = turn.best;
       const change = changeHref(best.bookingHref);
@@ -633,7 +706,7 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
               <div><dt className="sr-only">{t.time}</dt><dd><Clock3 size={18} aria-hidden /> {best.when}</dd><Link href={change}>{t.change}</Link></div>
               <div><dt className="sr-only">{t.price}</dt><dd>{money(best.priceMinor)}</dd><span>{t.payNote}</span></div>
             </dl>
-            <Link className="fuwi-primary" href={best.bookingHref}>{t.confirm}</Link>
+            <button type="button" className="fuwi-primary" onClick={() => onBook(best)}>{t.confirm}</button>
           </article>
           {turn.others.length > 0 && (
             <div className="fuwi-more">
