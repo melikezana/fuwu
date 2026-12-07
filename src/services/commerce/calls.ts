@@ -31,11 +31,20 @@ export async function bridgeOrderCall(requestId: string, orderId: string, side: 
 
   const { data: order } = await db.from("commerce_orders").select("customer_id,provider_id").eq("id", orderId).maybeSingle();
   if (!order) { await mark("failed"); throw new CallError("call_failed"); }
-  const [{ data: profile }, { data: provider }] = await Promise.all([
+  const [{ data: profile }, { data: provider }, { data: crew }] = await Promise.all([
     db.from("profiles").select("phone").eq("id", order.customer_id).maybeSingle(),
     db.from("providers").select("phone").eq("id", order.provider_id).maybeSingle(),
+    db.from("order_crew_assignments" as never).select("member_id").eq("order_id" as never, orderId as never).maybeSingle(),
   ]);
-  const customer = netgsmPhone(profile?.phone), usta = netgsmPhone(provider?.phone);
+  // İş bir ekip üyesine atanmışsa usta tarafı o üyenin doğrulanmış numarasıdır; yoksa profildeki usta numarası.
+  let crewPhone: string | null = null;
+  const memberId = (crew as { member_id: string } | null)?.member_id;
+  if (memberId) {
+    const { data: member } = await db.from("provider_team_members" as never).select("user_id").eq("id" as never, memberId as never).eq("status" as never, "active" as never).maybeSingle();
+    const userId = (member as { user_id: string | null } | null)?.user_id;
+    if (userId) crewPhone = (await db.from("profiles").select("phone").eq("id", userId).maybeSingle()).data?.phone ?? null;
+  }
+  const customer = netgsmPhone(profile?.phone), usta = netgsmPhone(crewPhone) ?? netgsmPhone(provider?.phone);
   if (!customer || !usta) { await mark("failed"); throw new CallError("phone_missing"); }
 
   const username = process.env.NETGSM_SANTRAL_USERNAME!;

@@ -1,12 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, PhoneCall, Send } from "lucide-react";
+import { Languages, MessageCircle, PhoneCall, Send } from "lucide-react";
+import { detectLang, translateLabel } from "@/lib/fuwi/detect-lang";
+import { useFuwiLocale } from "@/lib/fuwi/locale-preference";
 import type { OrderStatus } from "@/lib/commerce/types";
 
 // Martı TAG kalıbı: müşteri ile usta sipariş içinden yazışır ve birbirini FUWU santral numarasıyla arar.
 // Gerçek telefon numaraları hiçbir zaman gösterilmez; mesajdaki numara, e-posta ve IBAN maskelenir.
 type Message = { id: string; side: "customer" | "provider"; body: string; created_at: string; read: boolean };
 const CALLABLE: OrderStatus[] = ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"];
+// Hazır yanıtlar: sahada telefonla uzun yazı yazmak zorunda kalınmasın (dokununca kutuya gelir, gönder yine kişide).
+const QUICK = {
+  provider: ["Yola çıktım, birazdan oradayım.", "Kapıdayım.", "10 dakika gecikeceğim, kusura bakmayın.", "İş bitti, kontrol edebilir misiniz?"],
+  customer: ["Kapıyı açıyorum.", "Apartman girişindeyim.", "Biraz gecikebilirim.", "Zile basmanız yeterli."],
+};
 const time = (value: string) => new Date(value).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
 export function OrderContact({ orderId, status, isProvider, otherName }: { orderId: string; status: OrderStatus; isProvider: boolean; otherName: string }) {
@@ -17,6 +24,22 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
   const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const mine = isProvider ? "provider" : "customer";
+  // Usta tarafı Türkçe okur; müşteri Fuwi'de seçtiği dili (varsayılan Türkçe).
+  const [customerLang] = useFuwiLocale();
+  const viewerLang = isProvider ? "tr" : customerLang;
+  const [translated, setTranslated] = useState<Record<string, string>>({});
+  const [translating, setTranslating] = useState<string | null>(null);
+
+  async function translate(id: string) {
+    if (translating) return;
+    setTranslating(id); setNote(null);
+    try {
+      const response = await fetch(`/api/commerce/orders/${orderId}/messages/translate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [id], target: viewerLang }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.translations?.[id]) { setNote({ tone: "error", text: data.message || "Çeviri şu anda yapılamıyor." }); return; }
+      setTranslated(current => ({ ...current, [id]: data.translations[id] }));
+    } catch { setNote({ tone: "error", text: "Bağlantı kurulamadı. Tekrar dene." }); } finally { setTranslating(null); }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -70,17 +93,22 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
       <ol ref={list} className="order-chat" aria-live="polite">
         {messages.length === 0 ? <li className="order-chat-empty">Henüz mesaj yok. Adres tarifi, kapı zili ya da gecikme için buradan yaz.</li> : messages.map(m => (
           <li key={m.id} className={m.side === mine ? "is-mine" : "is-theirs"}>
-            <span>{m.body}</span>
+            <span dir="auto">{m.body}</span>
+            {translated[m.id] && <span className="order-chat-translation" dir="auto" lang={viewerLang}>{translated[m.id]}</span>}
+            {m.side !== mine && !translated[m.id] && (() => { const lang = detectLang(m.body); return lang && lang !== viewerLang ? <button type="button" className="order-chat-translate" disabled={translating === m.id} onClick={() => translate(m.id)}><Languages size={14} aria-hidden /> {translateLabel[viewerLang]}</button> : null; })()}
             <small>{time(m.created_at)}{m.side === mine && m.read ? " · Okundu" : ""}</small>
           </li>
         ))}
       </ol>
       {open ? (
+        <>
+        <div className="order-chat-quick" aria-label="Hazır yanıtlar">{QUICK[mine].map(reply => <button key={reply} type="button" onClick={() => setText(reply)}>{reply}</button>)}</div>
         <form className="order-chat-form" onSubmit={send}>
           <label className="sr-only" htmlFor={`chat-${orderId}`}>Mesaj</label>
           <input id={`chat-${orderId}`} value={text} onChange={e => setText(e.target.value.slice(0, 1000))} placeholder="Mesaj yaz…" autoComplete="off" />
           <button type="submit" className="commerce-button" disabled={busy || !text.trim()} aria-label="Gönder"><Send size={17} aria-hidden /></button>
         </form>
+        </>
       ) : <p className="commerce-help">Bu sipariş için mesajlaşma kapandı.</p>}
       {note && <p role={note.tone === "error" ? "alert" : "status"} className={note.tone === "error" ? "commerce-error" : "commerce-notice"}>{note.text}</p>}
     </section>

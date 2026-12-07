@@ -67,6 +67,19 @@ const errors: Record<string, [number, string]> = {
   legal_version_changed: [409, "Sözleşme metni güncellendi. Sayfayı yenileyip güncel metni onayla."],
   early_start_consent_required: [400, "Randevun cayma süresi içinde; hizmetin bu tarihte başlamasını onaylamalısın."],
   legal_acceptance_required: [400, "Ön bilgilendirme formunu ve mesafeli hizmet sözleşmesini onaylamalısın."],
+  active_orders: [409, "Süren siparişin var. Hesabını silmeden önce siparişin tamamlanmalı ya da iptal edilmeli."],
+  admin_account: [403, "Yönetici hesapları uygulamadan silinemez. Destek ekibine yaz."],
+  confirmation_required: [400, "Onay alınamadı. Tekrar dene."],
+  account_delete_unavailable: [503, "Hesap silme şu anda yapılamıyor. Biraz sonra tekrar dene ya da destek ekibine yaz."],
+  member_limit: [409, "Ekibine en fazla 10 kişi ekleyebilirsin."],
+  invite_invalid: [409, "Davet bağlantısı geçersiz ya da kullanılmış. Ustandan yeni bağlantı iste."],
+  invite_expired: [409, "Davet bağlantısının süresi dolmuş. Ustandan yeni bağlantı iste."],
+  already_member: [409, "Bu hesap zaten bir usta profiline ya da başka bir ekibe bağlı."],
+  own_team: [409, "Kendi ekibine üye olarak katılamazsın."],
+  team_member_not_found: [404, "Ekip üyesi bulunamadı."],
+  face_not_registered: [409, "Bu kişi henüz kendi telefonunda Face ID kaydetmedi. Önce Ekip sayfasından cihazını eklemesi gerekiyor."],
+  order_locked: [409, "Usta yola çıkıp işe başladıktan sonra atama değiştirilemez."],
+  ai_unavailable: [503, "Fuwi şu anda bu işlemi yapamıyor. Biraz sonra tekrar dene."],
 };
 
 // Codes are an exact allowlist. SQL details, processor messages and user input never pass through.

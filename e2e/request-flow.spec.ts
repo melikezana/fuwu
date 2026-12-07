@@ -43,12 +43,16 @@ test.describe("direct purchase entry", () => {
     const log = page.getByRole("log");
     await expect(log).toContainText("Mutfakta musluk damlatıyor");
     await expect(log.getByRole("link").first()).toBeVisible({ timeout: 30_000 });
-    const confirm = log.getByRole("link", { name: "Onayla", exact: true });
+    // Konuşarak sipariş: "Onayla" sohbette adres/ödeme/not kartını açar; son adım sipariş sayfasında, sözleşme onayıyla.
+    const confirm = log.getByRole("button", { name: "Onayla", exact: true });
     if (await confirm.count()) {
-      const href = new URL(await confirm.getAttribute("href") ?? "", "http://fuwu.test");
-      expect(href.pathname).toMatch(/^\/services\//);
-      expect(href.searchParams.get("slot")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
       await confirm.click();
+      const order = log.getByRole("form", { name: "Siparişi burada tamamlayalım" });
+      await expect(order).toBeVisible();
+      await expect(order.getByRole("textbox", { name: /Ustaya not/ })).toHaveValue(/musluk/i);
+      await order.getByRole("textbox", { name: "Adres", exact: true }).fill("Caferağa Mah. Moda Cad. No 12 Daire 5");
+      await order.getByRole("button", { name: "Son adıma geç", exact: true }).click();
+      await expect(page).toHaveURL(/\/services\/[^?]+\?.*slot=\d{4}-\d{2}-\d{2}T/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     }
   });

@@ -794,6 +794,30 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile açık onay metniyle yalnızca çağıranın hesabını kapatır; yönetici hesabını ve süren işi reddeder."
+  },
+  {
+   "function": "crew_order_view(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca siparişe atanmış etkin ekip üyesine; ücret/komisyon alanları ve müşteri kimliği çıkarılır."
+  },
+  {
+   "function": "crew_my_orders()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Çağıranın auth.uid() ile etkin ekip üyeliğine atanan güncel işleri listeler."
+  },
+  {
+   "function": "commerce_order_crew(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca sipariş tarafları (presence_side) için atanan kişinin adı ve Face ID hazır bilgisi."
   }
  ]
 }

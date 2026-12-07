@@ -60,6 +60,12 @@ const tr = {
     locationHint: "Konumunu kullanmam için “evet” de ya da ilçeni söyle.", currency: "lira", windowMissed: "İstediğin saatte boş usta yok; en yakın saat bu.",
     opening: "Ödeme sayfasını açıyorum.", stopped: "Tamam, buradayım.",
   },
+  order: {
+    title: "Siparişi burada tamamlayalım", ask: "Adresini yaz ya da söyle; ödeme şeklini seç. Son adımda sözleşmeyi onaylayıp siparişi verirsin.",
+    address: "Adres", addressHint: "Mahalle, sokak, bina no, kat, daire", useHere: "Konumumdan doldur", pay: "Ödeme", payDoor: "İş bitince kapıda öde", payCard: "Kartla öde",
+    note: "Ustaya not", noteHint: "Fuwi anlattıklarından hazırladı; düzenleyebilirsin.", go: "Son adıma geç", needAddress: "Adresini biraz daha ayrıntılı yazar mısın? Bina numarası ve daireyi ekle.",
+    gotAddress: "Adresi aldım. Ödeme şeklini seçip “onayla” de.", legal: "Son adımda ön bilgilendirme formunu ve sözleşmeyi görüp onaylarsın.", opening: "Son adımı açıyorum.",
+  },
   face: {
     subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
     unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
@@ -115,6 +121,12 @@ const en: FuwiText = {
     locationHint: "Say “yes” to use your location, or tell me your district.", currency: "lira", windowMissed: "No pro is free at the time you asked; this is the nearest time.",
     opening: "Opening the payment page.", stopped: "Okay, I'm here.",
   },
+  order: {
+    title: "Let's finish your order here", ask: "Type or say your address and choose how to pay. You'll review the contract and place the order on the last step.",
+    address: "Address", addressHint: "Neighbourhood, street, building no, floor, flat", useHere: "Fill from my location", pay: "Payment", payDoor: "Pay at the door after the job", payCard: "Pay by card",
+    note: "Note for the pro", noteHint: "Fuwi wrote this from what you said; you can edit it.", go: "Go to the last step", needAddress: "Could you add a bit more detail to the address? Include the building number and flat.",
+    gotAddress: "Got your address. Choose how to pay and say “confirm”.", legal: "On the last step you'll see and accept the pre-information form and the contract.", opening: "Opening the last step.",
+  },
   face: {
     subtitle: "Confirm with your face each time you start a job", ready: "Face ID is ready. Your face data never leaves your phone.", explain: "At the customer's door you confirm the start of the job with your face or fingerprint. Your face data never leaves your phone.",
     unsupported: "Face ID or fingerprint isn't set up on this device. Turn it on and try again.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
@@ -168,6 +180,12 @@ const ar: FuwiText = {
     locationHint: "قل «نعم» لأستخدم موقعك أو أخبرني بمنطقتك.", currency: "ليرة", windowMissed: "لا يوجد فني متاح في الوقت الذي طلبته؛ هذا أقرب وقت.",
     opening: "أفتح صفحة الدفع.", stopped: "حسنًا، أنا هنا.",
   },
+  order: {
+    title: "لنكمل طلبك هنا", ask: "اكتب عنوانك أو قله واختر طريقة الدفع. في الخطوة الأخيرة تراجع العقد وتؤكد الطلب.",
+    address: "العنوان", addressHint: "الحي، الشارع، رقم المبنى، الطابق، الشقة", useHere: "املأ من موقعي", pay: "الدفع", payDoor: "الدفع عند الباب بعد العمل", payCard: "الدفع بالبطاقة",
+    note: "ملاحظة للفني", noteHint: "كتبها فوي مما قلته؛ يمكنك تعديلها.", go: "الانتقال إلى الخطوة الأخيرة", needAddress: "هل يمكنك إضافة تفاصيل أكثر للعنوان؟ أضف رقم المبنى والشقة.",
+    gotAddress: "استلمت عنوانك. اختر طريقة الدفع وقل «تأكيد».", legal: "في الخطوة الأخيرة ترى نموذج المعلومات المسبقة والعقد وتوافق عليهما.", opening: "أفتح الخطوة الأخيرة.",
+  },
   face: {
     subtitle: "تؤكد بوجهك في كل مرة تبدأ فيها العمل", ready: "بصمة الوجه جاهزة. بيانات وجهك لا تغادر هاتفك.", explain: "عند باب العميل تؤكد بدء العمل بوجهك أو ببصمتك. بيانات وجهك لا تغادر هاتفك أبدًا.",
     unsupported: "بصمة الوجه أو الإصبع غير مفعّلة على هذا الجهاز. فعّلها وحاول مجددًا.", failed: "تعذّرت إضافة بصمة الوجه. حاول مجددًا.", waiting: "بانتظار…", add: "أضف بصمة الوجه",
@@ -220,6 +238,12 @@ const ru: FuwiText = {
     mute: "Выключить голосовые ответы", unmute: "Включить голосовые ответы", confirmHint: "Скажите «подтвердить» для записи или «изменить» для другого времени.",
     locationHint: "Скажите «да», чтобы использовать местоположение, или назовите район.", currency: "лир", windowMissed: "В нужное время свободных мастеров нет; это ближайшее время.",
     opening: "Открываю страницу оплаты.", stopped: "Хорошо, я здесь.",
+  },
+  order: {
+    title: "Оформим заказ прямо здесь", ask: "Напишите или скажите адрес и выберите способ оплаты. На последнем шаге вы проверите договор и оформите заказ.",
+    address: "Адрес", addressHint: "Район, улица, номер дома, этаж, квартира", useHere: "Заполнить по геолокации", pay: "Оплата", payDoor: "Оплата у двери после работы", payCard: "Оплата картой",
+    note: "Заметка для мастера", noteHint: "Фуви составил её по вашим словам; можно изменить.", go: "Перейти к последнему шагу", needAddress: "Уточните, пожалуйста, адрес: добавьте номер дома и квартиры.",
+    gotAddress: "Адрес получен. Выберите способ оплаты и скажите «подтвердить».", legal: "На последнем шаге вы увидите предварительную информацию и договор и подтвердите их.", opening: "Открываю последний шаг.",
   },
   face: {
     subtitle: "Подтверждаете лицом каждый раз перед началом работы", ready: "Face ID готов. Данные лица не покидают телефон.", explain: "У двери клиента вы подтверждаете начало работы лицом или отпечатком. Данные лица никогда не покидают телефон.",

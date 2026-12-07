@@ -6,6 +6,7 @@ import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/serviceRole";
 import { isUuid } from "@/lib/utils/validation";
 import { OrderView } from "@/components/commerce/OrderView";
 import type { OrderFinance } from "@/lib/commerce/finance";
+import type { CommerceOrder, OrderEvent } from "@/lib/commerce/types";
 import { getReviewEligibility } from "@/services/reviews";
 import { getRebookHref } from "@/services/commerce/order-cards";
 import type { OrderTrustData } from "@/components/commerce/OrderTrust";
@@ -18,7 +19,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!user || !supabase) redirect(buildLoginRedirectUrl(`/orders/${id}`));
   const { data: order, error } = await supabase.from("commerce_orders").select("*").eq("id", id).maybeSingle();
   if (error) return <div className="commerce-page"><p role="alert" className="commerce-notice">Siparişe şu anda ulaşılamıyor. Lütfen yeniden dene.</p></div>;
-  if (!order) notFound();
+  if (!order) {
+    // Ustanın ekibinden bu işe atanmış kişi: ücret ve müşteri kimliği olmadan, yalnızca saha adımlarıyla.
+    const { data: crewView } = await supabase.rpc("crew_order_view" as never, { p_order_id: id } as never);
+    const view = crewView as { order: CommerceOrder; events: OrderEvent[]; member_name: string } | null;
+    if (!view?.order) notFound();
+    const { data: crewTrust } = await supabase.rpc("commerce_order_trust", { p_order_id: id });
+    const crewTrustData = crewTrust && typeof crewTrust === "object" && !Array.isArray(crewTrust) ? crewTrust as unknown as OrderTrustData : null;
+    return <OrderView order={view.order} events={view.events} completionCode={null} isProvider isCrew crew={{ name: view.member_name, faceReady: true }} readOnly={false} paymentReady={false} finance={null} trust={crewTrustData} />;
+  }
   const isCustomer = order.customer_id === user.id;
   // Tüm okumalar tek turda ve paralel: tüm kataloğu çekmek yerine yalnızca bu siparişin ustasına bakılır.
   const [{ data: events }, { data: provider }, { data: finance }, { data: review }, eligibility, rebookHref, trustResult] = await Promise.all([
@@ -31,7 +40,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     // Karşılıklı doğrulama: okunamazsa kutu gizlenir, sipariş ekranı etkilenmez.
     supabase.rpc("commerce_order_trust", { p_order_id: id }),
   ]);
+  const { data: crewData } = await supabase.rpc("commerce_order_crew" as never, { p_order_id: id } as never);
+  const crew = crewData && typeof crewData === "object" ? { name: String((crewData as { name: unknown }).name), faceReady: Boolean((crewData as { face_ready: unknown }).face_ready) } : null;
   const trust = !trustResult.error && trustResult.data && typeof trustResult.data === "object" && !Array.isArray(trustResult.data) ? trustResult.data as unknown as OrderTrustData : null;
   let paymentReady = false; try { assertSandbox(); paymentReady = isSupabaseServiceRoleConfigured; } catch { /* Sandbox is explicitly unavailable. */ }
-  return <OrderView order={order} events={events ?? []} completionCode={null} isProvider={Boolean(provider) && order.customer_id !== user.id} readOnly={order.customer_id !== user.id && !provider} paymentReady={paymentReady} finance={finance as unknown as OrderFinance | null} hasReview={Boolean(review)} reviewEligible={eligibility.some(source => source.kind === "order" && source.id === order.id)} trust={trust} rebookHref={rebookHref} placed={query.siparis === "alindi"} />;
+  return <OrderView order={order} events={events ?? []} completionCode={null} isProvider={Boolean(provider) && order.customer_id !== user.id} readOnly={order.customer_id !== user.id && !provider} paymentReady={paymentReady} finance={finance as unknown as OrderFinance | null} hasReview={Boolean(review)} reviewEligible={eligibility.some(source => source.kind === "order" && source.id === order.id)} trust={trust} rebookHref={rebookHref} placed={query.siparis === "alindi"} crew={crew} />;
 }

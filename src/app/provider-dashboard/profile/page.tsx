@@ -6,6 +6,7 @@ import { PartnerProfileForms } from "@/components/dashboard/PartnerProfileForms"
 import Link from "next/link";
 import { ProviderPasskeys } from "@/components/dashboard/ProviderPasskeys";
 import { ProviderBaseLocation } from "@/components/dashboard/ProviderBaseLocation";
+import { ProviderTeam } from "@/components/dashboard/ProviderTeam";
 import { AccountDeletionRequest } from "@/components/commerce/AccountDeletionRequest";
 import { GalleryManager } from "@/components/dashboard/GalleryManager";
 import { ProfileImageUploader } from "@/components/dashboard/ProfileImageUploader";
@@ -287,6 +288,7 @@ export default async function ProviderDashboardProfilePage({
         />
       )}
       <ProviderPasskeys />
+      <ProviderTeam />
       <ProviderBaseLocation />
       <section className="commerce-panel doc-link-card" id="documents">
         <FileCheck aria-hidden size={22} />

@@ -121,3 +121,17 @@
 .fuwi-distance { display: inline-flex; align-items: center; gap: 4px; color: var(--fuwu-text) !important; font-weight: 600; }
 .fuwi-distance svg { color: var(--brand-orange-dark); }
 .fuwi-window-note { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--fuwu-background); color: var(--fuwu-text); font-size: 14px; }
+
+/* Konuşarak sipariş: adres, ödeme ve not sohbet içinde; sözleşme onayı sipariş sayfasının son adımında. */
+.fuwi-order { display: grid; gap: 12px; padding: 18px; border: 2px solid var(--fuwu-orange); border-radius: 24px; background: #fff; color: var(--fuwu-text); }
+.fuwi-order h2 { margin: 0; font-size: 18px; }
+.fuwi-order-sum { margin: 0; font-weight: 700; }
+.fuwi-order label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
+.fuwi-order textarea { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--fuwu-border); border-radius: 14px; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
+.fuwi-order small { color: var(--fuwu-muted, #5b6474); font-weight: 400; }
+.fuwi-order fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.fuwi-order legend { margin-bottom: 6px; font-weight: 700; font-size: 14px; }
+.fuwi-order fieldset label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--fuwu-border); border-radius: 14px; font-weight: 600; }
+.fuwi-order fieldset label:has(input:checked) { border-color: var(--fuwu-orange); }
+.fuwi-order input[type="radio"] { width: 20px; height: 20px; accent-color: var(--fuwu-orange); }
+.fuwi-order-locate { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 40px; padding: 0 12px; border: 1px solid var(--fuwu-border); border-radius: 20px; background: #fff; font-weight: 700; cursor: pointer; }

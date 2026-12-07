@@ -1,7 +1,8 @@
 import { browserSupportsWebAuthn, platformAuthenticatorIsAvailable, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
 // Tarayıcı tarafı: Face ID / parmak izi penceresini açar, sonucu sunucuya doğrulatır.
-export type FaceDevice = { id: string; label: string; created_at: string; last_used_at: string | null; device_type: string | null };
+/** member: cihaz bir ekip üyesine aitse üyenin adı; own: cihaz isteği yapan kişiye mi ait. */
+export type FaceDevice = { id: string; label: string; created_at: string; last_used_at: string | null; device_type: string | null; member?: string | null; own?: boolean };
 
 export async function faceSupported() {
   if (typeof window === "undefined" || !browserSupportsWebAuthn()) return false;
