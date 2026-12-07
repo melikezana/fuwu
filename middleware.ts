@@ -12,6 +12,7 @@ const PROTECTED_PATHS = [
   "/admin",
   "/provider-dashboard",
   "/account",
+  "/ekip",
   "/dashboard",
   "/orders",
   "/order-tracking",
