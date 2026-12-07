@@ -1,0 +1,15 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://www.fuwu.com.tr",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bjhyisomjadirdchruix.supabase.co"
+      }
+    },
+    "development": { "extends": "base", "developmentClient": true, "distribution": "internal", "environment": "development" },
+    "preview": { "extends": "base", "distribution": "internal", "environment": "preview", "android": { "buildType": "apk" } },
+    "production": { "extends": "base", "environment": "production", "autoIncrement": true, "android": { "buildType": "app-bundle" } }
+  },
+  "submit": { "production": {} }
+}
