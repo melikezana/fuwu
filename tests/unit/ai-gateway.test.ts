@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AiGatewayError, buildAnthropicPayload, buildOpenAiPayload, extractAnthropicJson, extractOpenAiJson, requestStructuredJson, resolveAiProviders, type AiProviderConfig, type StructuredJsonRequest } from "@/lib/ai/model-gateway";
+import { DEFAULT_AI_MODELS, AiGatewayError, buildAnthropicPayload, buildOpenAiPayload, extractAnthropicJson, extractOpenAiJson, requestStructuredJson, resolveAiProviders, type AiProviderConfig, type StructuredJsonRequest } from "@/lib/ai/model-gateway";
 
 const request: StructuredJsonRequest = {
   instructions: "sistem",
@@ -14,10 +14,11 @@ const openai: AiProviderConfig = { apiKey: "openai-SECRET", model: "model-o", pr
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "request-id": "req_1", "x-request-id": "req_1" } });
 
 describe("yapay zekâ kapısı · sağlayıcı seçimi", () => {
-  it("anahtarı ve modeli birlikte tanımlı olmayan sağlayıcıyı kullanmaz", () => {
+  it("anahtarı olmayan sağlayıcıyı kullanmaz; model boşsa varsayılan modeli kullanır", () => {
     expect(resolveAiProviders({})).toEqual([]);
-    expect(resolveAiProviders({ OPENAI_API_KEY: "k" })).toEqual([]);
     expect(resolveAiProviders({ ANTHROPIC_MODEL: "m" })).toEqual([]);
+    expect(resolveAiProviders({ OPENAI_API_KEY: "k" })).toEqual([{ apiKey: "k", model: DEFAULT_AI_MODELS.openai, provider: "openai" }]);
+    expect(resolveAiProviders({ ANTHROPIC_API_KEY: "a", ANTHROPIC_MODEL: "  " })).toEqual([{ apiKey: "a", model: DEFAULT_AI_MODELS.anthropic, provider: "anthropic" }]);
     expect(resolveAiProviders({ OPENAI_API_KEY: " k ", OPENAI_VISION_MODEL: " m " })).toEqual([{ apiKey: "k", model: "m", provider: "openai" }]);
   });
 

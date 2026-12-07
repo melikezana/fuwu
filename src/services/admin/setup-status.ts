@@ -1,3 +1,4 @@
+import { resolveAiProviders } from "@/lib/ai/model-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { isRealPublishedProvider } from "@/lib/providers/provenance";
@@ -62,10 +63,11 @@ export function environmentChecks(env: Env): SetupCheck[] {
 
   add({ id: "live-payment", title: "Gerçek ödeme", status: "info", detail: "Gerçek para tahsilatı için iyzico pazaryeri sözleşmesi, alt üye işyeri onayı ve canlı anahtarlar gerekir. Şu an yalnızca test ödemesi var." });
 
-  const aiReady = (has(env, "ANTHROPIC_API_KEY") && has(env, "ANTHROPIC_MODEL")) || (has(env, "OPENAI_API_KEY") && has(env, "OPENAI_VISION_MODEL"));
-  add(aiReady
-    ? { id: "ai", title: "Yapay zekâ destek asistanı", status: "ok", detail: "Açık. Sağlayıcıya ulaşılamazsa kural tabanlı hızlı değerlendirme devreye girer." }
-    : { id: "ai", title: "Yapay zekâ destek asistanı", status: "info", detail: "Yapay zekâ kapalı; asistan kural tabanlı hızlı değerlendirmeyle çalışıyor. İsteğe bağlı.", action: "Kullanmak istersen bir sağlayıcının anahtarını ve modelini birlikte ekle: ANTHROPIC_API_KEY + ANTHROPIC_MODEL ya da OPENAI_API_KEY + OPENAI_VISION_MODEL." });
+  // Anahtar yeterli; model adı boşsa varsayılan model kullanılır (src/lib/ai/model-gateway.ts).
+  const ai = resolveAiProviders(env);
+  add(ai.length
+    ? { id: "ai", title: "Yapay zekâ destek asistanı", status: "ok", detail: `Açık: ${ai.map(item => `${item.provider === "anthropic" ? "Anthropic" : "OpenAI"} (${item.model})`).join(", sonra ")}. Sağlayıcıya ulaşılamazsa kural tabanlı hızlı değerlendirme devreye girer. Anahtarı ekledikten sonra yeniden deploy et; aşağıdaki "Yapay zekâyı dene" ile gerçek bir istek gönderip doğrulayabilirsin.` }
+    : { id: "ai", title: "Yapay zekâ destek asistanı", status: "warn", detail: "Yapay zekâ kapalı; Fuwi kural tabanlı hızlı değerlendirmeyle çalışıyor. İş özeti ve mesaj çevirisi görünmez.", action: "Vercel'e ANTHROPIC_API_KEY ya da OPENAI_API_KEY ekle (model adı isteğe bağlı), sonra yeniden deploy et." });
 
   add(has(env, "NEXT_PUBLIC_GA_MEASUREMENT_ID") || has(env, "NEXT_PUBLIC_META_PIXEL_ID")
     ? { id: "analytics", title: "Ziyaretçi ölçümü", status: "ok", detail: "Analitik etiketi tanımlı." }

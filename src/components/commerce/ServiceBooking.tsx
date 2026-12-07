@@ -18,7 +18,7 @@ import { ServicePhoto } from "@/components/ui/ServicePhoto";
 import { LegalDocument } from "@/components/legal/LegalDocument";
 import { bookingDraftKey, presetSlotOf } from "@/lib/commerce/booking-draft";
 import { foldPlace } from "@/lib/geo/istanbul";
-import { useCustomerLocation } from "@/lib/geo/useCustomerLocation";
+import { locationPermissionGranted, useCustomerLocation } from "@/lib/geo/useCustomerLocation";
 import { DISTANCE_CONTRACT_VERSION, distanceContractSections, preInformationSections, startsWithinWithdrawalPeriod, withdrawalFormSection, type ContractInput, type LegalParty } from "@/lib/legal/distance-contract";
 
 type BookingProps = {
@@ -102,6 +102,36 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
     else if (result?.source === "gps" && result.district === selectedDistrictSlug) usedLocation.current = true;
   }
   const validNote = form.note.length <= NOTE_LIMIT;
+
+  // Konum zaten biliniyorsa (Fuwi'de paylaşıldıysa ya da izin önceden verildiyse) yeniden sorulmaz:
+  // ilçe konumdan seçilir, adres satırı (mahalle, cadde) kendiliğinden gelir; müşteri yalnızca bina/daireyi ekler.
+  const locationDistrictId = here?.district ? districts.find(d => foldPlace(d.name) === here.district)?.id ?? "" : "";
+  useEffect(() => {
+    if (form.districtId || !locationDistrictId) return;
+    const timer = window.setTimeout(() => setForm(f => (f.districtId ? f : { ...f, districtId: locationDistrictId })), 0);
+    return () => window.clearTimeout(timer);
+  }, [form.districtId, locationDistrictId]);
+  const autoFilled = useRef(false);
+  const hereLine = hereInDistrict ? here?.line ?? "" : "";
+  useEffect(() => {
+    if (step !== 2 || autoFilled.current || form.address.trim() || !hereLine) return;
+    autoFilled.current = true;
+    const timer = window.setTimeout(() => {
+      usedLocation.current = true;
+      setForm(f => (f.address.trim() ? f : { ...f, address: `${hereLine}, `, idempotencyKey: "" }));
+      requestAnimationFrame(() => { const input = addressInput.current; if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [step, form.address, hereLine]);
+  // İzin önceden verildiyse konum sessizce tazelenir (en fazla yarım saatte bir); yeni izin penceresi açılmaz.
+  useEffect(() => {
+    if (here?.source === "gps" && Date.now() - here.at < 30 * 60_000) return;
+    let alive = true;
+    void locationPermissionGranted().then(granted => { if (granted && alive) void locate(); });
+    return () => { alive = false; };
+    // Yalnızca açılışta bir kez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const canContinue = step === 0 ? Boolean(selected && form.districtId) : step === 1 ? validSlot : step === 2 ? validAddress && validNote : Boolean(paymentMethod && selected && validSlot && validAddress && validNote && quote && consent && legalState.status === "ok" && legalState.ready && (!earlyStart || earlyConsent));
   const maxDate = new Date(`${todayIstanbul()}T12:00:00+03:00`); maxDate.setUTCDate(maxDate.getUTCDate() + 30);
   const quickKey = selected && form.districtId ? `${selected.id}|${form.districtId}|${todayIstanbul()}|${retry}` : "";

@@ -45,7 +45,7 @@ type AnalyzeBody = {
   degraded?: boolean;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
-  services?: { id: string; name: string; href: string; startingPriceMinor: number | null }[];
+  services?: { id: string; name: string; href: string; startingPriceMinor: number | null; offerCount?: number }[];
 };
 type Match = AssistantMatch & { when: string };
 type Turn =
@@ -271,7 +271,12 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
       const issue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
       if (matches.length) { setExpanded(null); push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) }); }
-      else if (body.services?.length) push({ kind: "services", title: `${issue || t.services}. ${t.noSlot(district)}`, services: body.services.slice(0, 3) });
+      else if (body.services?.length) {
+        // Hizmet sayfası ilçeyi yeniden sormasın: bağlantılar seçili ilçeyle açılır.
+        const services = body.services.slice(0, 3).map(service => ({ ...service, href: withDistrict(service.href, district) }));
+        const anyPro = body.services.some(service => (service.offerCount ?? 1) > 0);
+        push({ kind: "services", title: `${issue || t.services}. ${anyPro ? t.noSlot(district) : t.noProvider(district)}`, services });
+      }
       else say(analysis.followUpQuestions?.[0] || analysis.summary || t.followUp);
     } catch {
       say(t.offline);
@@ -578,6 +583,12 @@ function FaceCard({ approved, devices, t }: { approved: boolean; devices: number
         : <p className="fuwi-card-note">{t.pending}</p>}
     </div>
   );
+}
+
+/** Hizmet bağlantısına seçili ilçeyi ekler (sipariş sayfası ilçeyi ve konumu yeniden sormasın). */
+function withDistrict(href: string, district: string) {
+  if (!district || /[?&]district=/.test(href)) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}district=${encodeURIComponent(district)}`;
 }
 
 /** Sonuç kartındaki "Değiştir": aynı usta ve paket, saat seçimi açık. */
