@@ -44,6 +44,34 @@ export function scrubAssistantText(value: string) {
     .trim();
 }
 
+// Türkiye IBAN'ı (TR + 24 hane, boşluklu ya da bitişik) ve T.C. kimlik numarası (11 hane, 0 ile başlamaz,
+// resmi sağlama algoritması). Kimlik numarası sağlaması tutmayan 11 haneli sayılar (ör. sipariş no) korunur.
+const ibanPattern = /\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi;
+const elevenDigits = /\b[1-9]\d{10}\b/g;
+
+export function isTurkishIdentityNumber(value: string) {
+  if (!/^[1-9]\d{10}$/.test(value)) return false;
+  const d = [...value].map(Number);
+  const tenth = ((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10;
+  const eleventh = d.slice(0, 10).reduce((sum, n) => sum + n, 0) % 10;
+  return (tenth + 10) % 10 === d[9] && eleventh === d[10];
+}
+
+/**
+ * Yapay zekâ sağlayıcısına gitmeden önce kişisel veriyi maskeler (KVKK: veri minimizasyonu, yurt dışına
+ * aktarılan veriyi asgaride tutmak). Telefon, e-posta, bağlantı, IBAN, kart ve T.C. kimlik numarası
+ * yer tutucuyla değişir; anlam (ör. "numaramı yazdım") korunur. Fiyat, saat ve tarih dokunulmaz.
+ */
+export function redactForModel(value: string) {
+  return stripInvisible(value)
+    .replace(ibanPattern, "[IBAN]")
+    .replace(cardLikePattern, match => (match.replace(/\D/g, "").length >= 13 ? "[kart no]" : match))
+    .replace(elevenDigits, match => (isTurkishIdentityNumber(match) ? "[kimlik no]" : match))
+    .replace(phonePattern, "[telefon]")
+    .replace(emailPattern, "[e-posta]")
+    .replace(urlPattern, "[bağlantı]");
+}
+
 // Doğrudan enjeksiyon denemelerinin yaygın Türkçe ve İngilizce kalıpları. Eşleşme isteği
 // reddettirmez (yanlış pozitif kullanıcıyı cezalandırmasın); kayda geçer ve modele ek uyarı gider.
 const injectionPatterns: RegExp[] = [

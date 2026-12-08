@@ -18,4 +18,20 @@ export async function aiHealthChecks(db, checks) {
  assert.deepEqual(rows.map(r=>[r.name,r.passed,r.detail]),[['ai_anthropic',false,'TEST credit'],['ai_openai',true,'TEST ok']]);
  await db.query("delete from operations_health_checks where name like 'ai\\_%'");
  checks.push('AI health: only service_role records ai_anthropic/ai_openai evidence; unknown names and participant writes rejected');
+
+ // Müşteri hazırlık kartı önbelleği: istemciye tamamen kapalı, yalnızca sunucu.
+ for (const role of ['anon','authenticated']) {
+  await as(role);
+  await assert.rejects(db.query('select * from order_customer_guides limit 1'),/permission denied/);
+  await assert.rejects(db.query("insert into order_customer_guides(order_id,input_hash,guide) values (gen_random_uuid(),repeat('a',64),'{}')"),/permission denied/);
+ }
+ await as('service_role');
+ await db.query('select count(*) from order_customer_guides');
+ await as('postgres');
+ const restrictive=(await db.query("select count(*)::int n from pg_policies where tablename='order_customer_guides' and permissive='RESTRICTIVE' and qual='false'")).rows[0].n;
+ assert.equal(restrictive,1);
+ // Admin kontrollü bildirim fonksiyonu anon tarafından çağrılamaz.
+ const anonNotify=(await db.query("select has_function_privilege('anon','public.notify_eligible_providers_for_request(uuid)','execute') v")).rows[0].v;
+ assert.equal(anonNotify,false);
+ checks.push('Fuwi panels: order_customer_guides is server-only; anon cannot execute notify_eligible_providers_for_request');
 }

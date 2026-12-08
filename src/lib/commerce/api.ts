@@ -82,6 +82,7 @@ const errors: Record<string, [number, string]> = {
   ai_unavailable: [503, "Fuwi şu anda bu işlemi yapamıyor. Biraz sonra tekrar dene."],
   store_text_invalid: [400, "Hizmetlerini, fiyatlarını ve çalıştığın ilçeleri birkaç kelimeyle yaz (en fazla 1500 karakter)."],
   provider_not_found: [404, "Usta profilin bulunamadı. Önce usta başvurunu tamamla."],
+  support_message_not_found: [404, "Destek mesajı bulunamadı."],
 };
 
 // Codes are an exact allowlist. SQL details, processor messages and user input never pass through.

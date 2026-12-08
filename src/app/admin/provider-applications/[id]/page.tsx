@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { AdminPageShell } from "@/components/admin/AdminUI";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { ApplicationDocuments } from "@/components/trust/ApplicationDocuments";
+import { FuwiPrecheck } from "@/components/trust/FuwiPrecheck";
+import { buildPrecheck } from "@/lib/trust/precheck";
+import { readTrustApplication } from "@/services/trust/documents";
 import { getAdminAccess, getAdminProviderApplications, approveAdminProviderApplication, rejectAdminProviderApplication } from "@/services/admin";
 import { isUuid } from "@/lib/utils/validation";
 import { ApplicationActions } from "../ApplicationActions";
@@ -16,9 +19,9 @@ const sourceResults: Record<string, string> = { saved: "Kaynak kararı kaydedild
 export default async function ApplicationFile({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ source?: string }> }) {
  const access = await getAdminAccess(); if (!access.ok) return <AdminAccessGate access={access} />;
  const { id } = await params; if (!isUuid(id)) notFound();
- const [result, sources, query] = await Promise.all([getAdminProviderApplications(), getApplicationSources(), searchParams]); const a = result.rows.find(row => row.id === id); const source = sources?.[id];
+ const [result, sources, query, trust] = await Promise.all([getAdminProviderApplications(), getApplicationSources(), searchParams, readTrustApplication(id)]); const a = result.rows.find(row => row.id === id); const source = sources?.[id];
  if (!a) return <AdminPageShell active="applications" title="Başvuru okunamadı" description="Bağlantı ve başvuru kimliği kontrol edilmeli." error={result.error}><Link href="/admin/provider-applications">Başvurulara dön</Link></AdminPageShell>;
- return <AdminPageShell active="applications" title={a.fullName} description={`${a.category} · ${a.district}`}><Link className="commerce-back" href="/admin/provider-applications">Başvurulara dön</Link>{query.source && sourceResults[query.source] && <p role={query.source === "saved" ? "status" : "alert"} className={query.source === "saved" ? "commerce-notice" : "commerce-error"}>{sourceResults[query.source]}</p>}
+ return <AdminPageShell active="applications" title={a.fullName} description={`${a.category} · ${a.district}`}><Link className="commerce-back" href="/admin/provider-applications">Başvurulara dön</Link><FuwiPrecheck precheck={buildPrecheck(a, trust.file)} phone={a.phone || null} />{query.source && sourceResults[query.source] && <p role={query.source === "saved" ? "status" : "alert"} className={query.source === "saved" ? "commerce-notice" : "commerce-error"}>{sourceResults[query.source]}</p>}
   <section className="commerce-panel" aria-labelledby="source-title"><h2 id="source-title">Başvuru kaynağı</h2>
    {!source ? <p className="commerce-notice" role="status">Kaynak ve hesap bağlantısı okunamadı. Güncel migration uygulanmamış olabilir.</p> : <>
     <dl className="control-facts"><div><dt>Kullanıcı hesabı</dt><dd>{source.linked ? "Bağlı" : "Bağlı değil. Başvuru sahibi başvurudaki telefon ya da e-postayla giriş yaptığında bağlanır."}</dd></div><div><dt>Usta profili</dt><dd>{source.has_provider ? "Var" : "Yok"}</dd></div><div><dt>Kaynak kararı</dt><dd>{APPLICATION_SOURCE_LABELS[source.source_kind]}{source.reviewed_at ? ` · ${new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "Europe/Istanbul" }).format(new Date(source.reviewed_at))}` : ""}</dd></div>{source.note && <div><dt>Gerekçe</dt><dd>{source.note}</dd></div>}</dl>
