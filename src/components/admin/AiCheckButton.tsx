@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 
-type Result = { provider: "anthropic" | "openai"; model: string; ok: boolean; code?: string; httpStatus?: number | null; ms: number };
+type Result = { provider: "anthropic" | "openai"; model: string; ok: boolean; code?: string; httpStatus?: number | null; hint?: string; ms: number };
 
 const hint = (r: Result) => {
   if (r.ok) return "Çalışıyor.";
+  if (r.hint) return r.hint;
   if (r.httpStatus === 401 || r.httpStatus === 403) return "Anahtar geçersiz ya da yetkisiz. Anahtarı yeniden oluşturup Vercel'e yapıştır.";
   if (r.httpStatus === 404 || r.httpStatus === 400) return "Model adı bulunamadı ya da desteklenmiyor. Model değişkenini boşalt (varsayılan kullanılır) ya da panelde görünen adı yaz.";
   if (r.httpStatus === 429) return "Kota ya da kredi bitmiş olabilir. Sağlayıcı panelinde faturalandırmayı kontrol et.";

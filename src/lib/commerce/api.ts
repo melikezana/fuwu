@@ -80,6 +80,8 @@ const errors: Record<string, [number, string]> = {
   face_not_registered: [409, "Bu kişi henüz kendi telefonunda Face ID kaydetmedi. Önce Ekip sayfasından cihazını eklemesi gerekiyor."],
   order_locked: [409, "Usta yola çıkıp işe başladıktan sonra atama değiştirilemez."],
   ai_unavailable: [503, "Fuwi şu anda bu işlemi yapamıyor. Biraz sonra tekrar dene."],
+  store_text_invalid: [400, "Hizmetlerini, fiyatlarını ve çalıştığın ilçeleri birkaç kelimeyle yaz (en fazla 1500 karakter)."],
+  provider_not_found: [404, "Usta profilin bulunamadı. Önce usta başvurunu tamamla."],
 };
 
 // Codes are an exact allowlist. SQL details, processor messages and user input never pass through.

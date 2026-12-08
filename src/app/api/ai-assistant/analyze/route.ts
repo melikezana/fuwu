@@ -26,6 +26,7 @@ import {
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { recordAiOutcome } from "@/lib/ai/health";
 import { recommendServices } from "@/lib/ai/service-recommendations";
 import { findAssistantMatches, istanbulDay, resolveDistrict, type Distances } from "@/lib/ai/assistant-match";
 import { inWindow, latestTimePreference, timeWindow, type TimeWindow } from "@/lib/ai/time-preference";
@@ -852,24 +853,24 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
 
     try {
       if (config.provider === "openai") {
-        return parseAssistantAnalysisResponse(
-          await callOpenAi({
-            input,
-            instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
-            max_output_tokens: 1200,
-            model: config.model,
-            store: false,
-            text: {
-              format: {
-                description: assistantSchemaDescription,
-                name: assistantSchemaName,
-                schema: assistantAnalysisJsonSchema,
-                strict: true,
-                type: "json_schema",
-              },
+        const openAiResult = await callOpenAi({
+          input,
+          instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
+          max_output_tokens: 1200,
+          model: config.model,
+          store: false,
+          text: {
+            format: {
+              description: assistantSchemaDescription,
+              name: assistantSchemaName,
+              schema: assistantAnalysisJsonSchema,
+              strict: true,
+              type: "json_schema",
             },
-          }, deadline),
-        );
+          },
+        }, deadline);
+        recordAiOutcome("openai", config.model, null);
+        return parseAssistantAnalysisResponse(openAiResult);
       }
 
       const textPart = input[0]?.content.find((item) => item.type === "input_text");
@@ -894,6 +895,8 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
 
       return analysis;
     } catch (error) {
+      // Anthropic yolu sağlık kaydını ortak kapıda yapar; burada yalnızca doğrudan OpenAI çağrısı.
+      if (config.provider === "openai" && !(error instanceof Error && error.message === "openai-deadline-exceeded")) recordAiOutcome("openai", config.model, error);
       lastError = error;
     }
   }

@@ -8,6 +8,8 @@
  * Yalnızca sunucuda çalışır. Anahtarlar asla istemciye ya da günlüklere yazılmaz.
  */
 
+import { recordAiOutcome } from "./health";
+
 export type AiProviderName = "anthropic" | "openai";
 
 export type AiProviderConfig = {
@@ -39,14 +41,17 @@ type FetchLike = typeof fetch;
 
 export class AiGatewayError extends Error {
   code: string;
+  /** Sağlayıcının hata türü (ör. authentication_error, insufficient_quota). Ham mesaj taşınmaz. */
+  errorType: string | null;
   httpStatus: number | null;
   provider: AiProviderName | null;
   requestId: string | null;
 
-  constructor(code: string, details: { httpStatus?: number | null; provider?: AiProviderName | null; requestId?: string | null } = {}) {
+  constructor(code: string, details: { errorType?: string | null; httpStatus?: number | null; provider?: AiProviderName | null; requestId?: string | null } = {}) {
     super(code);
     this.name = "AiGatewayError";
     this.code = code;
+    this.errorType = details.errorType ?? null;
     this.httpStatus = details.httpStatus ?? null;
     this.provider = details.provider ?? null;
     this.requestId = details.requestId ?? null;
@@ -154,6 +159,26 @@ export function extractOpenAiJson(payload: unknown): unknown {
   }
 }
 
+/**
+ * Hata gövdesinden yalnızca makine okunur türü çıkarır (Anthropic: error.type, OpenAI: error.code
+ * ya da error.type). Anthropic kredi bitince 400 invalid_request_error döndüğü için mesajda
+ * "credit balance" geçiyorsa tür credit_balance_too_low olarak işaretlenir. Mesajın kendisi dönmez.
+ */
+export async function readProviderErrorType(response: Response): Promise<string | null> {
+  try {
+    const raw = (await response.text()).slice(0, 4000);
+    const payload: unknown = JSON.parse(raw);
+    const error = isRecord(payload) && isRecord(payload.error) ? payload.error : null;
+    if (!error) return null;
+    const message = typeof error.message === "string" ? error.message.toLowerCase() : "";
+    if (message.includes("credit balance")) return "credit_balance_too_low";
+    const candidate = [error.code, error.type].find(value => typeof value === "string" && /^[a-z0-9_.-]{1,60}$/i.test(value));
+    return typeof candidate === "string" ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
 async function callProvider(config: AiProviderConfig, request: StructuredJsonRequest, fetchImpl: FetchLike): Promise<StructuredJsonResult> {
   const anthropic = config.provider === "anthropic";
   const url = anthropic ? "https://api.anthropic.com/v1/messages" : "https://api.openai.com/v1/responses";
@@ -181,7 +206,7 @@ async function callProvider(config: AiProviderConfig, request: StructuredJsonReq
       await new Promise(resolve => setTimeout(resolve, 600));
       continue;
     }
-    throw new AiGatewayError("ai-request-failed", { httpStatus: response.status, provider: config.provider, requestId });
+    throw new AiGatewayError("ai-request-failed", { errorType: await readProviderErrorType(response), httpStatus: response.status, provider: config.provider, requestId });
   }
   throw new AiGatewayError("ai-request-failed", { provider: config.provider });
 }
@@ -192,15 +217,19 @@ async function callProvider(config: AiProviderConfig, request: StructuredJsonReq
  */
 export async function requestStructuredJson(
   request: StructuredJsonRequest,
-  options: { fetchImpl?: FetchLike; providers?: AiProviderConfig[] } = {},
+  options: { fetchImpl?: FetchLike; providers?: AiProviderConfig[]; recordHealth?: boolean } = {},
 ): Promise<StructuredJsonResult> {
   const providers = options.providers ?? resolveAiProviders();
   if (!providers.length) throw new AiGatewayError("ai-provider-not-configured");
   let lastError: unknown = null;
   for (const config of providers) {
     try {
-      return await callProvider(config, request, options.fetchImpl ?? fetch);
+      const result = await callProvider(config, request, options.fetchImpl ?? fetch);
+      if (options.recordHealth !== false) recordAiOutcome(config.provider, config.model, null);
+      return result;
     } catch (error) {
+      // Görsel biçimi gibi istek kaynaklı hatalar sağlayıcının sağlığını göstermez.
+      if (options.recordHealth !== false && !(error instanceof AiGatewayError && error.code === "ai-image-unsupported")) recordAiOutcome(config.provider, config.model, error);
       lastError = error;
     }
   }
