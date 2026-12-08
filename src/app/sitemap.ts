@@ -3,6 +3,8 @@ import { appRoutes } from "@/lib/constants/navigation";
 import { services } from "@/lib/constants/services";
 import { createAbsoluteUrl } from "@/lib/seo";
 import { getProviderDirectory } from "@/services/providers";
+import { getCommerceCatalog } from "@/services/commerce";
+import { localPath, servedDistricts } from "@/lib/local-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -45,5 +47,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: provider.featured ? 0.8 : 0.7,
   }));
 
-  return [...staticEntries, ...categoryEntries, ...providerEntries];
+  // Satın alınabilir hizmet sayfaları ve yalnızca gerçek teklifi olan ilçe sayfaları (boş sayfa dizine girmez).
+  const catalog = await getCommerceCatalog();
+  const districts = catalog.districts as { id: string; name: string; slug?: string | null }[];
+  const serviceEntries: MetadataRoute.Sitemap = catalog.services.flatMap((service) => [
+    { url: createAbsoluteUrl(localPath(service, null)), lastModified, changeFrequency: "daily" as const, priority: 0.85 },
+    ...servedDistricts(catalog.offers, service.id, districts).map((district) => ({ url: createAbsoluteUrl(localPath(service, district)), lastModified, changeFrequency: "daily" as const, priority: 0.8 })),
+  ]);
+  const seen = new Set<string>();
+  return [...staticEntries, ...categoryEntries, ...serviceEntries, ...providerEntries].filter((entry) => (seen.has(entry.url) ? false : (seen.add(entry.url), true)));
 }

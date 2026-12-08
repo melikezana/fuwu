@@ -1,3 +1,4 @@
+import { notifyChatMessage } from "@/services/notifications/push";
 import { NextRequest, NextResponse } from "next/server";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
@@ -25,6 +26,7 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (!isUuid(id) || typeof body?.body !== "string" || !body.body.trim() || body.body.length > 1000) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
   const { data, error } = await db.rpc("order_chat_send", { p_order_id: id, p_body: body.body });
   const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String((data as { error: unknown }).error) : null;
+  if (!error && !failure) notifyChatMessage(id, user.id);
   return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { message: data }, { status: error || failure ? 409 : 201 });
 }
 

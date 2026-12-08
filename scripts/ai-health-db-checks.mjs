@@ -34,4 +34,14 @@ export async function aiHealthChecks(db, checks) {
  const anonNotify=(await db.query("select has_function_privilege('anon','public.notify_eligible_providers_for_request(uuid)','execute') v")).rows[0].v;
  assert.equal(anonNotify,false);
  checks.push('Fuwi panels: order_customer_guides is server-only; anon cannot execute notify_eligible_providers_for_request');
+
+ // Bildirim token'ları: istemciye kapalı; biçimi dışındaki değer reddedilir.
+ for (const role of ['anon','authenticated']) {
+  await as(role);
+  await assert.rejects(db.query('select * from push_tokens limit 1'),/permission denied/);
+ }
+ await as('service_role');
+ await assert.rejects(db.query("insert into push_tokens(token,user_id,platform) values ('not-a-token',gen_random_uuid(),'ios')"),/check constraint|violates/);
+ await as('postgres');
+ checks.push('Push tokens: server-only table, malformed tokens rejected');
 }

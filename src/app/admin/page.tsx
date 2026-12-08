@@ -36,6 +36,8 @@ import {
 import { MetricCard } from "@/components/admin/MetricCard";
 import { readAdminWorkQueue } from "@/components/admin/AdminNav";
 import { AdminWorkQueuePanel } from "@/components/admin/AdminWorkQueuePanel";
+import { ProviderActivationPanel } from "@/components/admin/ProviderActivationPanel";
+import { getActivationQueue } from "@/services/admin/activation";
 import { BarChart } from "@/components/admin/BarChart";
 import { AdminSection } from "@/components/admin/AdminSection";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -433,7 +435,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const [marketplace, today, prelaunch, newSupportCount, weeklyMetrics] = await Promise.all([directPurchaseEnabled() ? getMarketplaceSummary() : Promise.resolve(null), directPurchaseEnabled() ? getCeoDailySnapshot() : Promise.resolve(null), getPrelaunchSnapshot(), getNewSupportMessageCount(), getWeeklyLaunchMetrics()]);
 
   const includeLegacy = (await searchParams).legacy === "1";
-  const workQueue = await readAdminWorkQueue();
+  const [workQueue, activation] = await Promise.all([readAdminWorkQueue(), getActivationQueue()]);
   const [overview, reqAnalytics, provAnalytics, assignments, reassignmentLogs, auditLogs] = await Promise.all([
     includeLegacy ? getAdminOverviewMetrics() : null,
     includeLegacy ? getRequestAnalytics() : null,
@@ -452,6 +454,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       title="İşler kontrol altında."
     >
       <AdminWorkQueuePanel queue={workQueue} />
+      <ProviderActivationPanel rows={activation.rows} error={activation.error} />
       {newSupportCount ? <Link className="commerce-warning mb-6 block" href="/admin/support?status=new">{newSupportCount} yeni destek mesajı yanıt bekliyor · Gelen kutusunu aç →</Link> : null}
       <PrelaunchDashboard snapshot={prelaunch} />
       <WeeklyLaunchMetrics metrics={weeklyMetrics} />
