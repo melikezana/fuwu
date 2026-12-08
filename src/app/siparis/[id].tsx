@@ -16,6 +16,7 @@ import { advanceDemo, demoNextLabel, useDemoOrders } from "@/store/demoOrders";
 import { distanceText, usePresence } from "@/lib/presence";
 import { useCatalog } from "@/store/catalog";
 import { MapCard } from "@/components/MapCard";
+import { registerForPush } from "@/lib/push";
 import { DEMO_HOME, orderCrew, orderGuide, startCall, trackingPoints, type OrderCrew, type OrderGuide, type Position } from "@/lib/contact";
 import { meters, stageAlert, stageFor, type TrackStage } from "@/lib/track";
 import { colors, fonts, shadow } from "@/theme";
@@ -101,6 +102,10 @@ export default function OrderScreen() {
     orderCrew(id).then((c) => { if (alive) setCrew(c); }).catch(() => {});
     return () => { alive = false; };
   }, [id, crewStage, order?.status]);
+  // Bildirim izni bağlamında istenir: aktif bir siparişi olan müşteriye, ustası yola çıkınca haber vermek için.
+  const activeOrder = order ? ["PENDING_PAYMENT", "CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(order.status) : false;
+  useEffect(() => { if (activeOrder) void registerForPush({ prompt: true }); }, [activeOrder]);
+
   // Fuwi hazırlık kartı: usta gelmeden önce yapılacak kolay adımlar (yalnızca onaylı ve yoldaki siparişte).
   const [guide, setGuide] = useState<OrderGuide | null>(null);
   const guideStage = order ? ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(order.status) : false;

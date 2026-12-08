@@ -127,6 +127,13 @@
           "microphonePermission": "FUWU, sesle arama yapabilmen ve Fuwi'ye konuşarak yazabilmen için mikrofonu kullanır.",
           "recordAudioAndroid": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF6500",
+          "defaultChannel": "orders"
+        }
       ]
     ],
     "experiments": {

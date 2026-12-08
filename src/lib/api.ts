@@ -66,7 +66,7 @@ export function errorText(error: unknown): string {
   return "Bir sorun oluştu. Tekrar dene.";
 }
 
-type Options = { method?: "GET" | "POST"; body?: unknown; form?: FormData; auth?: boolean; query?: Record<string, string> };
+type Options = { method?: "GET" | "POST" | "DELETE"; body?: unknown; form?: FormData; auth?: boolean; query?: Record<string, string> };
 
 /**
  * FUWU web API'sine istek. Giriş gerektiren uçlarda Supabase oturum anahtarı
