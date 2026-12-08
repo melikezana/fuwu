@@ -101,3 +101,15 @@ export async function myRating(): Promise<{ average: number; count: number } | n
   const r = await api<{ rating: { average: number; count: number } | null }>("/api/account/rating", { auth: true });
   return r.rating;
 }
+
+export type OrderGuide = { prepare: string[]; included: string; askedQuestions: string[]; source: "ai" | "rules" };
+
+/** Fuwi "usta gelmeden önce" kartı (yalnızca siparişin müşterisi, onaylı ve yoldaki siparişte). */
+export async function orderGuide(orderId: string): Promise<OrderGuide | null> {
+  if (demo()) return null;
+  const r = await api<{ guide?: { prepare?: unknown; included?: unknown; askedQuestions?: unknown; source?: unknown } | null }>(`/api/commerce/orders/${orderId}/guide`, { auth: true });
+  const g = r.guide;
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 5) : []);
+  if (!g || !strings(g.prepare).length) return null;
+  return { prepare: strings(g.prepare), included: typeof g.included === "string" ? g.included : "", askedQuestions: strings(g.askedQuestions).slice(0, 3), source: g.source === "ai" ? "ai" : "rules" };
+}

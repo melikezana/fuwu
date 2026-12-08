@@ -16,7 +16,7 @@ import { advanceDemo, demoNextLabel, useDemoOrders } from "@/store/demoOrders";
 import { distanceText, usePresence } from "@/lib/presence";
 import { useCatalog } from "@/store/catalog";
 import { MapCard } from "@/components/MapCard";
-import { DEMO_HOME, orderCrew, startCall, trackingPoints, type OrderCrew, type Position } from "@/lib/contact";
+import { DEMO_HOME, orderCrew, orderGuide, startCall, trackingPoints, type OrderCrew, type OrderGuide, type Position } from "@/lib/contact";
 import { meters, stageAlert, stageFor, type TrackStage } from "@/lib/track";
 import { colors, fonts, shadow } from "@/theme";
 
@@ -101,6 +101,15 @@ export default function OrderScreen() {
     orderCrew(id).then((c) => { if (alive) setCrew(c); }).catch(() => {});
     return () => { alive = false; };
   }, [id, crewStage, order?.status]);
+  // Fuwi hazırlık kartı: usta gelmeden önce yapılacak kolay adımlar (yalnızca onaylı ve yoldaki siparişte).
+  const [guide, setGuide] = useState<OrderGuide | null>(null);
+  const guideStage = order ? ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(order.status) : false;
+  useEffect(() => {
+    if (!guideStage) return;
+    let alive = true;
+    orderGuide(id).then((g) => { if (alive) setGuide(g); }).catch(() => {});
+    return () => { alive = false; };
+  }, [id, guideStage]);
   const onTheWay = order?.status === "PROVIDER_ON_THE_WAY";
   useEffect(() => {
     if (!onTheWay) return;
@@ -191,6 +200,16 @@ export default function OrderScreen() {
           </View>
         ) : null}
         {order.status === "PAYMENT_FAILED" ? <Notice tone="error">Ödeme alınamadı. Kartından tutar çekilmediyse yeni bir saat seçip tekrar deneyebilirsin.</Notice> : null}
+
+        {guide && guideStage ? (
+          <Card style={{ gap: 8 }}>
+            <Row gap={8}><Icon name="clipboard" size={18} color={colors.orangeIcon} /><Txt w={800}>Usta gelmeden önce</Txt></Row>
+            {guide.prepare.map((item) => <Txt key={item} size={14}>{`• ${item}`}</Txt>)}
+            {guide.included ? <Txt size={13} color={colors.muted}>{`Dahil: ${guide.included}`}</Txt> : null}
+            {guide.askedQuestions.length ? <Txt size={13} color={colors.muted}>{`Ustan sorabilir: ${guide.askedQuestions.join(" · ")}`}</Txt> : null}
+            <Txt size={12} color={colors.muted}>{guide.source === "ai" ? "Fuwi siparişinden hazırladı; yerinde incelemenin yerini tutmaz." : "Fuwi'nin bu hizmet için genel önerileri."}</Txt>
+          </Card>
+        ) : null}
 
         <Card style={{ gap: 14 }}>
           <Row gap={12}>
