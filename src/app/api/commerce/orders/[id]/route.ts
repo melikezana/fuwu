@@ -1,3 +1,4 @@
+import { notifyOrderStatus } from "@/services/notifications/push";
 import { notifyAdminOfTrustCase } from "@/services/notifications/partner-sms";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
@@ -107,6 +108,8 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (!result.error && !rpcError && result.data && typeof result.data === "object" && "status" in result.data) {
     if (result.data.status === "COMPLETED") await processOrderSettlement(id, "release");
     if (result.data.status === "REFUND_PENDING") await processOrderSettlement(id, "refund");
+    // Müşteriye anlık bildirim (isteği bekletmez; müşterinin kendi işlemi için gönderilmez).
+    notifyOrderStatus(id, String(result.data.status), user.id);
   }
   return NextResponse.json(result.error || rpcError ? { error: result.error ? commerceDatabaseError(result.error) : rpcError } : { ok: true }, { status: result.error || rpcError ? 409 : 200 });
 }

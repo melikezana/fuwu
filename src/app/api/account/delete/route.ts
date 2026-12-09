@@ -56,6 +56,8 @@ async function handlePOST(request: NextRequest) {
   }
 
   await removeStorage(admin, user.id).catch((storageError: unknown) => logError("Account closure storage cleanup failed.", { message: String(storageError) }));
+  // Bildirim token'ları kişisel veridir: kapatılan hesaba artık bildirim gitmez.
+  await removePushTokens(admin, user.id).catch(() => logError("Account closure push token cleanup failed.", {}));
 
   let mode = result.mode ?? "retain";
   if (mode === "erase") {
@@ -79,3 +81,8 @@ async function handlePOST(request: NextRequest) {
 }
 
 export const POST = withCommerceApi(handlePOST);
+
+async function removePushTokens(admin: unknown, userId: string) {
+  const db = admin as { from: (name: string) => { delete: () => { eq: (k: string, v: string) => Promise<unknown> } } };
+  await Promise.all([db.from("push_tokens").delete().eq("user_id", userId), db.from("web_push_subscriptions").delete().eq("user_id", userId)]);
+}

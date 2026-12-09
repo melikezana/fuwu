@@ -91,3 +91,6 @@
 .crew-jobs a{display:grid;gap:4px;padding:14px;border:1px solid var(--border);border-radius:16px;background:#fff;color:var(--brand-navy);text-decoration:none}
 .crew-jobs span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .fuwi-store-actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}.commerce-store-draft{display:grid;gap:10px;margin-top:18px;border-top:1px solid #eeece5;padding-top:16px}.fuwi-store-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.fuwi-store-item .commerce-field{margin:0}
+.local-service-facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.local-service-facts span{border:1px solid #eeece5;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.local-service-pros,.local-service-links{list-style:none;margin:0;padding:0;display:grid;gap:8px}.local-service-pros a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;min-height:52px;align-items:center;padding:10px 0;border-bottom:1px solid #eeece5}.local-service-pros span{display:inline-flex;gap:4px;align-items:center}
+.local-service-links{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.local-service details{padding:10px 0;border-bottom:1px solid #eeece5}.local-service summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}

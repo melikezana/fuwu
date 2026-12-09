@@ -22,7 +22,7 @@ export async function getCommerceCatalog() {
   const [services, variants, districts, offers, categories, publication] = await Promise.all([
     db.from("service_catalog").select("*").eq("is_active", true).order("name").abortSignal(signal),
     db.from("service_variants").select("*").eq("is_active", true).abortSignal(signal),
-    db.from("districts").select("id,name").eq("is_active", true).order("name").abortSignal(signal),
+    db.from("districts").select("id,name,slug").eq("is_active", true).order("name").abortSignal(signal),
     db.rpc("commerce_offers", {}).abortSignal(signal),
     readCategories(),
     db.rpc("provider_publication_gate", {}).abortSignal(signal),
