@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import type { AiProviderName } from "./model-gateway";
+import { noteLocalOutcome } from "./circuit-memory";
 
 /**
  * Yapay zekâ sağlayıcılarının gerçek sağlık kaydı.
@@ -52,6 +53,12 @@ export function describeAiFailure(error: unknown): { reason: AiFailureReason; de
   return { reason, detail: reasonText[reason] };
 }
 
+/** Kendiliğinden düzelmeyen hatalar: yönetici müdahalesi gerekir (kredi, anahtar, izin, model). */
+export const HARD_FAILURES: AiFailureReason[] = ["credit", "auth", "permission", "model"];
+export function isHardFailureDetail(detail: string) {
+  return HARD_FAILURES.some(reason => detail.includes(reasonText[reason]));
+}
+
 const RECORD_EVERY_MS = 5 * 60_000;
 const lastRecorded = new Map<AiProviderName, { passed: boolean; at: number }>();
 
@@ -83,6 +90,7 @@ export function recordAiOutcome(provider: AiProviderName, model: string, error: 
   if (process.env.VITEST || process.env.NODE_ENV === "test") return;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   const passed = !error;
+  noteLocalOutcome(provider, passed ? null : describeAiFailure(error).reason);
   if (!options.force && !shouldRecordAiHealth(provider, passed)) return;
   if (options.force) lastRecorded.set(provider, { passed, at: Date.now() });
   const detail = aiHealthDetail(model, error);

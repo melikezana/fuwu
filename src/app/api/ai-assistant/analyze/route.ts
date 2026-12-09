@@ -27,6 +27,7 @@ import {
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { availableProviders } from "@/lib/ai/circuit";
 import { recordAiOutcome } from "@/lib/ai/health";
 import { recommendServices } from "@/lib/ai/service-recommendations";
 import { findAssistantMatches, istanbulDay, resolveDistrict, type Distances } from "@/lib/ai/assistant-match";
@@ -838,12 +839,17 @@ const assistantSchemaDescription = "FUWU ev hizmeti ilk değerlendirme sonucu.";
  * fırlatılır ve çağıran taraf kural tabanlı değerlendirmeye geçer.
  */
 async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest): Promise<AssistantAnalysis> {
-  const providers = resolveAiProviders();
+  const configured = resolveAiProviders();
   const deadline = createDeadline(modelBudgetMs);
 
-  if (!providers.length) {
+  if (!configured.length) {
     throw new Error(process.env.OPENAI_API_KEY?.trim() ? "openai-model-missing" : "openai-key-missing");
   }
+
+  // Kredisi/anahtarı bozuk olduğu bilinen sağlayıcı birkaç dakika atlanır: müşteri "Fuwi düşünüyor"
+  // ekranında saniyelerce beklemez, kural tabanlı yanıt anında gelir.
+  const providers = await availableProviders(configured);
+  if (!providers.length) throw new Error("ai-provider-suspended");
 
   const input = buildOpenAiInput(parsedRequest);
   let lastError: unknown = null;
@@ -1021,8 +1027,12 @@ export async function POST(request: NextRequest) {
 
     return assistantJson({ ...response, matches: extras.matches } satisfies AssistantAnalyzeResponse);
   } catch (error) {
-    logAssistantAnalyzeError(error);
-    await writeOpenAiFailureAuditLog(error);
+    // Devre kesici açıkken her istek için yeni hata kaydı yazılmaz (neden zaten sağlık panelinde).
+    const suspended = error instanceof Error && error.message === "ai-provider-suspended";
+    if (!suspended) {
+      logAssistantAnalyzeError(error);
+      await writeOpenAiFailureAuditLog(error);
+    }
 
     // Yapay zekâya ulaşılamasa da kullanıcı boş dönmez: kural tabanlı güvenli ilk değerlendirme.
     try {
