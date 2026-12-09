@@ -10,6 +10,7 @@
 
 import { consumeAiFeatureBudget } from "./budget";
 import { redactForModel } from "./guardrails";
+import { availableProviders } from "./circuit";
 import { recordAiOutcome } from "./health";
 
 export type AiProviderName = "anthropic" | "openai";
@@ -74,9 +75,13 @@ const imageDataUrlPattern = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9
  */
 export const DEFAULT_AI_MODELS: Record<AiProviderName, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4.1-mini" };
 
+export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/;
+
 function configFor(provider: AiProviderName, env: Env): AiProviderConfig | null {
   const apiKey = env[providerEnv[provider].key]?.trim();
-  const model = env[providerEnv[provider].model]?.trim() || DEFAULT_AI_MODELS[provider];
+  // Yanlış yapıştırılmış model adı (boşluk, tırnak, Türkçe karakter) sessizce varsayılana döner.
+  const configured = env[providerEnv[provider].model]?.trim().replace(/^["']|["']$/g, "") ?? "";
+  const model = MODEL_ID.test(configured) ? configured : DEFAULT_AI_MODELS[provider];
   return apiKey ? { apiKey, model, provider } : null;
 }
 
@@ -221,8 +226,10 @@ export async function requestStructuredJson(
   request: StructuredJsonRequest,
   options: { fetchImpl?: FetchLike; providers?: AiProviderConfig[]; recordHealth?: boolean; budget?: boolean } = {},
 ): Promise<StructuredJsonResult> {
-  const providers = options.providers ?? resolveAiProviders();
-  if (!providers.length) throw new AiGatewayError("ai-provider-not-configured");
+  // Açıkça verilen sağlayıcılar (yönetici testi) her zaman denenir; diğer çağrılarda kalıcı hatası
+  // (kredi, anahtar, izin, model) bilinen sağlayıcı birkaç dakika atlanır ve kullanıcı beklemez.
+  const providers = options.providers ?? (await availableProviders(resolveAiProviders()));
+  if (!providers.length) throw new AiGatewayError(options.providers || resolveAiProviders().length === 0 ? "ai-provider-not-configured" : "ai-provider-suspended");
   if (options.budget !== false && !(await consumeAiFeatureBudget())) throw new AiGatewayError("ai-budget-exhausted");
   // Kişisel veri sağlayıcıya gitmeden maskelenir (telefon, e-posta, IBAN, kart, T.C. kimlik no, bağlantı).
   const safeRequest: StructuredJsonRequest = { ...request, userText: redactForModel(request.userText) };
