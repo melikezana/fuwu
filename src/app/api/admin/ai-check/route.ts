@@ -29,7 +29,7 @@ async function handlePOST(request: NextRequest) {
         maxOutputTokens: 50,
         timeoutMs: 12_000,
         schema: { type: "object", additionalProperties: false, required: ["ok"], properties: { ok: { type: "boolean" } } },
-      }, { providers: [config], recordHealth: false });
+      }, { providers: [config], recordHealth: false, budget: false });
       recordAiOutcome(config.provider, config.model, null, { force: true });
       results.push({ provider: config.provider, model: config.model, ok: (result.json as { ok?: unknown })?.ok === true, ms: Date.now() - started });
     } catch (error) {

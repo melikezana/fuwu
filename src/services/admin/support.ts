@@ -174,3 +174,14 @@ export async function updateSupportMessage(input: { id: string; note?: string | 
   );
   return { message: input.status === "resolved" ? "Mesaj çözüldü olarak işaretlendi." : "Mesaj güncellendi.", ok: true };
 }
+
+/** Tek destek mesajı (Fuwi yanıt taslağı için). Yalnızca admin; RLS ayrıca korur. */
+export async function getAdminSupportMessage(id: string): Promise<{ subject: string; message: string; member: boolean } | null> {
+  if (!isUuid(id)) return null;
+  const gate = await adminSupportClient();
+  if (!gate) return null;
+  const { data, error } = await (gate.client.from("support_messages").select("id,subject,message,user_id").eq("id", id) as unknown as { maybeSingle: () => Promise<{ data: SupportRow | null; error: unknown }> }).maybeSingle();
+  if (error || !data) return null;
+  return { subject: data.subject, message: data.message, member: Boolean(data.user_id) };
+}
+

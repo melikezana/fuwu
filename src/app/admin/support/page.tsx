@@ -5,6 +5,7 @@ import { AdminEmptyState, AdminPageShell } from "@/components/admin/AdminUI";
 import { getAdminAccess } from "@/services/admin";
 import { getAdminSupportInbox, SUPPORT_STATUS_LABELS, SUPPORT_STATUSES, type AdminSupportMessage } from "@/services/admin/support";
 import { updateSupportMessageAction } from "./actions";
+import { SupportDraft } from "@/components/admin/SupportDraft";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Destek Mesajları | Admin" };
@@ -34,6 +35,7 @@ function MessageCard({ row }: { row: AdminSupportMessage }) {
         <a className="commerce-secondary" href={replyHref}><Mail aria-hidden size={16} /> E-postayla yanıtla</a>
       </header>
       <p className="whitespace-pre-line">{row.message}</p>
+      {row.status !== "resolved" ? <SupportDraft id={row.id} email={row.email} subject={row.subject} /> : null}
       {row.resolvedAt ? <p className="commerce-help mt-2">Çözüldü: {formatDate(row.resolvedAt)}</p> : null}
       <form action={updateSupportMessageAction} className="fusion-form mt-4">
         <input name="id" type="hidden" value={row.id} />

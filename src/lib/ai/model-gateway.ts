@@ -8,6 +8,8 @@
  * Yalnızca sunucuda çalışır. Anahtarlar asla istemciye ya da günlüklere yazılmaz.
  */
 
+import { consumeAiFeatureBudget } from "./budget";
+import { redactForModel } from "./guardrails";
 import { recordAiOutcome } from "./health";
 
 export type AiProviderName = "anthropic" | "openai";
@@ -217,14 +219,17 @@ async function callProvider(config: AiProviderConfig, request: StructuredJsonReq
  */
 export async function requestStructuredJson(
   request: StructuredJsonRequest,
-  options: { fetchImpl?: FetchLike; providers?: AiProviderConfig[]; recordHealth?: boolean } = {},
+  options: { fetchImpl?: FetchLike; providers?: AiProviderConfig[]; recordHealth?: boolean; budget?: boolean } = {},
 ): Promise<StructuredJsonResult> {
   const providers = options.providers ?? resolveAiProviders();
   if (!providers.length) throw new AiGatewayError("ai-provider-not-configured");
+  if (options.budget !== false && !(await consumeAiFeatureBudget())) throw new AiGatewayError("ai-budget-exhausted");
+  // Kişisel veri sağlayıcıya gitmeden maskelenir (telefon, e-posta, IBAN, kart, T.C. kimlik no, bağlantı).
+  const safeRequest: StructuredJsonRequest = { ...request, userText: redactForModel(request.userText) };
   let lastError: unknown = null;
   for (const config of providers) {
     try {
-      const result = await callProvider(config, request, options.fetchImpl ?? fetch);
+      const result = await callProvider(config, safeRequest, options.fetchImpl ?? fetch);
       if (options.recordHealth !== false) recordAiOutcome(config.provider, config.model, null);
       return result;
     } catch (error) {

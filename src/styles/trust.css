@@ -99,3 +99,10 @@
 .doc-unsorted select { min-height:44px; padding:0 12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-size:14px; }
 .doc-unsorted button { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:12px; background:transparent; color:var(--fuwu-danger); cursor:pointer; }
 
+.fuwi-precheck-head{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between}.fuwi-precheck-head h2{display:flex;gap:.5rem;align-items:center;margin:0}
+.fuwi-precheck-badge{border-radius:999px;padding:.4rem .85rem;font-size:.82rem;font-weight:700;background:var(--trust-green-soft);color:var(--trust-green)}.fuwi-precheck-badge.is-incomplete{background:#fff8e8;color:var(--fuwu-danger)}.fuwi-precheck-badge.is-review{background:#fff8e8;color:#8a4b00}
+.fuwi-precheck-list{list-style:none;margin:1rem 0;padding:0;display:grid}.fuwi-precheck-list li{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid #eeece5}.fuwi-precheck-list li:last-child{border-bottom:0}
+.fuwi-precheck-label{font-weight:600}.fuwi-precheck-status{display:flex;gap:1rem;align-items:center;font-size:.9rem;font-weight:700}.fuwi-precheck-status a{font-weight:700}
+.fuwi-precheck-status .is-ok{color:var(--trust-green)}.fuwi-precheck-status .is-missing{color:var(--fuwu-danger)}.fuwi-precheck-status .is-warn,.fuwi-precheck-status .is-review{color:#8a4b00}.fuwi-precheck-status .is-optional{color:var(--muted,#5b6170);font-weight:600}
+.fuwi-precheck-request{border-top:1px solid #eeece5;padding-top:.75rem;display:grid;gap:.5rem}
+.fuwi-support-draft{display:grid;gap:.6rem;margin-top:1rem;padding-top:1rem;border-top:1px solid #eeece5}
