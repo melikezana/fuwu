@@ -163,10 +163,13 @@ export function hasEmergencySignal(text: string) {
 }
 
 export function buildFallbackAnalysis(input: { message: string; history?: string[]; categoryHint?: AssistantCategory | null }): AssistantAnalysis {
-  const text = [input.message, ...(input.history ?? [])].join(" ");
-  const detected = detectCategory(text);
+  // Son mesaj önceliklidir: "Evimi temizletmek istiyorum" önceki "su damlıyor" yüzünden tesisata gitmez.
+  // Geçmiş yalnızca son mesaj kendi başına bir iş anlatmıyorsa ("evet", "yarın olur") kullanılır; en yeniden geriye.
+  const own = detectCategory(input.message);
+  const previous = own === "unknown" ? [...(input.history ?? [])].reverse().map(detectCategory).find(found => found !== "unknown") ?? "unknown" : "unknown";
+  const detected = own !== "unknown" ? own : previous;
   const category = detected === "unknown" && input.categoryHint ? input.categoryHint : detected;
-  const emergency = hasEmergencySignal(text);
+  const emergency = hasEmergencySignal(own !== "unknown" ? input.message : [input.message, ...(input.history ?? [])].join(" "));
   const known = category !== "unknown";
 
   return {

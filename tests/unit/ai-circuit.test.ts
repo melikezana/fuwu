@@ -61,3 +61,15 @@ describe("yapay zekâ devre kesicisi", () => {
     expect(resolveAiProviders({ OPENAI_API_KEY: "k", OPENAI_VISION_MODEL: "gpt‑4.1‑mini" })[0].model).toBe("gpt-4.1-mini");
   });
 });
+
+describe("yapay zekâsız yanıtın bağlamı", () => {
+  it("son mesajı önceki konuşmanın önüne koyar", async () => {
+    const { buildFallbackAnalysis } = await import("@/lib/ai/fallback-analysis");
+    expect(buildFallbackAnalysis({ message: "Evimi temizletmek istiyorum", history: ["Lavabonun altından su damlıyor"] }).category).not.toBe(buildFallbackAnalysis({ message: "Lavabonun altından su damlıyor" }).category);
+    expect(buildFallbackAnalysis({ message: "Evimi temizletmek istiyorum", history: ["Lavabonun altından su damlıyor"] }).category).toBe(buildFallbackAnalysis({ message: "Evimi temizletmek istiyorum" }).category);
+    // Kısa onay mesajında konu geçmişten gelir (en yenisi).
+    expect(buildFallbackAnalysis({ message: "evet yarın olur", history: ["Evimi temizletmek istiyorum", "Lavabonun altından su damlıyor"] }).category).toBe(buildFallbackAnalysis({ message: "Lavabonun altından su damlıyor" }).category);
+    // Eski bir acil durum yeni bir iş isteğini acil yapmaz.
+    expect(buildFallbackAnalysis({ message: "Evimi temizletmek istiyorum", history: ["Gaz kokusu var"] }).urgency).not.toBe("emergency");
+  });
+});
