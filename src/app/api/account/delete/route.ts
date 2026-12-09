@@ -83,6 +83,6 @@ async function handlePOST(request: NextRequest) {
 export const POST = withCommerceApi(handlePOST);
 
 async function removePushTokens(admin: unknown, userId: string) {
-  const table = (admin as { from: (name: string) => { delete: () => { eq: (k: string, v: string) => Promise<unknown> } } }).from("push_tokens");
-  await table.delete().eq("user_id", userId);
+  const db = admin as { from: (name: string) => { delete: () => { eq: (k: string, v: string) => Promise<unknown> } } };
+  await Promise.all([db.from("push_tokens").delete().eq("user_id", userId), db.from("web_push_subscriptions").delete().eq("user_id", userId)]);
 }

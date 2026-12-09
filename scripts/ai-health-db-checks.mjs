@@ -39,9 +39,13 @@ export async function aiHealthChecks(db, checks) {
  for (const role of ['anon','authenticated']) {
   await as(role);
   await assert.rejects(db.query('select * from push_tokens limit 1'),/permission denied/);
+  await assert.rejects(db.query('select * from web_push_subscriptions limit 1'),/permission denied/);
  }
  await as('service_role');
  await assert.rejects(db.query("insert into push_tokens(token,user_id,platform) values ('not-a-token',gen_random_uuid(),'ios')"),/check constraint|violates/);
  await as('postgres');
- checks.push('Push tokens: server-only table, malformed tokens rejected');
+ await as('service_role');
+ await assert.rejects(db.query("insert into web_push_subscriptions(endpoint,user_id,p256dh,auth) values ('http://169.254.169.254/x',gen_random_uuid(),repeat('B',87),repeat('a',22))"),/check constraint|violates/);
+ await as('postgres');
+ checks.push('Push tokens and web push subscriptions: server-only tables, malformed tokens and non-https endpoints rejected');
 }

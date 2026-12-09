@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
+import { sendWebPush, type WebPushSubscription } from "./web-push";
 
 /**
  * Mobil anlık bildirimler (Expo Push). Müşteri, siparişinde önemli bir şey olduğunda haber alır:
@@ -79,6 +80,22 @@ async function sendToUser(userId: string, message: PushMessage) {
   const { data } = await tokens.select("token").eq("user_id", userId).limit(MAX_TOKENS_PER_USER);
   const result = await deliverPush((data ?? []).map(row => row.token), message, { accessToken: process.env.EXPO_ACCESS_TOKEN?.trim() || undefined });
   if (result.invalid.length) await tokens.delete().in("token", result.invalid);
+
+  // Aynı haber web sitesindeki tarayıcı aboneliklerine de gider (sipariş sayfasına açılır).
+  const web = db.from("web_push_subscriptions" as never) as unknown as {
+    select: (c: string) => { eq: (k: string, v: string) => { limit: (n: number) => Promise<{ data: WebPushSubscription[] | null }> } };
+    delete: () => { in: (k: string, v: string[]) => Promise<unknown> };
+  };
+  const subs = await web.select("endpoint,p256dh,auth").eq("user_id", userId).limit(MAX_TOKENS_PER_USER);
+  if (subs.data?.length) {
+    const webResult = await sendWebPush(subs.data, { title: message.title, body: message.body, path: webPathFor(message) });
+    if (webResult.expired.length) await web.delete().in("endpoint", webResult.expired);
+  }
+}
+
+/** Mobil yol → web yolu: sipariş ve mesaj ekranı sitede sipariş sayfasıdır. */
+export function webPathFor(message: PushMessage) {
+  return `/orders/${message.data.orderId}`;
 }
 
 async function orderParties(orderId: string) {

@@ -24,6 +24,7 @@ import { ProviderJobKit } from "./ProviderJobKit";
 import { CrewAssign } from "./CrewAssign";
 import { JobBrief } from "./JobBrief";
 import { CustomerGuide } from "./CustomerGuide";
+import { WebPushToggle } from "./WebPushToggle";
 
 const progress: OrderStatus[] = ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS", "COMPLETED"];
 export function OrderView({ order, events, isProvider, paymentReady, finance, hasReview = false, reviewEligible = false, rebookHref, readOnly = false, trust = null, placed = false, isCrew = false, crew = null }: { order: CommerceOrder; events: OrderEvent[]; completionCode: string | null; isProvider: boolean; paymentReady: boolean; finance?: OrderFinance | null; hasReview?: boolean; reviewEligible?: boolean; rebookHref?: string; readOnly?: boolean; trust?: OrderTrustData | null; placed?: boolean; isCrew?: boolean; crew?: { name: string; faceReady: boolean } | null }) {
@@ -124,6 +125,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       {isOwner && !readOnly && status === "COMPLETED" && <CustomerRatingPanel orderId={order.id} />}
       {isOwner && !readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && !order.arrival_verified_at && <CrewAssign orderId={order.id} />}
       {isProvider && !readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <JobBrief orderId={order.id} />}
+      {isCustomer && ["PENDING_PAYMENT", "CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <WebPushToggle />}
       {isCustomer && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && <CustomerGuide orderId={order.id} />}
       {isProvider && next && !order.service_completed_at && <section className="commerce-panel"><h2>Siparişi güncelle</h2>{next === "IN_PROGRESS" && <>
         <div className="commerce-code" aria-live="polite"><h3><ScanFace size={18} aria-hidden /> 1. Face ID ile doğrula</h3>{faceOk ? <p role="status">Doğrulandı: {face?.device}. Birkaç dakika içinde kapı kodunu gir.</p> : <><p className="commerce-help">İşe başlamadan önce profiline kayıtlı telefonlardan biriyle Face ID veya parmak izi onayı ver.</p><button type="button" className="commerce-button" disabled={busy} onClick={checkFace}><ScanFace size={18} aria-hidden /> Face ID ile doğrula</button></>}{faceProblem && <p role="alert" className="commerce-error">{faceProblem.text}{faceProblem.missing && <> <Link href={isCrew ? "/ekip#face-id" : "/provider-dashboard/profile#face-id"}>Telefonunu ekle</Link></>}</p>}</div>
