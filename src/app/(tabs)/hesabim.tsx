@@ -2,13 +2,14 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
-import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Icon, Row, Txt, type IconName } from "@/components/ui";
 import { API_URL, SUPPORT_EMAIL } from "@/lib/config";
 import { deleteAccount } from "@/lib/account";
 import { errorText } from "@/lib/api";
 import { myRating } from "@/lib/contact";
+import { displayPhone, fetchProfileState, setMarketing, type ProfileState } from "@/lib/profile";
 import { useAuth } from "@/store/auth";
 import { useCatalog } from "@/store/catalog";
 import { colors } from "@/theme";
@@ -48,12 +49,25 @@ export default function Account() {
     "Profilin, adreslerin, favorilerin ve Fuwi sohbetlerin silinir. Süren bir siparişin varsa önce tamamlanmalı ya da iptal edilmelidir.",
     [{ text: "Vazgeç", style: "cancel" }, { text: "Devam et", style: "destructive", onPress: () => Alert.alert("Emin misin?", "Bu işlem geri alınamaz.", [{ text: "Vazgeç", style: "cancel" }, { text: "Hesabımı sil", style: "destructive", onPress: () => void removeAccount() }]) }],
   );
+  const [profile, setProfile] = useState<ProfileState | null>(null);
+  const [marketingBusy, setMarketingBusy] = useState(false);
   useEffect(() => {
     if (!user) return;
     let alive = true;
     myRating().then((r) => { if (alive) setRating(r); }).catch(() => {});
+    fetchProfileState().then((p) => { if (alive) setProfile(p); }).catch(() => {});
     return () => { alive = false; };
   }, [user]);
+  const toggleMarketing = async (next: boolean) => {
+    if (!profile || marketingBusy) return;
+    setMarketingBusy(true);
+    setProfile({ ...profile, marketing: next });
+    const ok = await setMarketing(next);
+    setMarketingBusy(false);
+    if (!ok) { setProfile((p) => (p ? { ...p, marketing: !next } : p)); Alert.alert("Kaydedilemedi", "Tercihin kaydedilemedi. Biraz sonra tekrar dene."); }
+  };
+  const displayName = profile?.full_name || (user?.user_metadata?.full_name as string | undefined) || "FUWU hesabı";
+  const phoneVerified = Boolean(user?.phone_confirmed_at);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
@@ -66,8 +80,13 @@ export default function Account() {
               <Icon name="user" size={24} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <Txt size={16} w={700}>{(user.user_metadata?.full_name as string) || "FUWU hesabı"}</Txt>
-              <Txt size={13} color={colors.muted}>{user.phone ? `+${user.phone}` : user.email}</Txt>
+              <Txt size={16} w={700}>{displayName}</Txt>
+              <Txt size={13} color={colors.muted}>{user.phone ? displayPhone(user.phone) : user.email}</Txt>
+              {profile?.needs_name ? (
+                <Pressable accessibilityRole="button" onPress={() => router.push("/giris?step=name")} hitSlop={6}>
+                  <Txt size={13} w={700} color={colors.orangeText}>Adını ekle</Txt>
+                </Pressable>
+              ) : null}
             </View>
             <View accessibilityLabel={rating ? `Müşteri puanın ${rating.average}, ${rating.count} değerlendirme` : "Yeni müşteri"} style={{ alignItems: "flex-end", gap: 2 }}>
               <Row gap={4}><Icon name="star" size={14} color={colors.orangeIcon} /><Txt size={15} w={800}>{rating ? rating.average.toLocaleString("tr-TR", { minimumFractionDigits: 1 }) : "Yeni"}</Txt></Row>
@@ -77,10 +96,21 @@ export default function Account() {
         ) : (
           <Card style={{ gap: 12 }}>
             <Txt size={16} w={700}>Giriş yap, siparişlerini takip et</Txt>
-            <Txt size={14} color={colors.muted}>Telefonuna ya da e-postana gelen kodla saniyeler içinde gir.</Txt>
-            <Button label="Giriş yap" size="md" onPress={() => router.push("/giris")} disabled={demo} />
+            <Txt size={14} color={colors.muted}>Numaranı yaz, gelen kodu gir. Şifre yok, hesabın saniyeler içinde açılır.</Txt>
+            <Button label="Telefonla devam et" icon="smartphone" size="md" onPress={() => router.push("/giris")} disabled={demo} />
           </Card>
         )}
+
+        {user && !demo && !phoneVerified ? (
+          <Card label="Telefonunu doğrula" onPress={() => router.push("/giris?link=1")} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1, borderColor: colors.orange }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: "center", justifyContent: "center" }}><Icon name="smartphone" size={20} color={colors.orangeIcon} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={16} w={800}>Telefonunu doğrula</Txt>
+              <Txt size={13} color={colors.muted}>Sonraki girişlerde şifresiz, SMS koduyla girersin.</Txt>
+            </View>
+            <Icon name="chevron-right" size={20} color={colors.muted} />
+          </Card>
+        ) : null}
 
         <Pressable accessibilityRole="button" onPress={() => router.push("/usta-ol")}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderRadius: 20, backgroundColor: colors.navy, opacity: pressed ? 0.85 : 1 })}>
@@ -100,6 +130,19 @@ export default function Account() {
           <Item icon="mail" label="Destek" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
           <Item icon="instagram" label="Instagram · @fuwuapp" onPress={() => Linking.openURL("https://instagram.com/fuwuapp")} />
         </Card>
+
+        {user && profile ? (
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, paddingHorizontal: 18 }}>
+            <Icon name="bell" size={19} color={colors.navy} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt w={500}>Kampanya ve fırsatlar</Txt>
+              <Txt size={12} color={colors.muted}>SMS ve e-posta. Sipariş bildirimleri bundan etkilenmez.</Txt>
+            </View>
+            <Switch value={profile.marketing} onValueChange={(v) => void toggleMarketing(v)} disabled={marketingBusy}
+              trackColor={{ true: colors.cta, false: colors.line }} thumbColor="#FFFFFF" ios_backgroundColor={colors.line}
+              accessibilityLabel="Kampanya ve fırsat bildirimleri" />
+          </Card>
+        ) : null}
 
         <Card style={{ paddingVertical: 4, paddingHorizontal: 18 }}>
           <Item icon="file-text" label="Kullanım şartları" onPress={() => open("/kullanim-sartlari")} />

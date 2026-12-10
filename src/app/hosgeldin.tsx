@@ -8,6 +8,8 @@ import { Logo } from "@/components/brand";
 import { Button, Icon, Row, Txt } from "@/components/ui";
 import { writePref } from "@/lib/prefs";
 import { askLocationPermission } from "@/lib/presence";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/store/auth";
 import { colors } from "@/theme";
 
 type Slide = { photo?: number; title: string; text: string };
@@ -65,6 +67,7 @@ function Radar({ size }: { size: number }) {
 
 export default function Welcome() {
   const router = useRouter();
+  const session = useAuth((s) => s.session);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const list = useRef<FlatList<Slide>>(null);
@@ -73,15 +76,17 @@ export default function Welcome() {
   const last = index === total - 1;
   const mediaH = Math.round(height * 0.58);
 
-  const finish = () => {
+  // Martı TAG gibi: tanıtımdan sonra numarayla hesap açılır (numara → SMS kodu → ad). "Şimdi değil" girişsiz devam eder.
+  const needsAccount = Boolean(supabase) && !session;
+  const finish = (skipLogin = false) => {
     writePref("onboarded", true);
-    router.replace("/");
+    router.replace(needsAccount && !skipLogin ? "/giris?first=1" : "/");
   };
-  // Usta adayı ilk girişte müşteri tanıtımını izlemek zorunda kalmaz: doğrudan başvuru adımlarına gider.
+  // Usta adayı ilk girişte müşteri tanıtımını izlemek zorunda kalmaz: numarasıyla girip doğrudan başvuruya geçer.
   const asPro = () => {
     writePref("onboarded", true);
     writePref("role", "pro");
-    router.replace("/usta-ol");
+    router.replace(needsAccount ? "/giris?first=1" : "/usta-ol");
   };
 
   return (
@@ -122,7 +127,7 @@ export default function Welcome() {
       <Row style={{ position: "absolute", top: insets.top + 10, left: 24, right: 16, justifyContent: "space-between" }}>
         <Logo light size={22} />
         {!last ? (
-          <Pressable accessibilityRole="button" onPress={finish} hitSlop={12} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(24, 32, 51, 0.45)" }}>
+          <Pressable accessibilityRole="button" onPress={() => finish()} hitSlop={12} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "rgba(24, 32, 51, 0.45)" }}>
             <Txt size={14} w={600} color="#FFFFFF">Atla</Txt>
           </Pressable>
         ) : null}
@@ -154,7 +159,7 @@ export default function Welcome() {
             <Txt size={14} w={700} color="#FFFFFF">Ustayım, iş almak istiyorum</Txt>
           </Pressable>
           {last ? (
-            <Pressable accessibilityRole="button" onPress={finish} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={() => finish(true)} hitSlop={10}>
               <Txt size={14} w={600} color={colors.onNavyMuted}>Şimdi değil</Txt>
             </Pressable>
           ) : null}
