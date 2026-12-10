@@ -67,6 +67,7 @@ type Expect = "name" | "phone" | "code" | null;
 type Usta = { category?: Option; district?: Option; name?: string; phone?: string; smsSkipped?: boolean };
 /** Konuşarak sipariş: Fuwi adres, not ve ödeme tercihini sohbette toplar; sözleşme onayı sipariş sayfasının son adımında kalır. */
 type OrderForm = { match: Match; address: string; note: string; payment: "PAY_AT_DOOR" | "CARD" };
+type PayOptions = { card: boolean; payAtDoor: boolean };
 /** Yazılan/söylenen metin adrese benziyor mu? (mahalle, sokak, no, daire… ya da sayı içeren uzun metin) */
 const looksLikeAddress = (text: string) => /(mah|mahalle|sok|sokak|cad|cadde|bulvar|blv|no\b|no:|daire|kat\b|apt|apartman|site|street|st\.|flat|floor|شارع|حي|улица|ул\.|дом|кв)/i.test(text) || (/\d/.test(text) && text.split(/\s+/).length >= 3);
 
@@ -269,7 +270,9 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       if (body.action?.href) { push({ kind: "text", text: analysis.summary || t.followUp, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
       const now = Date.now();
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
-      const issue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
+      const rawIssue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
+      // Yapay zekâ geçici olarak yokken kalıp etiket yerine doğal bir giriş cümlesi kurulur.
+      const issue = rawIssue && body.degraded ? t.understood(rawIssue) : rawIssue;
       if (matches.length) { setExpanded(null); push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) }); }
       else if (body.services?.length) {
         // Hizmet sayfası ilçeyi yeniden sormasın: bağlantılar seçili ilçeyle açılır.
@@ -286,15 +289,25 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   }, [districtOf, history, location, locale, push, say, startUsta, t]);
 
   // ---- Konuşarak sipariş ----
+  // Yalnızca açık ödeme yöntemleri gösterilir: şirket kurulana kadar kapıda ödeme, kart açılınca ikisi birden.
+  const [payOptions, setPayOptions] = useState<PayOptions>({ card: false, payAtDoor: true });
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/commerce/payment-options").then(r => (r.ok ? r.json() : null)).then(data => {
+      if (alive && data && typeof data.card === "boolean" && typeof data.payAtDoor === "boolean") setPayOptions({ card: data.card, payAtDoor: data.payAtDoor });
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
   /** "Onayla": ödeme sayfasına atlamak yerine adres, not ve ödeme sohbette toplanır. */
   const startOrder = useCallback((match: Match) => {
     // Not: müşterinin kendi anlatımı (kısa komutlar ve konum satırları hariç); iletişim bilgisi ayıklanır.
     const said = turns.flatMap(turn => (turn.kind === "user" && !turn.text.startsWith("📍") && turn.text.split(/\s+/).length > 2 ? [turn.text] : [])).slice(-3).join(" ");
     const line = location?.source === "gps" && location.line ? location.line : "";
-    setOrder({ match, address: line ? `${line}, ` : "", note: stripContact(said).slice(0, BOOKING_NOTE_LIMIT), payment: "PAY_AT_DOOR" });
+    setOrder({ match, address: line ? `${line}, ` : "", note: stripContact(said).slice(0, BOOKING_NOTE_LIMIT), payment: payOptions.card ? "CARD" : "PAY_AT_DOOR" });
     drop("order");
     push({ kind: "text", text: t.order.ask }, { kind: "order" });
-  }, [drop, location, push, t, turns]);
+  }, [drop, location, payOptions.card, push, t, turns]);
 
   const finishOrder = useCallback(() => {
     if (!order) return;
@@ -548,7 +561,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
             locating={locating} locError={locError} onLocate={() => void shareLocation()} onPickDistrict={chooseDistrict}
             onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
             onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }}
-            onBook={startOrder} order={order} onOrderChange={patch => setOrder(current => current && { ...current, ...patch })} onOrderGo={finishOrder} onOrderLocate={() => void fillAddressFromLocation()} />
+            onBook={startOrder} order={order} onOrderChange={patch => setOrder(current => current && { ...current, ...patch })} onOrderGo={finishOrder} onOrderLocate={() => void fillAddressFromLocation()} payOptions={payOptions} />
         ))}
         {busy && <p className="fuwi-typing"><Loader2 className="fuwi-spin" size={16} aria-hidden /> {t.thinking}</p>}
         {listening && <p className="fuwi-typing"><Mic size={16} aria-hidden /> {draft ? `“${draft}”` : t.listeningShort}</p>}
@@ -619,11 +632,11 @@ function LocationPicker({ t, districts, locating, error, onLocate, onPick }: {
   );
 }
 
-function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate }: {
+function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate , payOptions}: {
   turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
   expanded: boolean; onToggleMore: () => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
   onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
-  onBook: (match: Match) => void; order: OrderForm | null; onOrderChange: (patch: Partial<Omit<OrderForm, "match">>) => void; onOrderGo: () => void; onOrderLocate: () => void;
+  onBook: (match: Match) => void; order: OrderForm | null; onOrderChange: (patch: Partial<Omit<OrderForm, "match">>) => void; onOrderGo: () => void; onOrderLocate: () => void; payOptions: PayOptions;
 }) {
   const [filter, setFilter] = useState("");
   switch (turn.kind) {
@@ -679,8 +692,8 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
           <label>{t.order.address}<textarea dir="auto" rows={2} value={order.address} maxLength={300} placeholder={t.order.addressHint} autoComplete="street-address" onChange={event => onOrderChange({ address: event.target.value })} /></label>
           <button type="button" className="fuwi-order-locate" onClick={onOrderLocate} disabled={locating}><LocateFixed size={16} aria-hidden /> {t.order.useHere}</button>
           <fieldset><legend>{t.order.pay}</legend>
-            <label><input type="radio" name="fuwi-pay" checked={order.payment === "PAY_AT_DOOR"} onChange={() => onOrderChange({ payment: "PAY_AT_DOOR" })} /> {t.order.payDoor}</label>
-            <label><input type="radio" name="fuwi-pay" checked={order.payment === "CARD"} onChange={() => onOrderChange({ payment: "CARD" })} /> {t.order.payCard}</label>
+            {payOptions.card && <label><input type="radio" name="fuwi-pay" checked={order.payment === "CARD"} onChange={() => onOrderChange({ payment: "CARD" })} /> {t.order.payCard}</label>}
+            {payOptions.payAtDoor && <label><input type="radio" name="fuwi-pay" checked={order.payment === "PAY_AT_DOOR"} onChange={() => onOrderChange({ payment: "PAY_AT_DOOR" })} /> {t.order.payDoor}</label>}
           </fieldset>
           <label>{t.order.note}<textarea dir="auto" rows={2} value={order.note} maxLength={BOOKING_NOTE_LIMIT} onChange={event => onOrderChange({ note: event.target.value })} /><small>{t.order.noteHint}</small></label>
           <p className="fuwi-card-note">{t.order.legal}</p>
