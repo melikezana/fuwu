@@ -112,7 +112,18 @@ export default function Account() {
           </Card>
         ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => router.push("/usta-ol")}
+        {profile?.role === "provider" ? (
+          <Card label="Usta Paneli" onPress={() => void open("/provider-dashboard")} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.navy }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.navy2, alignItems: "center", justifyContent: "center" }}><Icon name="briefcase" size={20} color="#FFFFFF" /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt size={16} w={800} color="#FFFFFF">Usta Paneli</Txt>
+              <Txt size={13} color={colors.onNavyMuted}>Randevuların, takvimin, kapı kodu ve Face ID</Txt>
+            </View>
+            <Icon name="external-link" size={18} color={colors.onNavyMuted} />
+          </Card>
+        ) : null}
+
+        {profile?.role === "provider" ? null : <Pressable accessibilityRole="button" onPress={() => router.push("/usta-ol")}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderRadius: 20, backgroundColor: colors.navy, opacity: pressed ? 0.85 : 1 })}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.navy2, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={20} color="#FFFFFF" /></View>
           <View style={{ flex: 1, gap: 2 }}>
@@ -120,7 +131,7 @@ export default function Account() {
             <Txt size={13} color={colors.onNavyMuted}>Birkaç adımda başvur · ödeme FUWU güvencesinde</Txt>
           </View>
           <Icon name="chevron-right" size={20} color={colors.onNavyMuted} />
-        </Pressable>
+        </Pressable>}
 
         <Card style={{ paddingVertical: 4, paddingHorizontal: 18 }}>
           <Item icon="clipboard" label="Siparişlerim" onPress={() => router.push("/siparisler")} />

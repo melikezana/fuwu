@@ -288,7 +288,7 @@ export default function Checkout() {
           <Txt size={16} w={800}>Ödeme yöntemi</Txt>
           {!options ? <Loading label="Ödeme seçenekleri…" /> : null}
           {options?.card ? <PayOption icon="credit-card" title="Kartla öde" text="iyzico güvenli ödeme sayfası · 3D Secure" selected={method === "CARD"} onPress={() => setChosen("CARD")} /> : null}
-          {options?.payAtDoor ? <PayOption icon="dollar-sign" title="Kapıda öde" text="İş bitince ustaya nakit ya da kartla ödersin" selected={method === "PAY_AT_DOOR"} onPress={() => setChosen("PAY_AT_DOOR")} /> : null}
+          {options?.payAtDoor ? <PayOption icon="dollar-sign" title="Nakit ya da IBAN" text="İş bitince ustaya nakit verirsin ya da IBAN'ına gönderirsin" selected={method === "PAY_AT_DOOR"} onPress={() => setChosen("PAY_AT_DOOR")} /> : null}
           {options && !options.card && options.payAtDoor ? <Txt size={12} color={colors.muted}>Kartla online ödeme yakında.</Txt> : null}
           {options && !method ? <Notice tone="error">Ödeme şu an kapalı. Biraz sonra yeniden dene.</Notice> : null}
 

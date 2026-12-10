@@ -4,12 +4,13 @@ import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
+import * as Clipboard from "expo-clipboard";
 import { Alert, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Divider, Header, Icon, Loading, Message, Notice, Row, Txt } from "@/components/ui";
 import { ApiError, errorText } from "@/lib/api";
 import { readPref, writePref } from "@/lib/prefs";
-import { getOrder, getOrderProvider, issueDoorCode, progressStep, sendReview, setOrderStatus, startCardPayment, statusText } from "@/lib/commerce";
+import { attestArrival, getOrder, getOrderProvider, getOrderTransfer, issueDoorCode, type PayTransfer, progressStep, sendReview, setOrderStatus, startCardPayment, statusText } from "@/lib/commerce";
 import { appointment, clock, money } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { advanceDemo, demoNextLabel, useDemoOrders } from "@/store/demoOrders";
@@ -61,6 +62,16 @@ export default function OrderScreen() {
     void load();
     getOrderProvider(id).then((p) => setPhoto(p?.profile_image_url ?? null)).catch(() => {});
   }, [id, load]);
+
+  // Nakit ya da IBAN: iş başlayınca ustanın IBAN'ı (eklediyse) gösterilir.
+  const [transfer, setTransfer] = useState<PayTransfer | null>(null);
+  const payStage = Boolean(order && order.payment_method === "PAY_AT_DOOR" && order.status === "IN_PROGRESS");
+  useEffect(() => {
+    if (!payStage) return;
+    let alive = true;
+    getOrderTransfer(id).then((t) => { if (alive) setTransfer(t); }).catch(() => {});
+    return () => { alive = false; };
+  }, [payStage, id]);
 
   // Aktif siparişte durum düzenli yenilenir (ödeme sonucu, usta yolda, iş bitti).
   useEffect(() => {
@@ -293,15 +304,44 @@ export default function OrderScreen() {
                 <Txt size={13} color={colors.onNavyMuted}>{`Geçerlilik: ${clock(liveCode.expires_at)}'e kadar. Usta kapıya gelince bu kodu ona söyle; hizmet bu kodla başlar.`}</Txt>
               </>
             ) : (
-              <Txt size={13} color={colors.onNavyMuted}>{code ? "Kodun süresi doldu. Usta yanındayken yenisi burada kendiliğinden oluşur." : "Usta yanına geldiğinde, ikinizin de konumu açıkken kod burada kendiliğinden belirir. Kod 15 dakika geçerlidir ve bir kez kullanılabilir."}</Txt>
+              <>
+                <Txt size={13} color={colors.onNavyMuted}>{code ? "Kodun süresi doldu. Usta yanındayken yenisi burada kendiliğinden oluşur." : "Usta yanına geldiğinde, ikinizin de konumu açıkken kod burada kendiliğinden belirir. Kod 15 dakika geçerlidir ve bir kez kullanılabilir."}</Txt>
+                {/* Konum yan yana göstermezse (bina içi sinyal, izin kapalı): müşteri beyanıyla kod açılır; usta yine Face ID ile doğrular. */}
+                <Pressable accessibilityRole="button" disabled={busy} hitSlop={6} onPress={() => Alert.alert(
+                  "Usta yanında mı?",
+                  "Kapındaki kişinin profil fotoğrafıyla aynı usta olduğundan emin ol. Kodu yalnızca ona söyle.",
+                  [{ text: "Vazgeç", style: "cancel" }, { text: "Evet, kodu göster", onPress: () => void run(async () => { const c = await attestArrival(order.id); setCode(c); setNow(Date.now()); }) }],
+                )} style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
+                  <Txt size={14} w={700} color="#FFFFFF" style={{ textDecorationLine: "underline" }}>Konum çalışmıyor mu? Usta yanımda, kodu göster</Txt>
+                </Pressable>
+              </>
             )}
           </View>
+        ) : null}
+
+        {payStage ? (
+          <Card style={{ gap: 10 }}>
+            <Row gap={8}><Icon name="credit-card" size={18} color={colors.navy} /><Txt w={800}>Ödeme: nakit ya da IBAN</Txt></Row>
+            <Txt size={14} color={colors.muted}>{`İş bitince ${money(order.total_minor)} tutarı ustana nakit verebilir ya da IBAN'ına gönderebilirsin. İş bitmeden ödeme yapma.`}</Txt>
+            {transfer ? (
+              <View style={{ gap: 6 }}>
+                <Txt size={13} color={colors.muted}>Alıcı</Txt>
+                <Txt w={700}>{transfer.holder}</Txt>
+                <Txt size={13} color={colors.muted}>IBAN</Txt>
+                <Txt w={700} style={{ letterSpacing: 0.5 }}>{transfer.iban.replace(/(.{4})/g, "$1 ").trim()}</Txt>
+                <Txt size={13} color={colors.muted}>{`Açıklama: FUWU ${order.id.slice(0, 8).toUpperCase()}`}</Txt>
+                <Button label="IBAN'ı kopyala" icon="copy" variant="secondary" size="md" onPress={() => { void Clipboard.setStringAsync(transfer.iban); Alert.alert("Kopyalandı", "IBAN panoya kopyalandı."); }} />
+              </View>
+            ) : <Txt size={14}>{"Usta IBAN eklememiş. Nakit öde ya da IBAN'ını ustandan iste."}</Txt>}
+          </Card>
         ) : null}
 
         {order.status === "IN_PROGRESS" && order.service_completed_at ? (
           <Card style={{ gap: 10 }}>
             <Txt w={700}>Usta işi bitirdiğini bildirdi</Txt>
-            <Txt size={14} color={colors.muted}>Hizmet senin onayınla kapanır ve ödeme ustaya o zaman geçer. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa onaylamadan destek iste.</Txt>
+            <Txt size={14} color={colors.muted}>{order.payment_method === "PAY_AT_DOOR"
+              ? `İş tamamsa ${money(order.total_minor)} tutarı ustana öde ve hizmeti onayla. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa ödemeden destek iste.`
+              : "Hizmet senin onayınla kapanır ve ödeme ustaya o zaman geçer. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa onaylamadan destek iste."}</Txt>
             <Button label="Hizmeti onayla" icon="check" loading={busy} onPress={() => run(async () => { await sendNow(); await setOrderStatus(order.id, "COMPLETED"); })} />
           </Card>
         ) : null}

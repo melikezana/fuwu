@@ -92,15 +92,30 @@ export async function getOrder(id: string): Promise<Order | null> {
   return data as Order | null;
 }
 
+export type PayTransfer = { iban: string; holder: string };
+
 export async function getOrderProvider(id: string) {
   if (!supabase) return null;
   const data = await api<{ provider: { name: string; profile_image_url: string | null } | null }>(`/api/commerce/orders/${id}`, { auth: true });
   return data.provider;
 }
 
+/** Şirket kurulana kadar: iş başladıktan sonra müşteriye ustanın IBAN'ı (usta eklediyse). Yoksa nakit. */
+export async function getOrderTransfer(id: string): Promise<PayTransfer | null> {
+  if (!supabase) return null;
+  const data = await api<{ transfer?: PayTransfer | null }>(`/api/commerce/orders/${id}`, { auth: true });
+  return data.transfer && /^TR\d{24}$/.test(data.transfer.iban) ? data.transfer : null;
+}
+
 export async function issueDoorCode(id: string) {
   if (!supabase) return { code: String(100000 + Math.floor(Math.random() * 900000)), expires_at: new Date(Date.now() + 15 * 60000).toISOString() };
   return api<{ code: string; expires_at: string }>(`/api/commerce/orders/${id}`, { method: "POST", auth: true, body: { action: "service_code" } });
+}
+
+/** Konum yan yana göstermezse müşteri "Usta yanımda" der ve kodu açar (usta yine Face ID ile doğrular). */
+export async function attestArrival(id: string) {
+  if (!supabase) return issueDoorCode(id);
+  return api<{ code: string; expires_at: string }>(`/api/commerce/orders/${id}`, { method: "POST", auth: true, body: { action: "attest_arrival" } });
 }
 
 export async function setOrderStatus(id: string, status: "CANCELLED" | "COMPLETED" | "DISPUTED") {

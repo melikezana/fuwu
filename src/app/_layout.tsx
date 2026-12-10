@@ -5,7 +5,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { pathFromNotification, registerForPush } from "@/lib/push";
+import * as WebBrowser from "expo-web-browser";
+import { API_URL } from "@/lib/config";
+import { pathFromNotification, providerOrderFromPath, registerForPush } from "@/lib/push";
 import { useAuth } from "@/store/auth";
 import { useCatalog } from "@/store/catalog";
 import { colors } from "@/theme";
@@ -27,7 +29,10 @@ export default function RootLayout() {
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {
       const path = pathFromNotification(response?.notification.request.content.data);
-      if (path) router.push(path as never);
+      if (!path) return;
+      const providerOrder = providerOrderFromPath(path);
+      if (providerOrder) { void WebBrowser.openBrowserAsync(`${API_URL}/orders/${providerOrder}`); return; }
+      router.push(path as never);
     };
     Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(open);

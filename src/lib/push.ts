@@ -66,5 +66,11 @@ export async function unregisterPush() {
 /** Bildirime dokununca ilgili sipariş ya da mesaj ekranı açılır. Yalnızca uygulama içi yollar. */
 export function pathFromNotification(data: unknown): string | null {
   const path = data && typeof data === "object" && "path" in data ? (data as { path: unknown }).path : null;
-  return typeof path === "string" && /^\/(siparis|mesaj)\/[0-9a-f-]{36}$/.test(path) ? path : null;
+  return typeof path === "string" && /^\/(siparis|mesaj|usta-is)\/[0-9a-f-]{36}$/.test(path) ? path : null;
+}
+
+/** Usta bildirimi (yeni randevu, iptal…) usta panelinde açılır: iş yönetimi sitededir. */
+export function providerOrderFromPath(path: string): string | null {
+  const match = /^\/usta-is\/([0-9a-f-]{36})$/.exec(path);
+  return match ? match[1] : null;
 }
