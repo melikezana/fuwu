@@ -140,6 +140,18 @@ export async function directPurchaseChecks(db, checks) {
    await as('authenticated',other);await fails('select order_call_request($1)',[order.id],/transition_forbidden/);
    checks.push('Martı-style contact: in-app chat only between the two sides with contact details masked and read receipts; call requests rate-limited without exposing numbers; live provider position only to the customer while on the way');
    await as('authenticated',customer);assert.equal((await scalar('select trust_issue_service_code($1)',[order.id])).error,'presence_required','far provider: no code');
+   // GPS yan yana göstermezse müşteri "Usta yanımda" beyanıyla kodu açabilir; Face ID ve kod yine zorunlu.
+   await as('authenticated',other);await fails('select trust_attest_arrival($1)',[order.id],/transition_forbidden/);
+   await as('authenticated',owner);await fails('select trust_attest_arrival($1)',[order.id],/transition_forbidden/);
+   await as('authenticated',customer);const attested=await scalar('select trust_attest_arrival($1)',[order.id]);
+   assert.match(attested.code,/^[0-9]{6}$/);assert.equal(attested.attested,true);
+   assert.equal((await scalar('select trust_attest_arrival($1)',[order.id])).error,'code_locked','no new code within 2 minutes');
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,attested.code])).error,'face_verification_required','attested code skips the distance rule but still needs Face ID');
+   await as('postgres');assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='trust.presence.customer_attested'",[order.id]),1);
+   assert.equal(await scalar('select failed_attempts from order_completion_codes where order_id=$1',[order.id]),0);
+   // Kod kaybolursa 2 dk sonra yenisi alınır; eskisi geçersizleşir ve beyan işareti normal kodda kalkar.
+   await db.query("update order_completion_codes set issued_at=now()-interval '3 minutes' where order_id=$1",[order.id]);
+   checks.push('Arrival fallback: only the order customer can attest "provider is here"; the attested code bypasses the distance rule but never Face ID; audited; reissue after 2 minutes');
    await as('authenticated',owner);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
    await as('postgres');await db.query("update order_presence set recorded_at=now()-interval '10 seconds' where order_id=$1",[order.id]);
    await as('authenticated',owner);const near1=await share(order.id,near,30);assert.equal(near1.near,true);

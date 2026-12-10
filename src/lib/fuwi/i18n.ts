@@ -62,7 +62,7 @@ const tr = {
   },
   order: {
     title: "Siparişi burada tamamlayalım", ask: "Adresini yaz ya da söyle; ödeme şeklini seç. Son adımda sözleşmeyi onaylayıp siparişi verirsin.",
-    address: "Adres", addressHint: "Mahalle, sokak, bina no, kat, daire", useHere: "Konumumdan doldur", pay: "Ödeme", payDoor: "İş bitince kapıda öde", payCard: "Kartla öde",
+    address: "Adres", addressHint: "Mahalle, sokak, bina no, kat, daire", useHere: "Konumumdan doldur", pay: "Ödeme", payDoor: "İş bitince ustaya öde · nakit ya da IBAN", payCard: "Kartla öde",
     note: "Ustaya not", noteHint: "Fuwi anlattıklarından hazırladı; düzenleyebilirsin.", go: "Son adıma geç", needAddress: "Adresini biraz daha ayrıntılı yazar mısın? Bina numarası ve daireyi ekle.",
     gotAddress: "Adresi aldım. Ödeme şeklini seçip “onayla” de.", legal: "Son adımda ön bilgilendirme formunu ve sözleşmeyi görüp onaylarsın.", opening: "Son adımı açıyorum.",
   },
@@ -123,7 +123,7 @@ const en: FuwiText = {
   },
   order: {
     title: "Let's finish your order here", ask: "Type or say your address and choose how to pay. You'll review the contract and place the order on the last step.",
-    address: "Address", addressHint: "Neighbourhood, street, building no, floor, flat", useHere: "Fill from my location", pay: "Payment", payDoor: "Pay at the door after the job", payCard: "Pay by card",
+    address: "Address", addressHint: "Neighbourhood, street, building no, floor, flat", useHere: "Fill from my location", pay: "Payment", payDoor: "Pay the pro after the job · cash or bank transfer", payCard: "Pay by card",
     note: "Note for the pro", noteHint: "Fuwi wrote this from what you said; you can edit it.", go: "Go to the last step", needAddress: "Could you add a bit more detail to the address? Include the building number and flat.",
     gotAddress: "Got your address. Choose how to pay and say “confirm”.", legal: "On the last step you'll see and accept the pre-information form and the contract.", opening: "Opening the last step.",
   },
@@ -182,7 +182,7 @@ const ar: FuwiText = {
   },
   order: {
     title: "لنكمل طلبك هنا", ask: "اكتب عنوانك أو قله واختر طريقة الدفع. في الخطوة الأخيرة تراجع العقد وتؤكد الطلب.",
-    address: "العنوان", addressHint: "الحي، الشارع، رقم المبنى، الطابق، الشقة", useHere: "املأ من موقعي", pay: "الدفع", payDoor: "الدفع عند الباب بعد العمل", payCard: "الدفع بالبطاقة",
+    address: "العنوان", addressHint: "الحي، الشارع، رقم المبنى، الطابق، الشقة", useHere: "املأ من موقعي", pay: "الدفع", payDoor: "ادفع للفني بعد العمل · نقدًا أو تحويل بنكي", payCard: "الدفع بالبطاقة",
     note: "ملاحظة للفني", noteHint: "كتبها فوي مما قلته؛ يمكنك تعديلها.", go: "الانتقال إلى الخطوة الأخيرة", needAddress: "هل يمكنك إضافة تفاصيل أكثر للعنوان؟ أضف رقم المبنى والشقة.",
     gotAddress: "استلمت عنوانك. اختر طريقة الدفع وقل «تأكيد».", legal: "في الخطوة الأخيرة ترى نموذج المعلومات المسبقة والعقد وتوافق عليهما.", opening: "أفتح الخطوة الأخيرة.",
   },
@@ -241,7 +241,7 @@ const ru: FuwiText = {
   },
   order: {
     title: "Оформим заказ прямо здесь", ask: "Напишите или скажите адрес и выберите способ оплаты. На последнем шаге вы проверите договор и оформите заказ.",
-    address: "Адрес", addressHint: "Район, улица, номер дома, этаж, квартира", useHere: "Заполнить по геолокации", pay: "Оплата", payDoor: "Оплата у двери после работы", payCard: "Оплата картой",
+    address: "Адрес", addressHint: "Район, улица, номер дома, этаж, квартира", useHere: "Заполнить по геолокации", pay: "Оплата", payDoor: "Оплата мастеру после работы · наличными или переводом", payCard: "Оплата картой",
     note: "Заметка для мастера", noteHint: "Фуви составил её по вашим словам; можно изменить.", go: "Перейти к последнему шагу", needAddress: "Уточните, пожалуйста, адрес: добавьте номер дома и квартиры.",
     gotAddress: "Адрес получен. Выберите способ оплаты и скажите «подтвердить».", legal: "На последнем шаге вы увидите предварительную информацию и договор и подтвердите их.", opening: "Открываю последний шаг.",
   },

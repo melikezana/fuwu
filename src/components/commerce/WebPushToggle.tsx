@@ -16,7 +16,8 @@ type State = "hidden" | "idle" | "busy" | "on" | "blocked" | "failed";
  * Sipariş sayfasında "Usta yola çıkınca haber ver": tarayıcı bildirimine abone olur. İzin yalnızca
  * düğmeye basınca istenir. Tarayıcı desteklemiyorsa, anahtar tanımlı değilse ya da izin reddedildiyse görünmez.
  */
-export function WebPushToggle() {
+export function WebPushToggle({ audience = "customer" }: { audience?: "customer" | "provider" } = {}) {
+  const pro = audience === "provider";
   const [state, setState] = useState<State>("hidden");
 
   useEffect(() => {
@@ -43,11 +44,11 @@ export function WebPushToggle() {
   }
 
   if (state === "hidden") return null;
-  if (state === "on") return <p className="commerce-help" role="status"><BellRing size={16} aria-hidden /> Bildirimler açık: ustan yola çıkınca ve iş bitince haber vereceğiz.</p>;
+  if (state === "on") return <p className="commerce-help" role="status"><BellRing size={16} aria-hidden /> {pro ? "Bildirimler açık: yeni randevu, iptal ve müşteri mesajında haber vereceğiz." : "Bildirimler açık: ustan yola çıkınca ve iş bitince haber vereceğiz."}</p>;
   if (state === "blocked") return <p className="commerce-help" role="status">Bildirim izni kapalı. Tarayıcı ayarlarından açabilirsin.</p>;
   return (
     <div className="fusion-actions">
-      <button type="button" className="commerce-secondary" disabled={state === "busy"} onClick={enable}><Bell size={16} aria-hidden /> {state === "busy" ? "Açılıyor…" : "Usta yola çıkınca haber ver"}</button>
+      <button type="button" className="commerce-secondary" disabled={state === "busy"} onClick={enable}><Bell size={16} aria-hidden /> {state === "busy" ? "Açılıyor…" : pro ? "Yeni iş bildirimlerini aç" : "Usta yola çıkınca haber ver"}</button>
       {state === "failed" && <p className="commerce-error" role="alert">Bildirim açılamadı. Biraz sonra yeniden dene.</p>}
     </div>
   );
