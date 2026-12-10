@@ -41,7 +41,7 @@ try {
  for(const [oldPort,newPort] of [[54321,apiPort],[54322,dbPort],[54320,shadowPort],[54323,studioPort],[54324,mailPort],[54327,analyticsPort],[54329,poolerPort]]) config=config.replaceAll(String(oldPort),String(newPort));
  const appUrl=`http://127.0.0.1:${appPort}`;
  config=config.replace('site_url = "http://localhost:3000"',`site_url = "${appUrl}"`);
- config=config.replace('additional_redirect_urls = [',`additional_redirect_urls = [\n  "${appUrl}/auth/callback",\n  "${appUrl}/auth/callback/**",`);
+ config=config.replace('additional_redirect_urls = [',`additional_redirect_urls = [\n  "${appUrl}/auth/callback",\n  "${appUrl}/auth/callback/**",\n  "http://localhost:${appPort}/**",`);
  config=config.replace('email_sent = 100','email_sent = 1000').replace('sign_in_sign_ups = 30','sign_in_sign_ups = 1000').replace('token_verifications = 30','token_verifications = 1000');
  config=config.replace('"http://127.0.0.1:3000/auth/callback/**",','"http://127.0.0.1:3000/auth/callback/**",\n  "http://127.0.0.1:3109/auth/callback",\n  "http://127.0.0.1:3109/auth/callback/**",');
  await fs.writeFile(path.join(work,'supabase/config.toml'),config);
