@@ -94,7 +94,7 @@ export default function ProviderApply() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <Header title="Usta ol" onBack={() => (step > 0 ? setStep((s) => s - 1) : router.back())} />
+      <Header title="Usta ol" onBack={() => (step > 0 ? setStep((s) => s - 1) : router.canGoBack() ? router.back() : router.replace("/"))} />
       {step > 0 ? (
         <View style={{ flexDirection: "row", gap: 4, paddingHorizontal: 20, marginBottom: 8 }} accessibilityLabel={`Adım ${step} / 6`}>
           {[1, 2, 3, 4, 5, 6].map((i) => <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? colors.navy : colors.line }} />)}

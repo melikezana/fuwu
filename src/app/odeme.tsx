@@ -8,7 +8,7 @@ import { BottomBar, Button, Card, Chip, Divider, Header, Icon, Loading, Message,
 import { addAddress, listAddresses, type SavedAddress } from "@/lib/addresses";
 import { api, ApiError, errorText } from "@/lib/api";
 import { foldPlace, locate, useCustomerLocation } from "@/lib/location";
-import { fetchLegal, fetchQuote, placeOrder, startCardPayment, type LegalInfo } from "@/lib/commerce";
+import { fetchLegal, fetchPaymentOptions, fetchQuote, placeOrder, startCardPayment, type LegalInfo, type PaymentMethod, type PaymentOptions } from "@/lib/commerce";
 import { appointment, customerPrice, encodeBasket, money, uuid } from "@/lib/format";
 import { startsWithinWithdrawalPeriod, WITHDRAWAL_DAYS } from "@/lib/legal/distance-contract";
 import type { Quote } from "@/lib/types";
@@ -17,6 +17,22 @@ import { useBooking } from "@/store/booking";
 import { useCatalog } from "@/store/catalog";
 import { useDemoOrders } from "@/store/demoOrders";
 import { colors, fonts, shadow } from "@/theme";
+
+/** Seçilebilir ödeme yöntemi kartı. */
+function PayOption({ icon, title, text, selected, onPress }: { icon: "credit-card" | "dollar-sign"; title: string; text: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${title}. ${text}`} onPress={onPress}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 2, borderColor: selected ? colors.navy : colors.line }}>
+        <View style={{ width: 40, height: 28, borderRadius: 6, backgroundColor: selected ? colors.navy : colors.line, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={selected ? "#FFFFFF" : colors.navy} /></View>
+        <View style={{ flex: 1 }}>
+          <Txt w={700}>{title}</Txt>
+          <Txt size={12} color={colors.muted}>{text}</Txt>
+        </View>
+        <Icon name={selected ? "check-circle" : "circle"} size={20} color={selected ? colors.navy : colors.muted} />
+      </Card>
+    </Pressable>
+  );
+}
 
 function Check({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
@@ -96,6 +112,19 @@ export default function Checkout() {
     return () => { alive = false; };
   }, [qKey, session?.access_token]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Ödeme yöntemi: yalnızca açık olanlar. Şirket kurulana kadar kapıda ödeme; kart açılınca ikisi birden.
+  const [options, setOptions] = useState<PaymentOptions | null>(demo ? { card: true, payAtDoor: true } : null);
+  const [chosen, setChosen] = useState<PaymentMethod | null>(null);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    fetchPaymentOptions().then((o) => alive && setOptions(o)).catch(() => alive && setOptions({ card: false, payAtDoor: false }));
+    return () => { alive = false; };
+  }, [demo, retry]);
+  const method: PaymentMethod | null = options
+    ? chosen && ((chosen === "CARD" && options.card) || (chosen === "PAY_AT_DOOR" && options.payAtDoor)) ? chosen : options.card ? "CARD" : options.payAtDoor ? "PAY_AT_DOOR" : null
+    : null;
+
   const quote = demo ? demoQuote : remote?.key === qKey ? remote.quote ?? null : null;
   const legal = demo ? DEMO_LEGAL : legalRes?.key === qKey ? legalRes.legal ?? null : null;
   const loadError = demo ? "" : (remote?.key === qKey && remote.error) || (legalRes?.key === qKey && legalRes.error) || "";
@@ -108,9 +137,9 @@ export default function Checkout() {
       addons: quote.addons.map((l) => ({ name: l.name, quantity: l.quantity, total_minor: l.total_minor })),
       basePriceMinor: quote.base_price_minor, addonsMinor: quote.addons_minor, totalMinor: quote.total_minor, customerFeeMinor: quote.customer_fee_minor,
       durationMinutes: offer.duration_minutes, startsAt: b.slot.starts_at, address: b.address.trim() || null, district: district?.name ?? null,
-      paymentMethod: "CARD", withinWithdrawalPeriod: startsWithinWithdrawalPeriod(b.slot.starts_at),
+      paymentMethod: method, withinWithdrawalPeriod: startsWithinWithdrawalPeriod(b.slot.starts_at),
     });
-  }, [quote, legal, b.address, b.slot?.starts_at]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quote, legal, b.address, b.slot?.starts_at, method]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!catalog) return <Loading />;
   if (!offer || !service || !b.slot || !district) {
@@ -131,7 +160,7 @@ export default function Checkout() {
     if (result.line) insertHere(result.line); else usedLocation.current = true;
   };
   const needsLogin = !demo && !session;
-  const ready = Boolean(quote && legal?.ready && addressOk && consent && (!earlyStart || early) && !needsLogin);
+  const ready = Boolean(quote && legal?.ready && addressOk && consent && (!earlyStart || early) && !needsLogin && method);
 
   const pay = async () => {
     if (!ready || !quote || !b.slot) return;
@@ -141,8 +170,8 @@ export default function Checkout() {
       useDemoOrders.getState().add({
         id, provider_id: offer.provider_id, offering_id: offer.id, service_name: service.name, variant_name: offer.variant_name, provider_name: offer.provider_name,
         district_name: district.name, address: b.address.trim(), starts_at: b.slot.starts_at, ends_at: b.slot.ends_at, total_minor: quote.total_minor,
-        base_price_minor: quote.base_price_minor, addons: quote.addons, customer_fee_minor: quote.customer_fee_minor, payment_method: "CARD",
-        payment_status: "PAID", status: "CONFIRMED", created_at: new Date().toISOString(),
+        base_price_minor: quote.base_price_minor, addons: quote.addons, customer_fee_minor: quote.customer_fee_minor, payment_method: method ?? "CARD",
+        payment_status: method === "PAY_AT_DOOR" ? "UNPAID" : "PAID", status: "CONFIRMED", created_at: new Date().toISOString(),
       });
       b.reset();
       router.dismissAll();
@@ -156,10 +185,18 @@ export default function Checkout() {
       const order = await placeOrder({
         offeringId: offer.id, districtId: district.id, startsAt: b.slot.starts_at, address: b.address.trim(), note: b.note.trim() || null,
         addons: basket, expectedTotalMinor: quote.total_minor, termsVersion: quote.terms_version, earlyStartConsent: earlyStart && early, idempotencyKey: key,
+        paymentMethod: method ?? "CARD",
       });
       if (saveAddr) await addAddress({ label: saveLabel, districtId: district.id, address: b.address }).catch(() => {});
       if (usedLocation.current && hereInDistrict && here?.lat != null && here.lng != null && (here.accuracy ?? 0) <= 250) {
         await api(`/api/commerce/orders/${order.id}`, { method: "POST", auth: true, body: { action: "destination", lat: here.lat, lng: here.lng } }).catch(() => {});
+      }
+      if (method === "PAY_AT_DOOR") {
+        // Kapıda ödeme: kart sayfası yok; randevu kesinleşti, ödeme iş bitince ustaya yapılır.
+        b.reset();
+        router.dismissAll();
+        router.push({ pathname: "/siparis/[id]", params: { id: order.id } });
+        return;
       }
       const url = await startCardPayment(order.id);
       await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET, toolbarColor: "#FFFFFF", controlsColor: colors.cta });
@@ -249,16 +286,14 @@ export default function Checkout() {
           ) : null}
 
           <Txt size={16} w={800}>Ödeme yöntemi</Txt>
-          <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 2, borderColor: colors.navy }}>
-            <View style={{ width: 40, height: 28, borderRadius: 6, backgroundColor: colors.navy, alignItems: "center", justifyContent: "center" }}><Icon name="credit-card" size={17} color="#FFFFFF" /></View>
-            <View style={{ flex: 1 }}>
-              <Txt w={700}>Kart ile öde</Txt>
-              <Txt size={12} color={colors.muted}>iyzico güvenli ödeme sayfası · 3D Secure</Txt>
-            </View>
-            <Icon name="check-circle" size={20} color={colors.navy} />
-          </Card>
+          {!options ? <Loading label="Ödeme seçenekleri…" /> : null}
+          {options?.card ? <PayOption icon="credit-card" title="Kartla öde" text="iyzico güvenli ödeme sayfası · 3D Secure" selected={method === "CARD"} onPress={() => setChosen("CARD")} /> : null}
+          {options?.payAtDoor ? <PayOption icon="dollar-sign" title="Kapıda öde" text="İş bitince ustaya nakit ya da kartla ödersin" selected={method === "PAY_AT_DOOR"} onPress={() => setChosen("PAY_AT_DOOR")} /> : null}
+          {options && !options.card && options.payAtDoor ? <Txt size={12} color={colors.muted}>Kartla online ödeme yakında.</Txt> : null}
+          {options && !method ? <Notice tone="error">Ödeme şu an kapalı. Biraz sonra yeniden dene.</Notice> : null}
 
-          <Notice tone="success">Paran güvende: iş bitip sen onaylayana kadar ustaya geçmez.</Notice>
+          {method === "CARD" ? <Notice tone="success">Paran güvende: iş bitip sen onaylayana kadar ustaya geçmez.</Notice> : null}
+          {method === "PAY_AT_DOOR" ? <Notice tone="success">Usta işe başlamadan ödeme isteyemez. İş bitince ödersin; sorun olursa sipariş ekranından destek iste.</Notice> : null}
 
           {loadError ? (
             <View style={{ gap: 10 }}><Notice tone="error">{loadError}</Notice><Button label="Tekrar dene" size="md" variant="secondary" onPress={() => setRetry((r) => r + 1)} /></View>
@@ -317,8 +352,8 @@ export default function Checkout() {
       </KeyboardAvoidingView>
 
       <BottomBar>
-        <Button label={quote ? `Güvenle öde · ${money(quote.total_minor)}` : "Güvenle öde"} icon="lock" disabled={!ready} loading={busy} onPress={pay} />
-        {!addressOk && quote ? <Txt size={12} color={colors.muted} center>Devam etmek için adresini yaz.</Txt> : <Txt size={12} color={colors.muted} center>Ödeme altyapısı: iyzico · 3D Secure</Txt>}
+        <Button label={method === "PAY_AT_DOOR" ? (quote ? `Randevuyu onayla · ${money(quote.total_minor)}` : "Randevuyu onayla") : quote ? `Güvenle öde · ${money(quote.total_minor)}` : "Güvenle öde"} icon={method === "PAY_AT_DOOR" ? "check" : "lock"} disabled={!ready} loading={busy} onPress={pay} />
+        {!addressOk && quote ? <Txt size={12} color={colors.muted} center>Devam etmek için adresini yaz.</Txt> : <Txt size={12} color={colors.muted} center>{method === "PAY_AT_DOOR" ? "Ödemeyi iş bitince ustaya yaparsın." : "Ödeme altyapısı: iyzico · 3D Secure"}</Txt>}
       </BottomBar>
     </SafeAreaView>
   );

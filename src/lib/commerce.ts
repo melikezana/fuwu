@@ -42,13 +42,21 @@ export type PlaceOrderInput = {
   idempotencyKey: string;
 };
 
-export async function placeOrder(input: PlaceOrderInput) {
+export type PaymentMethod = "CARD" | "PAY_AT_DOOR";
+export type PaymentOptions = { card: boolean; payAtDoor: boolean };
+
+/** Açık ödeme yöntemleri: şirket kurulana kadar kapıda ödeme; kart açılınca ikisi birden sunulur. */
+export async function fetchPaymentOptions(): Promise<PaymentOptions> {
+  const data = await api<{ card?: unknown; payAtDoor?: unknown }>("/api/commerce/payment-options");
+  return { card: data.card === true, payAtDoor: data.payAtDoor === true };
+}
+
+export async function placeOrder(input: PlaceOrderInput & { paymentMethod: PaymentMethod }) {
   const data = await api<{ order: { id: string; status: string } }>("/api/commerce/orders", {
     method: "POST",
     auth: true,
     body: {
       ...input,
-      paymentMethod: "CARD",
       feeConsent: true,
       legalAccepted: true,
       legalVersion: DISTANCE_CONTRACT_VERSION,

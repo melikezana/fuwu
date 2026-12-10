@@ -14,7 +14,7 @@ type Slide = { photo?: number; title: string; text: string };
 const slides: Slide[] = [
   { photo: require("../../assets/images/services/painting.webp"), title: "Hizmetini seç.", text: "Paket fiyatlar baştan belli. Teklif beklemek, pazarlık yok." },
   { photo: require("../../assets/images/services/electrical.webp"), title: "Saatini al.", text: "Ustanın takvimindeki boş saati seç; randevun anında kesinleşsin." },
-  { photo: require("../../assets/images/services/cleaning.webp"), title: "Güvenle öde.", text: "Paran, iş bitip sen onaylayana kadar FUWU güvencesinde kalır." },
+  { photo: require("../../assets/images/services/cleaning.webp"), title: "Güvenle öde.", text: "Usta işe başlamadan ödeme isteyemez. Bir sorun olursa FUWU destek yanında." },
   { title: "Yan yana gelince\nkod belirir.", text: "İkinizin de konumu açıkken usta yanına geldiğinde kapı kodu kendiliğinden çıkar. İş bitişi de adreste onaylanır." },
 ];
 const total = slides.length;
@@ -76,6 +76,12 @@ export default function Welcome() {
   const finish = () => {
     writePref("onboarded", true);
     router.replace("/");
+  };
+  // Usta adayı ilk girişte müşteri tanıtımını izlemek zorunda kalmaz: doğrudan başvuru adımlarına gider.
+  const asPro = () => {
+    writePref("onboarded", true);
+    writePref("role", "pro");
+    router.replace("/usta-ol");
   };
 
   return (
@@ -143,9 +149,16 @@ export default function Welcome() {
             finish();
           }}
         />
-        <Pressable accessibilityRole="button" onPress={finish} disabled={!last} hitSlop={8} style={{ alignItems: "center", height: 20, opacity: last ? 1 : 0 }}>
-          <Txt size={14} w={600} color={colors.onNavyMuted}>Şimdi değil</Txt>
-        </Pressable>
+        <Row style={{ justifyContent: "space-between", minHeight: 24 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Ustayım, iş almak istiyorum" onPress={asPro} hitSlop={10}>
+            <Txt size={14} w={700} color="#FFFFFF">Ustayım, iş almak istiyorum</Txt>
+          </Pressable>
+          {last ? (
+            <Pressable accessibilityRole="button" onPress={finish} hitSlop={10}>
+              <Txt size={14} w={600} color={colors.onNavyMuted}>Şimdi değil</Txt>
+            </Pressable>
+          ) : null}
+        </Row>
       </View>
     </View>
   );
