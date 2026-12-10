@@ -1,6 +1,10 @@
 export type SmsSendResult = {
   ok: boolean;
   error?: string;
+  /** Sağlayıcı hata kodu (ör. Netgsm "30") ya da "network". Kişisel veri içermez; günlüğe yazılabilir. */
+  code?: string;
+  /** Mesajın gittiği hat: "otp" (öncelikli doğrulama hattı) ya da "sms" (normal). */
+  channel?: "otp" | "sms";
 };
 
 export type SmsSendOptions = {

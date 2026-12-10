@@ -34,7 +34,7 @@ describe("Supabase SMS kancası (NetGSM)", () => {
     vi.stubEnv("NETGSM_HEADER", "FUWU");
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
-    fetchMock = vi.fn(async () => new Response("00 1234567890"));
+    fetchMock = vi.fn(async () => Response.json({ code: "00", jobid: "1234567890", description: "queued" }));
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -61,25 +61,58 @@ describe("Supabase SMS kancası (NetGSM)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("geçerli istekte NetGSM'e Türkçe kodlu mesaj gönderir ve Supabase'e 200 döner", async () => {
+  it("geçerli istekte kodu Netgsm OTP hattından (REST v2, Basic) gönderir ve Supabase'e 200 döner", async () => {
     const response = await POST(signed(payload("+905551110003")));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({});
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain("api.netgsm.com.tr");
-    const sent = new URLSearchParams(String(init.body));
-    expect(sent.get("gsmno")).toBe("5551110003");
-    expect(sent.get("dil")).toBe("TR");
-    expect(sent.get("msgheader")).toBe("FUWU");
-    expect(sent.get("message")).toContain("482915");
-    expect(sent.get("message")).toContain("kimseyle paylaşma");
+    expect(url).toBe("https://api.netgsm.com.tr/sms/rest/v2/otp");
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Basic ${Buffer.from("test-user:test-pass").toString("base64")}`);
+    const sent = JSON.parse(String(init.body)) as Record<string, string>;
+    expect(sent.no).toBe("5551110003");
+    expect(sent.msgheader).toBe("FUWU");
+    expect(sent.msg).toContain("482915");
+    expect(sent.msg).toContain("kimseyle paylasma");
+    // OTP hattı Türkçe karakter ve 160 karakter üstünü taşımaz.
+    expect(sent.msg).toMatch(/^[\x20-\x7E]{1,160}$/);
+    expect(String(init.body)).not.toContain("test-pass");
   });
 
   it("telefon değişikliğinde kodu yeni numaraya gönderir", async () => {
     const response = await POST(signed(payload("", { new_phone: "905551110004" })));
     expect(response.status).toBe(200);
-    expect(new URLSearchParams(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).get("gsmno")).toBe("5551110004");
+    expect(JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).no).toBe("5551110004");
+  });
+
+  it("OTP paketi yoksa (kod 60) aynı kodu normal SMS hattından gönderir", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ code: "60", description: "no otp credit" }, { status: 406 }));
+    expect((await POST(signed(payload("+905551110010")))).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.netgsm.com.tr/sms/rest/v2/send");
+    const sent = JSON.parse(String(init.body)) as { encoding: string; iysfilter: string; messages: { msg: string; no: string }[] };
+    expect(sent.messages).toEqual([{ no: "5551110010", msg: expect.stringContaining("482915") }]);
+    expect(sent.encoding).toBe("TR");
+    expect(sent.iysfilter).toBe("0");
+  });
+
+  it("NETGSM_OTP=off iken doğrudan normal hatta gider", async () => {
+    vi.stubEnv("NETGSM_OTP", "off");
+    expect((await POST(signed(payload("+905551110011")))).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe("https://api.netgsm.com.tr/sms/rest/v2/send");
+  });
+
+  it("OTP isteği zaman aşımına uğrarsa ikinci kod göndermez (çift SMS olmaz)", async () => {
+    fetchMock.mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+    expect((await POST(signed(payload("+905551110012")))).status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("eski düz metin yanıtını da anlar", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("00 123"));
+    expect((await POST(signed(payload("+905551110013")))).status).toBe(200);
   });
 
   it("canlıda sahte sağlayıcıyla gönderilmiş gibi davranmaz", async () => {
@@ -89,8 +122,10 @@ describe("Supabase SMS kancası (NetGSM)", () => {
   });
 
   it("NetGSM hata kodunda Supabase'e hata döner", async () => {
-    fetchMock.mockResolvedValueOnce(new Response("30"));
+    fetchMock.mockResolvedValueOnce(Response.json({ code: "30", description: "auth" }, { status: 406 }));
     expect((await POST(signed(payload("+905551110006")))).status).toBe(502);
+    // Kimlik hatası normal hatta da tutmaz; ikinci istek atılmaz.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("aynı numaraya kısa sürede 5'ten fazla kod gönderilmez", async () => {

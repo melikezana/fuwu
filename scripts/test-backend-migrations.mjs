@@ -18,6 +18,7 @@ import { locationChecks } from "./location-db-checks.mjs";
 import { accountClosureChecks } from "./account-closure-db-checks.mjs";
 import { crewChecks } from "./crew-db-checks.mjs";
 import { aiHealthChecks } from "./ai-health-db-checks.mjs";
+import { phoneAccountChecks } from "./phone-account-db-checks.mjs";
 import { legacySnapshot as snapshotLegacy, verifyLegacyPreservation } from "./testing/legacy-preservation.mjs";
 import { sourceHash, writeArtifactFile } from "./testing/evidence.mjs";
 
@@ -131,6 +132,7 @@ try {
   await accountClosureChecks(db, report.checks);
   await crewChecks(db, report.checks);
   await aiHealthChecks(db, report.checks);
+  await phoneAccountChecks(db, report.checks);
   await compareProviderSchema(db, output);
   writeArtifactFile(path.join(output,"isolated-constraints.json"),JSON.stringify(schema.rows,null,2));
   console.log(`PASS ${files.length} migrations, ${report.scenario}, ${report.checks.length} checks`);

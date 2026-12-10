@@ -33,6 +33,11 @@ function getSafeNextPath() {
   return getSafeRedirectPath(nextPath, appRoutes.account);
 }
 
+// Telefonla girişten sonra: yeni hesapta ad sorulur, adı olan hesap doğrudan hedefe geçer.
+function getCompleteProfilePath() {
+  return `/hesap-tamamla?next=${encodeURIComponent(getSafeNextPath())}`;
+}
+
 function getAuthRedirectUrl() {
   const params = new URLSearchParams({
     next: getSafeNextPath(),
@@ -45,10 +50,10 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const searchParams = useSearchParams();
-  // Usta başvurusundan gelen bağlantılar ?method=phone taşır: ustalar çoğunlukla telefonla giriş yapar.
+  // Telefon ilk sırada (uygulamadaki gibi: numara + SMS kodu = hesap). ?method=email e-postayla açar.
   // SMS kurulu değilken telefon sekmesi gösterilmez: kod gitmeyeceği için kullanıcı çıkmaza girerdi.
   const prefersPhone = phoneLogin && searchParams.get("method") === "phone";
-  const [method, setMethod] = useState<"email" | "phone">(prefersPhone ? "phone" : "email");
+  const [method, setMethod] = useState<"email" | "phone">(phoneLogin && searchParams.get("method") !== "email" ? "phone" : "email");
   const [feedbackKey, setFeedbackKey] = useState<TranslationKey | null>(
     isSupabaseAuthConfigured ? null : "login.status.unavailable",
   );
@@ -197,8 +202,9 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
       try {
         await verifyPhoneOtp(phone, validationResult.data.otp);
         setFeedbackText("Giriş başarılı. Yönlendiriliyorsun…");
-        // Tam sayfa geçişi: sunucu bileşenleri ve üst menü yeni oturumu hemen görür.
-        window.location.assign(getSafeNextPath());
+        // Tam sayfa geçişi: sunucu bileşenleri ve üst menü yeni oturumu hemen görür. Yeni hesapta önce ad
+        // sorulur (tek adım); adı olan hesap bu sayfadan doğrudan hedefe geçer.
+        window.location.assign(getCompleteProfilePath());
       } catch (error) {
         setFeedbackText(
           getPublicErrorMessage(
@@ -281,7 +287,7 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
       <div className="login-divider" role="separator"><span>veya</span></div>
 
       <div aria-label="Giriş yöntemi" className="login-tabs" role="tablist">
-        {([["email", "E-posta", Mail], ...(phoneLogin ? [["phone", "Telefon", Phone]] as const : [])] as const).map(([key, label, Icon]) => (
+        {([...(phoneLogin ? [["phone", "Telefon", Phone]] as const : []), ["email", "E-posta", Mail]] as const).map(([key, label, Icon]) => (
           <button
             aria-selected={method === key}
             className="login-tab"

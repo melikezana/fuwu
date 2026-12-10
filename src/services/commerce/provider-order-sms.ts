@@ -42,7 +42,7 @@ export async function notifyProviderOfConfirmedOrder(db: SupabaseClient<Database
     const sent = await getSmsProvider().sendMessage(phone.slice(2), providerNewOrderText(order), { timeoutMs: SMS_TIMEOUT_MS });
     if (!sent.ok) {
       await release(); // Sonraki ödeme bildirimi yeniden deneyebilir.
-      logWarn("Provider new-order SMS could not be delivered.", { orderId });
+      logWarn("Provider new-order SMS could not be delivered.", { orderId, code: sent.code ?? null });
       return "failed";
     }
     return "sent";

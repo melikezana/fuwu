@@ -24,7 +24,7 @@ async function send(phone: unknown, text: string, context: string) {
   if (!normalized) return "skipped" as const;
   try {
     const result = await getSmsProvider().sendMessage(normalized.slice(2), text, { timeoutMs: SMS_TIMEOUT_MS });
-    if (!result.ok) logWarn("Partner SMS could not be delivered.", { context });
+    if (!result.ok) logWarn("Partner SMS could not be delivered.", { context, code: result.code ?? null });
     return result.ok ? ("sent" as const) : ("failed" as const);
   } catch {
     logWarn("Partner SMS failed unexpectedly.", { context });

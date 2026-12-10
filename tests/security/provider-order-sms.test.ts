@@ -46,12 +46,16 @@ describe("ustaya yeni randevu SMS'i", () => {
     expect(await notifyProviderOfConfirmedOrder(fakeDb(state), orderId)).toBe("sent");
     expect(await notifyProviderOfConfirmedOrder(fakeDb(state), orderId)).toBe("skipped");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const sent = new URLSearchParams(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
-    expect(sent.get("gsmno")).toBe("5551234567");
-    expect(sent.get("message")).toContain("Yeni randevun var");
-    expect(sent.get("message")).toContain("Klima bakımı");
-    expect(sent.get("message")).toContain("Kadıköy");
-    expect(sent.get("message")).toContain("14:00");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.netgsm.com.tr/sms/rest/v2/send");
+    const sent = JSON.parse(String(init.body)) as { encoding: string; iysfilter: string; messages: { msg: string; no: string }[] };
+    expect(sent.encoding).toBe("TR");
+    expect(sent.iysfilter).toBe("0");
+    expect(sent.messages[0].no).toBe("5551234567");
+    expect(sent.messages[0].msg).toContain("Yeni randevun var");
+    expect(sent.messages[0].msg).toContain("Klima bakımı");
+    expect(sent.messages[0].msg).toContain("Kadıköy");
+    expect(sent.messages[0].msg).toContain("14:00");
   });
 
   it("NetGSM kapalıyken veya ORDER_SMS_ENABLED=false iken göndermez", async () => {

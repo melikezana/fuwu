@@ -28,6 +28,8 @@ export function getSmsProvider(): SmsProvider {
       header: getRequiredNetgsmEnv("NETGSM_HEADER"),
       password: getRequiredNetgsmEnv("NETGSM_PASSWORD"),
       usercode: getRequiredNetgsmEnv("NETGSM_USERCODE"),
+      // OTP paketi alınmamışsa NETGSM_OTP=off ile doğrudan normal hatta gidilir (bir istek tasarrufu).
+      otp: !/^(off|false|0|hayir|hayır)$/i.test(process.env.NETGSM_OTP?.trim() ?? ""),
     });
   }
 
