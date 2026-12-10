@@ -235,7 +235,7 @@ export async function loginWithEmailMagicLink(
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `2001:db8:${clientAddress}` });
   const requestedAt = Date.now();
 
-  await page.goto(`/login?next=${encodeURIComponent(nextPath)}`);
+  await page.goto(`/login?method=email&next=${encodeURIComponent(nextPath)}`);
   const emailInput = page.locator('input[data-testid="login-email-input"]:visible');
   await expect(emailInput).toHaveCount(1);
   await emailInput.fill(email);

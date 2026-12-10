@@ -796,6 +796,30 @@
    "note": "Gövdede auth.uid() ile açık onay metniyle yalnızca çağıranın hesabını kapatır; yönetici hesabını ve süren işi reddeder."
   },
   {
+   "function": "account_complete_profile(text,boolean,text,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "self",
+   "search_path": "\"\"",
+   "note": "Yalnızca auth.uid() profiline ad yazar ve izin olayı ekler; ad/sürüm/kaynak doğrulanır, saatlik 40 kayıt sınırı."
+  },
+  {
+   "function": "account_profile_state()",
+   "anon": false,
+   "authenticated": true,
+   "guard": "self",
+   "search_path": "\"\"",
+   "note": "Yalnızca oturum sahibinin adı, profil telefonu, telefon doğrulama durumu ve son ticari ileti tercihi döner."
+  },
+  {
+   "function": "account_set_marketing(boolean,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "self",
+   "search_path": "\"\"",
+   "note": "Oturum sahibinin ticari ileti tercihini olay olarak ekler; saatlik 40 kayıt sınırı."
+  },
+  {
    "function": "crew_order_view(uuid)",
    "anon": false,
    "authenticated": true,

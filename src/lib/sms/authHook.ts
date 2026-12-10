@@ -61,4 +61,6 @@ export function smsHookRecipient(payload: SmsHookPayload): string | null {
   return first === undefined ? null : normalizeTurkishMobile(first);
 }
 
-export const authSmsText = (otp: string) => `FUWU doğrulama kodun: ${otp}. Bu kodu kimseyle paylaşma; FUWU kodunu asla sormaz.`;
+// OTP hattı Türkçe karakter taşımaz (ve tek SMS = 160 ASCII karakter); kod metni bilerek ASCII.
+// iOS ve Android klavyesi "kod" + 6 hane kalıbını tanıyıp kodu otomatik önerir.
+export const authSmsText = (otp: string) => `FUWU dogrulama kodun: ${otp}. Bu kodu kimseyle paylasma; FUWU kodunu asla sormaz.`;

@@ -4,6 +4,7 @@ import { getSmsProvider } from "@/lib/sms";
 import { authSmsText, smsHookRecipient, verifyStandardWebhook, type SmsHookPayload } from "@/lib/sms/authHook";
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { logWarn } from "@/lib/logger";
+import { recordSmsOutcome } from "@/lib/sms/health";
 
 // Supabase Auth › Hooks › Send SMS (HTTPS). Doğrulama kodlarını NetGSM üzerinden gönderir.
 export const runtime = "nodejs";
@@ -54,10 +55,14 @@ export async function POST(request: NextRequest) {
   }
 
   let provider;
-  try { provider = getSmsProvider(); } catch { return fail(503, "SMS gönderimi şu anda yapılandırılmadı."); }
+  try { provider = getSmsProvider(); } catch {
+    recordSmsOutcome({ ok: false, code: "config" });
+    return fail(503, "SMS gönderimi şu anda yapılandırılmadı.");
+  }
   const sent = await provider.sendOtp(phone.slice(2), otp, { message: authSmsText(otp), timeoutMs: PROVIDER_TIMEOUT_MS });
+  recordSmsOutcome(sent);
   if (!sent.ok) {
-    logWarn("Auth SMS could not be delivered to the provider.", { phoneSuffix: phone.slice(-2) });
+    logWarn("Auth SMS could not be delivered to the provider.", { code: sent.code ?? null });
     return fail(502, "Kod gönderilemedi. Biraz sonra tekrar dene.");
   }
   return reply(200, {});

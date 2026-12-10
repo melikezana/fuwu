@@ -35,7 +35,9 @@ export async function bolaChecks(db, checks) {
       const call = `select x::text v from public.${fn.proname}(${fn.types.map((type, index) => argument(type, fn.names[index])).join(",")}) x limit 1`;
       try {
         const value = (await db.query(call)).rows[0]?.v ?? null;
-        if (!harmless.has(value)) leaks.push(`${fn.sig} → ${String(value).slice(0, 80)}`);
+        // "self" fonksiyonları çağıranın kendi durumunu döner; kurbana ait hiçbir iz içermemeli.
+        const foreign = guard === "self" ? [victim, provider, application, "905590001111", "BOLA Victim"].some(mark => String(value).includes(mark)) : !harmless.has(value);
+        if (foreign) leaks.push(`${fn.sig} → ${String(value).slice(0, 80)}`);
       } catch (error) {
         if (guard === "admin" && /^(admin_|commerce_admin_|trust_admin_|trust_save_|trust_resolve_|trust_review_)/.test(fn.proname)) assert.equal(error.code, "42501", `${fn.sig}: admin olmayan çağrı 42501 ile reddedilmeli (${error.code} ${error.message})`);
         denied++;

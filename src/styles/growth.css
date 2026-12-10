@@ -169,6 +169,8 @@
 .login-otp-actions button { min-height: 44px; color: var(--brand-orange-dark); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .login-otp-actions button:disabled { color: var(--muted); text-decoration: none; }
 .login-legal { color: var(--muted); font-size: 12.5px; line-height: 1.6; text-align: center; }
+.login-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 4px 0; color: var(--brand-navy); font-size: 14px; line-height: 1.5; cursor: pointer; }
+.login-check input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--brand-orange); }
 .login-legal a { color: var(--brand-navy); text-decoration: underline; text-underline-offset: 3px; }
 .login-after { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; font-size: 14px; font-weight: 600; }
 .login-after a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-navy); }

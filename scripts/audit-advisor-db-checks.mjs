@@ -23,7 +23,9 @@ export async function auditAdvisorChecks(db, checks) {
     assert.equal(row.authenticated, item.authenticated, `${row.fn}: authenticated yetkisi matrisle uyuşmuyor`);
     assert.ok(row.search_path, `${row.fn}: sabit search_path zorunlu`);
     if (item.guard === "admin") assert.ok(row.admin_guard, `${row.fn}: admin kontrolü bulunamadı`);
-    if (item.guard === "session") assert.ok(row.session_guard, `${row.fn}: oturum kontrolü bulunamadı`);
+    if (item.guard === "session" || item.guard === "self") assert.ok(row.session_guard, `${row.fn}: oturum kontrolü bulunamadı`);
+    // "self": yalnızca çağıranın kendi kaydı; kimlik parametresi almaz (başka kullanıcıyı hedefleyemez).
+    if (item.guard === "self") assert.ok(!/\buuid\b/.test(row.fn), `${row.fn}: self fonksiyonu kimlik parametresi alamaz`);
     if (row.anon) assert.ok(["public", "policy-helper"].includes(item.guard), `${row.fn}: anonim çağrı yalnızca bilinçli açık fonksiyonlarda olabilir`);
   }
   assert.equal(await scalar("select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and not exists(select 1 from unnest(coalesce(p.proconfig,'{}')) c where c like 'search_path=%')"), 0);
