@@ -16,6 +16,7 @@ const PROTECTED_PATHS = [
   "/dashboard",
   "/orders",
   "/order-tracking",
+  "/hesap-tamamla",
 ];
 
 const APP_ROLE_VALUES = new Set(["admin", "customer", "provider"]);
