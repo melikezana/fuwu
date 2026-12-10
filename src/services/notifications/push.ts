@@ -3,8 +3,9 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
 import { sendWebPush, type WebPushSubscription } from "./web-push";
 
 /**
- * Mobil anlık bildirimler (Expo Push). Müşteri, siparişinde önemli bir şey olduğunda haber alır:
- * usta yola çıktı, iş başladı, iş bitti, ustandan mesaj var. (Ustalar yeni siparişi SMS ile alır.)
+ * Anlık bildirimler (Expo Push + Web Push). Müşteri: usta yola çıktı, iş başladı, usta işi bitirdi (onay bekliyor),
+ * ustandan mesaj var. Usta: yeni randevu, müşteri iptal etti, müşteri kapı kodunu açtı, müşteriden mesaj, iş onaylandı.
+ * Usta yeni randevuyu ayrıca SMS ile de alır (Netgsm açıksa).
  *
  * Gizlilik: bildirim kilit ekranında görünür; adres, ad, telefon ya da mesaj içeriği taşımaz, yalnızca
  * hizmet adı ve durum. Token'lar istemciye kapalı tabloda tutulur; geçersiz token kendiliğinden silinir.
@@ -16,6 +17,7 @@ export const PUSH_TOKEN_PATTERN = /^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{10,200
 export const MAX_TOKENS_PER_USER = 10;
 
 export type PushMessage = { title: string; body: string; data: { orderId: string; path: string } };
+export type ProviderEvent = "new_order" | "cancelled" | "disputed" | "confirmed" | "code_ready" | "customer_message";
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 const shortService = (name: string) => name.replace(/\s+/g, " ").trim().slice(0, 60) || "Siparişin";
@@ -32,6 +34,36 @@ export function orderStatusPush(status: string, serviceName: string, orderId: st
     case "CANCELLED": return { title: "Sipariş iptal edildi", body: `${service} siparişin iptal edildi. Ayrıntılar uygulamada.`, data };
     case "REFUND_PENDING": return { title: "İade başlatıldı", body: `${service} siparişin için iade süreci başladı.`, data };
     default: return null;
+  }
+}
+
+/** Usta işi bitirdi dedi: müşteriden onay istenir. */
+export function awaitingConfirmationPush(serviceName: string, orderId: string): PushMessage {
+  return { title: "Usta işi bitirdi", body: `${shortService(serviceName)} işini kontrol et ve onayla.`, data: { orderId, path: `/siparis/${orderId}` } };
+}
+
+const when = (startsAt: string | null | undefined) => {
+  const date = startsAt ? new Date(startsAt) : null;
+  return date && Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(date)
+    : "";
+};
+
+/**
+ * Ustaya gidecek bildirim. Mobil uygulamada dokununca usta paneli (web) açılır; sitede sipariş sayfası.
+ * Müşterinin adı, telefonu ya da açık adresi yazılmaz.
+ */
+export function providerEventPush(event: ProviderEvent, order: { service_name: string; starts_at?: string | null; district_name?: string | null }, orderId: string): PushMessage {
+  const service = shortService(order.service_name);
+  const slot = [when(order.starts_at), order.district_name?.slice(0, 24)].filter(Boolean).join(" · ");
+  const data = { orderId, path: `/usta-is/${orderId}` };
+  switch (event) {
+    case "new_order": return { title: "Yeni randevun var", body: `${service}${slot ? ` · ${slot}` : ""}. Ayrıntılar için dokun.`, data };
+    case "cancelled": return { title: "Randevu iptal edildi", body: `${service}${slot ? ` · ${slot}` : ""} randevusunu müşteri iptal etti.`, data };
+    case "disputed": return { title: "Müşteri sorun bildirdi", body: `${service} siparişinde sorun bildirildi. FUWU destek inceliyor.`, data };
+    case "confirmed": return { title: "İş onaylandı", body: `${service} işini müşteri onayladı. Eline sağlık!`, data };
+    case "code_ready": return { title: "Kapı kodu hazır", body: `Müşteri ${service} için kapı kodunu açtı. Kodu müşteriden iste.`, data };
+    case "customer_message": return { title: "Müşteriden yeni mesaj", body: `${service} siparişinle ilgili yeni bir mesajın var.`, data };
   }
 }
 
@@ -106,12 +138,54 @@ async function orderParties(orderId: string) {
 }
 
 /** Sipariş durumu değişince müşteriye bildirim (müşterinin kendi yaptığı değişiklik hariç). */
-export function notifyOrderStatus(orderId: string, status: string, actorId: string) {
+export function notifyOrderStatus(orderId: string, status: string, actorId: string, options: { awaitingCustomer?: boolean } = {}) {
   runLater(async () => {
     const order = await orderParties(orderId);
     if (!order || order.customer_id === actorId) return;
-    const message = orderStatusPush(status, order.service_name, orderId);
+    // Usta "bitti" dediğinde durum IN_PROGRESS kalır: müşteriye "iş başladı" değil "onayla" gider.
+    const message = options.awaitingCustomer ? awaitingConfirmationPush(order.service_name, orderId) : orderStatusPush(status, order.service_name, orderId);
     if (message) await sendToUser(order.customer_id, message);
+  });
+}
+
+/** Müşterinin işlemi → ustaya bildirim. Durumdan olay türetilir; ustayı ilgilendirmeyen değişiklikte gönderilmez. */
+export function providerEventForStatus(status: string): ProviderEvent | null {
+  switch (status) {
+    case "CANCELLED": case "REFUND_PENDING": return "cancelled";
+    case "DISPUTED": return "disputed";
+    case "COMPLETED": return "confirmed";
+    default: return null;
+  }
+}
+
+async function orderProviderUsers(orderId: string) {
+  const db = createSupabaseServiceRoleClient();
+  if (!db) return null;
+  const { data: order } = await db.from("commerce_orders").select("customer_id,provider_id,service_name,starts_at,district_name").eq("id", orderId).maybeSingle();
+  if (!order) return null;
+  const { data: provider } = await db.from("providers").select("user_id").eq("id", order.provider_id).maybeSingle();
+  // İş ekipten birine atandıysa o kişi de haber alır.
+  const crew = await (db.from("order_crew_assignments" as never) as unknown as {
+    select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { member_id: string } | null }> } };
+  }).select("member_id").eq("order_id", orderId).maybeSingle().catch(() => ({ data: null }));
+  let crewUser: string | null = null;
+  if (crew.data?.member_id) {
+    const { data: member } = await (db.from("provider_team_members" as never) as unknown as {
+      select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { user_id: string | null } | null }> } };
+    }).select("user_id").eq("id", crew.data.member_id).maybeSingle().catch(() => ({ data: null }));
+    crewUser = member?.user_id ?? null;
+  }
+  const users = [...new Set([provider?.user_id, crewUser].filter((id): id is string => Boolean(id)))];
+  return { order: order as { customer_id: string; service_name: string; starts_at: string; district_name: string }, users };
+}
+
+/** Ustaya (ve atanmış ekip üyesine) bildirim. İşlemi yapan kişiye gönderilmez. */
+export function notifyProvider(orderId: string, event: ProviderEvent, actorId: string | null = null) {
+  runLater(async () => {
+    const found = await orderProviderUsers(orderId);
+    if (!found) return;
+    const message = providerEventPush(event, found.order, orderId);
+    for (const userId of found.users) if (userId !== actorId) await sendToUser(userId, message);
   });
 }
 
@@ -125,11 +199,12 @@ export function shouldSendChatPush(orderId: string, now = Date.now()) {
   return true;
 }
 
-/** Usta tarafı mesaj yazınca müşteriye bildirim. İçerik bildirimde yer almaz. */
+/** Mesaj yazılınca karşı tarafa bildirim: usta yazdıysa müşteriye, müşteri yazdıysa ustaya. İçerik bildirimde yer almaz. */
 export function notifyChatMessage(orderId: string, senderId: string) {
   runLater(async () => {
     const order = await orderParties(orderId);
-    if (!order || order.customer_id === senderId || !shouldSendChatPush(orderId)) return;
+    if (!order || !shouldSendChatPush(`${orderId}:${order.customer_id === senderId ? "p" : "c"}`)) return;
+    if (order.customer_id === senderId) { notifyProvider(orderId, "customer_message", senderId); return; }
     await sendToUser(order.customer_id, chatPush(order.service_name, orderId));
   });
 }

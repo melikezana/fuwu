@@ -676,6 +676,14 @@
    "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
   },
   {
+   "function": "trust_attest_arrival(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() ile yalnızca siparişin müşterisi, aktif randevu penceresinde; denetim kaydı ve sipariş başına kod sınırı."
+  },
+  {
    "function": "trust_my_customer_rating()",
    "anon": false,
    "authenticated": true,

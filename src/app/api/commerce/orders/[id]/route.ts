@@ -1,4 +1,6 @@
-import { notifyOrderStatus } from "@/services/notifications/push";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
+import { notifyOrderStatus, notifyProvider, providerEventForStatus } from "@/services/notifications/push";
+import { notifyProviderOfCancellation } from "@/services/commerce/provider-order-sms";
 import { notifyAdminOfTrustCase } from "@/services/notifications/partner-sms";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
@@ -15,8 +17,8 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const { user, supabase: db } = await getServerAuthContext();
   if (!user || !db) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isUuid(id)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-  const { data: owned, error } = await db.from("commerce_orders").select("provider_id,customer_id").eq("id", id).maybeSingle();
-  let order: { provider_id: string; customer_id: string | null } | null = owned;
+  const { data: owned, error } = await db.from("commerce_orders").select("provider_id,customer_id,status,payment_method").eq("id", id).maybeSingle();
+  let order: { provider_id: string; customer_id: string | null; status?: string; payment_method?: string | null } | null = owned;
   if (!error && !order) {
     // İşe atanmış ekip üyesi: siparişi RLS ile okuyamaz; yalnızca saha bilgileri (konum durumu, varış noktası) döner.
     const { data: crewView } = await db.rpc("crew_order_view" as never, { p_order_id: id } as never);
@@ -39,7 +41,19 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
     // Bu işe kim geliyor? (ekip üyesi atandıysa adı ve Face ID hazır mı)
     db.rpc("commerce_order_crew" as never, { p_order_id: id } as never).then(r => (r.error ? null : r.data), () => null),
   ]);
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination, crew }, { status: changesError ? 503 : 200 });
+  // Şirket kurulana kadar ödeme iş bitince ustaya: nakit ya da IBAN. IBAN yalnızca bu siparişin müşterisine ve iş
+  // başladıktan sonra gösterilir (randevu öncesi ödeme istenemez).
+  const transfer = isCustomer && order.payment_method === "PAY_AT_DOOR" && order.status === "IN_PROGRESS" ? await providerTransfer(order.provider_id) : null;
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination, crew, transfer }, { status: changesError ? 503 : 200 });
+}
+
+async function providerTransfer(providerId: string) {
+  const service = createSupabaseServiceRoleClient();
+  if (!service) return null;
+  const { data } = await service.from("providers").select("payout_iban,legal_name,name").eq("id", providerId).maybeSingle();
+  const iban = (data?.payout_iban ?? "").replace(/\s+/g, "").toUpperCase();
+  if (!/^TR\d{24}$/.test(iban)) return null;
+  return { iban, holder: (data?.legal_name || data?.name || "").slice(0, 120) };
 }
 export const GET = withCommerceApi(handleGET);
 async function handlePOST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -71,9 +85,13 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
     return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { ok: true }, { status: error || failure ? 409 : 200 });
   }
-  if (b.action === "service_code") {
-    const { data, error } = await db.rpc("trust_issue_service_code", { p_order_id: id });
-    const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
+  if (b.action === "service_code" || b.action === "attest_arrival") {
+    // attest_arrival: konum yan yana göstermese de müşteri "Usta yanımda" der ve kodu açar (Face ID yine zorunlu).
+    const { data, error } = b.action === "attest_arrival"
+      ? await db.rpc("trust_attest_arrival" as never, { p_order_id: id } as never)
+      : await db.rpc("trust_issue_service_code", { p_order_id: id });
+    const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String((data as { error: unknown }).error) : null;
+    if (!error && !failure) notifyProvider(id, "code_ready", user.id);
     return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : data, { status: error || failure ? 409 : 200 });
   }
   if (b.action === "scope_change") {
@@ -109,7 +127,12 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     if (result.data.status === "COMPLETED") await processOrderSettlement(id, "release");
     if (result.data.status === "REFUND_PENDING") await processOrderSettlement(id, "refund");
     // Müşteriye anlık bildirim (isteği bekletmez; müşterinin kendi işlemi için gönderilmez).
-    notifyOrderStatus(id, String(result.data.status), user.id);
+    const awaitingCustomer = "awaiting_customer" in result.data && result.data.awaiting_customer === true;
+    notifyOrderStatus(id, String(result.data.status), user.id, { awaitingCustomer });
+    // Müşterinin işlemi (iptal, sorun, onay) ustaya da haber verilir; yakın randevu iptali SMS ile de gider.
+    const providerEvent = awaitingCustomer ? null : providerEventForStatus(String(result.data.status));
+    if (providerEvent) notifyProvider(id, providerEvent, user.id);
+    if (providerEvent === "cancelled") notifyProviderOfCancellation(id);
   }
   return NextResponse.json(result.error || rpcError ? { error: result.error ? commerceDatabaseError(result.error) : rpcError } : { ok: true }, { status: result.error || rpcError ? 409 : 200 });
 }
