@@ -64,7 +64,7 @@ test.describe("direct purchase entry", () => {
     // Platform sorusu: ilçe sorulmadan, bilgi tabanından doğru cevap.
     await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Ödeme nasıl yapılıyor?");
     await page.getByRole("button", { name: "Gönder", exact: true }).click();
-    await expect(log).toContainText(/nakit ya da IBAN|kartınla online/, { timeout: 30_000 });
+    await expect(log).toContainText(/ustana nakit|kartınla online/, { timeout: 30_000 });
     await expect(log.getByRole("button", { name: "Konumumu kullan" })).toHaveCount(0);
     // Fotoğraf: küçültülüp sorunun yanında gönderilir; önizleme kaldırılabilir.
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAH0lEQVR4XmM8UaHBQApgIkUxCIxqIAaMhhIxgPahBACAnAGI48ql1AAAAABJRU5ErkJggg==", "base64");
