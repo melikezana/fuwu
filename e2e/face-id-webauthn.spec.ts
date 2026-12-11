@@ -30,9 +30,15 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
   await test.step("usta telefonunu ekler (Face ID kaydı)", async () => {
    await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: owner, role: "provider", nextPath: "/provider-dashboard/profile#face-id" });
    await expect(p.getByRole("heading", { name: "Face ID ile işe başlama" })).toBeVisible(step);
+   // Sayfa etkileşime hazır olana kadar (cihaz listesi yüklenir) bekle; yazılan ad butonu açmalı.
+   await expect(p.getByText("Cihazlar yükleniyor…")).toHaveCount(0, step);
    await p.bringToFront();
-   await p.getByLabel("Bu telefonun adı").fill("E2E iPhone", step);
-   await p.getByRole("button", { name: "Bu telefonu ekle" }).click(step);
+   const addButton = p.getByRole("button", { name: "Bu telefonu ekle" });
+   await expect(async () => {
+    await p.getByLabel("Bu telefonun adı").fill("E2E iPhone", { timeout: 5_000 });
+    await expect(addButton).toBeEnabled({ timeout: 3_000 });
+   }).toPass(step);
+   await addButton.click(step);
    await expect(p.getByText("E2E iPhone eklendi", { exact: false })).toBeVisible(step);
    const devices = await db.from("provider_passkeys").select("id,label").eq("provider_id", prepared.provider.id).is("revoked_at", null);
    expect(devices.data?.map(d => d.label)).toContain("E2E iPhone");
@@ -63,8 +69,12 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
   await test.step("usta kodu girer ve işe başlar", async () => {
    await p.bringToFront();
    await p.reload(step);
-   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code, step);
-   await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click(step);
+   const startButton = p.getByRole("button", { name: "Hizmete Başladım", exact: true });
+   await expect(async () => {
+    await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code, { timeout: 5_000 });
+    await expect(startButton).toBeEnabled({ timeout: 3_000 });
+   }).toPass(step);
+   await startButton.click(step);
    await expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible(step);
    await expect.poll(status, step).toBe("IN_PROGRESS");
    const audit = await db.from("audit_logs").select("action").eq("entity_id", id).eq("action", "trust.presence.customer_attested");

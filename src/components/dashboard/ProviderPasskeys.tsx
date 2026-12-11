@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Fingerprint, ScanFace, Smartphone, Trash2 } from "lucide-react";
 import { addThisDevice, faceSupported, removeDevice, type FaceDevice } from "@/lib/trust/passkey-client";
 
@@ -13,9 +13,13 @@ export function ProviderPasskeys({ crew = false }: { crew?: boolean } = {}) {
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let alive = true;
+    // Yavaş bağlantıda sayfa tam yüklenmeden yazılan ad kaybolmasın; buton da boşuna kapalı kalmasın.
+    const typed = nameInput.current?.value;
+    if (typed) setLabel(typed.slice(0, 60));
     faceSupported().then(ok => { if (alive) setSupported(ok); });
     fetch("/api/provider/passkeys", { cache: "no-store" }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
       if (!alive) return;
@@ -68,7 +72,7 @@ export function ProviderPasskeys({ crew = false }: { crew?: boolean } = {}) {
       </ul>
 
       <form onSubmit={add} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-        <label className="commerce-field">Bu telefonun adı<input value={label} onChange={e => setLabel(e.target.value.slice(0, 60))} placeholder={crew ? "Örn. iPhone" : "Örn. Mehmet - iPhone"} minLength={2} maxLength={60} required autoComplete="off" /></label>
+        <label className="commerce-field">Bu telefonun adı<input ref={nameInput} value={label} onChange={e => setLabel(e.target.value.slice(0, 60))} placeholder={crew ? "Örn. iPhone" : "Örn. Mehmet - iPhone"} minLength={2} maxLength={60} required autoComplete="off" /></label>
         <button type="submit" className="commerce-button" disabled={busy || supported === false || label.trim().length < 2}><Fingerprint size={18} aria-hidden /> {busy ? "Bekleniyor…" : "Bu telefonu ekle"}</button>
       </form>
       {supported === false && <p className="commerce-help mt-3">{"Bu tarayıcı Face ID / parmak izi doğrulamasını desteklemiyor. iPhone'da Safari, Android'de Chrome ile dene."}</p>}

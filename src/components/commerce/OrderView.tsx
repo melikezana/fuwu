@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Banknote, CalendarPlus, Check, Clock3, CreditCard, MapPin, Navigation, PartyPopper, ScanFace, UserRound } from "lucide-react";
 import { directionsUrl } from "@/lib/commerce/calendar";
@@ -47,6 +47,9 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
+  const codeInput = useRef<HTMLInputElement>(null);
+  // Sayfa tam yüklenmeden yazılan kapı kodu kaybolmasın (yavaş mobil bağlantı).
+  useEffect(() => { const typed = codeInput.current?.value.replace(/\D/g, "").slice(0, 6); if (typed) setCode(typed); }, []);
   const [reviewed, setReviewed] = useState(hasReview);
   const [rating, setRating] = useState("");
   const [comment, setComment] = useState("");
@@ -129,7 +132,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       {isCustomer && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && <CustomerGuide orderId={order.id} />}
       {isProvider && next && !order.service_completed_at && <section className="commerce-panel"><h2>Siparişi güncelle</h2>{next === "IN_PROGRESS" && <>
         <div className="commerce-code" aria-live="polite"><h3><ScanFace size={18} aria-hidden /> 1. Face ID ile doğrula</h3>{faceOk ? <p role="status">Doğrulandı: {face?.device}. Birkaç dakika içinde kapı kodunu gir.</p> : <><p className="commerce-help">İşe başlamadan önce profiline kayıtlı telefonlardan biriyle Face ID veya parmak izi onayı ver.</p><button type="button" className="commerce-button" disabled={busy} onClick={checkFace}><ScanFace size={18} aria-hidden /> Face ID ile doğrula</button></>}{faceProblem && <p role="alert" className="commerce-error">{faceProblem.text}{faceProblem.missing && <> <Link href={isCrew ? "/ekip#face-id" : "/provider-dashboard/profile#face-id"}>Telefonunu ekle</Link></>}</p>}</div>
-        <label className="commerce-field">2. Müşterinin altı haneli kapı kodu<input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} /></label>
+        <label className="commerce-field">2. Müşterinin altı haneli kapı kodu<input ref={codeInput} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} /></label>
         <p className="commerce-help">Kod müşterinin ekranında, ikinizin konumu yan yana görününce çıkar. Konum çalışmıyorsa müşteriden sipariş sayfasındaki &quot;Usta yanımda, kodu göster&quot; düğmesine basmasını iste.</p></>}
         {next === "PROVIDER_ON_THE_WAY" && <p className="commerce-help">Kapıda Face ID ile doğrulama isteyeceğiz. Telefonunu daha önce eklemediysen yola çıkmadan <Link href={isCrew ? "/ekip#face-id" : "/provider-dashboard/profile#face-id"}>şimdi ekle</Link> (30 saniye).</p>}<button type="button" className="commerce-button" disabled={busy || (next === "IN_PROGRESS" && (code.length !== 6 || !faceOk))} onClick={() => (next === "PROVIDER_ON_THE_WAY" ? action({ status: next }) : providerStep(next))}>{next === "PROVIDER_ON_THE_WAY" ? "Yola Çıktım" : next === "IN_PROGRESS" ? "Hizmete Başladım" : atDoor ? "İşi Tamamladım" : "Hizmeti Tamamla"}</button></section>}
       {isCustomer && status === "COMPLETED" && <section className="commerce-panel" id="order-review"><h2>Deneyimini paylaş</h2>{reviewed ? <p role="status">Değerlendirmen kaydedildi.</p> : !reviewEligible ? <p className="commerce-help">Bu hizmet için değerlendirme hakkı bulunmuyor veya uygunluk şu anda doğrulanamıyor.</p> : <form onSubmit={async e => { e.preventDefault(); if (await action({ action: "review", rating: Number(rating), comment })) setReviewed(true); }}><label className="commerce-field">Puan<select required value={rating} onChange={e => setRating(e.target.value)}><option value="">Puan seç</option>{[5,4,3,2,1].map(n => <option value={n} key={n}>{n} / 5</option>)}</select></label><label className="commerce-field">Yorum<textarea minLength={10} maxLength={1000} required rows={3} value={comment} onChange={e => setComment(e.target.value)} /></label><button className="commerce-button" disabled={busy}>Değerlendirmeyi Gönder</button></form>}</section>}
