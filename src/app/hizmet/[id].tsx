@@ -7,7 +7,7 @@ import { Faq, TrustGrid } from "@/components/blocks";
 import { shortName } from "@/components/brand";
 import { BottomBar, Button, Card, Chip, Icon, IconButton, Loading, Message, Notice, Row, Stepper, Txt } from "@/components/ui";
 import { categoryPhoto, sampleProviderPhoto } from "@/lib/art";
-import { fetchWeekSlots } from "@/lib/commerce";
+import { fetchPaymentOptions, fetchWeekSlots } from "@/lib/commerce";
 import { demoSlots, demoWeek } from "@/lib/demo";
 import { clock, dayLabel, duration, istanbulDay, money } from "@/lib/format";
 import type { Offer } from "@/lib/types";
@@ -36,6 +36,13 @@ export default function ServiceScreen() {
   );
   const offers = inDistrict.length ? inDistrict : allOffers;
   const variants = useMemo(() => [...new Map(offers.filter((o) => o.variant_id).map((o) => [o.variant_id!, o.variant_name ?? "Paket"])).entries()], [offers]);
+  // Kart açıksa (şirket kurulunca) para güvencede bekler; şimdilik iş bitince nakit ya da IBAN ile ödenir.
+  const [cardLive, setCardLive] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchPaymentOptions().then((o) => { if (alive) setCardLive(o.card); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [variantId, setVariantId] = useState<string | null>(null);
   const visible = offers.filter((o) => !variants.length || o.variant_id === (variantId ?? variants[0]?.[0]));
   const cheapest = [...visible].sort((a, b) => a.customer_price_minor - b.customer_price_minor)[0];
@@ -190,7 +197,7 @@ export default function ServiceScreen() {
             <Txt size={19} w={800} style={{ letterSpacing: -0.4 }}>Sık sorulanlar</Txt>
             <Faq items={[
               { q: "Fiyata neler dahil?", a: service.exclusions?.trim() ? `Paket kapsamı yukarıda. Dahil olmayanlar: ${service.exclusions.trim()}` : "Paket kapsamı yukarıda yazıyor. Kapsam dışı bir iş çıkarsa usta önce ek iş önerisi gönderir; onaylamazsan ek ücret alınmaz." },
-              { q: "Ödeme ne zaman ustaya geçer?", a: "Ödemen güvencede tutulur; iş bitip sen onaylayınca ustaya geçer." },
+              { q: "Ödeme ne zaman ustaya geçer?", a: cardLive ? "Kartla ödediğin tutar güvencede tutulur; iş bitip sen onaylayınca ustaya geçer." : "İş bittikten sonra: ustana nakit verirsin ya da IBAN'ına gönderirsin. Ustanın IBAN'ı iş başlayınca sipariş sayfanda görünür. İş bitmeden ödeme yapma." },
               { q: "Siparişi iptal edebilir miyim?", a: "Hizmete başlanana kadar sipariş sayfandan ücretsiz iptal edebilirsin (14 gün cayma hakkı)." },
               { q: "Usta gelmezse ya da gecikirse?", a: "Sipariş sayfandan bildirirsin ve ücretsiz iptal edebilirsin." },
               { q: "Gelen kişinin ustam olduğunu nasıl anlarım?", a: "Sipariş sayfandaki ad ve fotoğrafla karşılaştırırsın; hizmet senin vereceğin 6 haneli kapı koduyla başlar." },

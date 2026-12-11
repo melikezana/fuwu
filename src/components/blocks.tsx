@@ -54,7 +54,7 @@ export function ServiceCard({ name, slug, priceMinor, minutes, onPress }: { name
 export function TrustGrid() {
   const items: [IconName, string, string][] = [
     ["tag", "Sabit fiyat", "Toplamı ödemeden önce görürsün."],
-    ["shield", "Paran güvende", "Sen onaylayana kadar ustaya geçmez."],
+    ["shield", "Önce iş, sonra ödeme", "İş bitip sen onaylamadan ustaya para geçmez."],
     ["user-check", "Kimliği doğrulanmış usta", "Ad ve fotoğrafla karşılaştırırsın."],
     ["map-pin", "Konum ve kodla başlar", "Yan yana gelince kapı kodu belirir."],
   ];

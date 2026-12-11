@@ -301,7 +301,7 @@ export default function OrderScreen() {
                 <Row gap={6}>{liveCode.code.split("").map((d, i) => (
                   <View key={i} style={{ flex: 1, height: 58, borderRadius: 14, backgroundColor: "rgba(255, 255, 255, 0.08)", borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.16)", alignItems: "center", justifyContent: "center" }}><Txt size={26} w={800} color="#FFFFFF">{d}</Txt></View>
                 ))}</Row>
-                <Txt size={13} color={colors.onNavyMuted}>{`Geçerlilik: ${clock(liveCode.expires_at)}'e kadar. Usta kapıya gelince bu kodu ona söyle; hizmet bu kodla başlar.`}</Txt>
+                <Txt size={13} color={colors.onNavyMuted}>{`Son geçerlilik saati: ${clock(liveCode.expires_at)}. Usta kapıya gelince bu kodu ona söyle; hizmet bu kodla başlar.`}</Txt>
               </>
             ) : (
               <>
