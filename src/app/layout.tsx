@@ -96,19 +96,19 @@ export const metadata: Metadata = {
       {
         sizes: "180x180",
         type: "image/png",
-        url: "/icons/fuwu-icon-180.png",
+        url: "/icons/fuwu-logo-180.png",
       },
     ],
     icon: [
       {
         sizes: "192x192",
         type: "image/png",
-        url: "/icons/fuwu-icon-192.png",
+        url: "/icons/fuwu-logo-192.png",
       },
       {
         sizes: "512x512",
         type: "image/png",
-        url: "/icons/fuwu-icon-512.png",
+        url: "/icons/fuwu-logo-512.png",
       },
     ],
   },

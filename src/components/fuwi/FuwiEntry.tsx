@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX, X } from "lucide-react";
 import { getUstaState, type UstaState } from "@/app/fuwi/actions";
 import { submitProviderApplicationAction } from "@/app/provider-application/actions";
 import { LegalNoticeDisclosure } from "@/components/legal/LegalNoticeDisclosure";
@@ -19,6 +19,8 @@ import { FUWI_LANGS, FUWI_TEXT, distanceIn, docLabelIn, isRtl, numberIn, reasonI
 import { useFuwiLocale } from "@/lib/fuwi/locale-preference";
 import { foldPlace, nearestDistrictSlug, type GeoPoint } from "@/lib/geo/istanbul";
 import { locateCustomer, locationPermissionGranted, useCustomerLocation, type LocateError, type SavedLocation } from "@/lib/geo/useCustomerLocation";
+import { isPlatformQuestion } from "@/lib/ai/fuwu-knowledge";
+import { resizeImage } from "@/components/ai/ImageUploader";
 import { useSpeaker } from "@/lib/hooks/useSpeaker";
 import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
 import { PROVIDER_APPLICATION_NOTICE } from "@/lib/legal/notices";
@@ -41,7 +43,7 @@ import { sanitizePhone } from "@/lib/validations/phone";
 type Option = { id: string; name: string };
 type Signed = Extract<UstaState, { signedIn: true }>;
 type AnalyzeBody = {
-  analysis?: { summary?: string; likelyIssue?: string; urgency?: string; emergencyMessage?: string | null; followUpQuestions?: string[] };
+  analysis?: { summary?: string; likelyIssue?: string; urgency?: string; emergencyMessage?: string | null; followUpQuestions?: string[]; safeFirstSteps?: string[] };
   degraded?: boolean;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
@@ -111,6 +113,12 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   const [order, setOrder] = useState<OrderForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  // Sorunun fotoğrafı: bir sonraki soruyla birlikte gönderilir, sonra temizlenir.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const photoRef = useRef<File | null>(null);
+  useEffect(() => { photoRef.current = photo; }, [photo]);
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const [pending, setPending] = useState<string | null>(null);
   const [expect, setExpect] = useState<Expect>(null);
   const usta = useRef<Usta>({});
@@ -259,6 +267,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       if (shared) { form.append("latitude", String(shared.lat)); form.append("longitude", String(shared.lng)); }
       form.append("history", JSON.stringify(history()));
       form.append("locale", locale);
+      const image = photoRef.current;
+      if (image) { form.append("image", image, image.name); photoRef.current = null; setPhoto(null); }
       const response = await fetch("/api/ai-assistant/analyze", { method: "POST", body: form });
       const body = (await response.json().catch(() => ({}))) as AnalyzeBody;
       if (!response.ok) { say(response.status === 429 ? t.rate : t.failed); return; }
@@ -266,8 +276,12 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const analysis = body.degraded && locale !== "tr" ? { urgency: body.analysis?.urgency } as NonNullable<AnalyzeBody["analysis"]> : body.analysis ?? {};
       if (analysis.urgency === "emergency") { push({ kind: "emergency", text: analysis.emergencyMessage || t.emergency }); return; }
       if (body.action?.type === "provider_application") { void startUsta(); return; }
-      if (body.action?.type === "orders" && body.action.href) { push({ kind: "text", text: t.orders, link: { href: body.action.href, label: t.ordersLink } }); return; }
+      if (body.action?.type === "orders" && body.action.href) { push({ kind: "text", text: locale === "tr" && analysis.summary ? analysis.summary : t.orders, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
       if (body.action?.href) { push({ kind: "text", text: analysis.summary || t.followUp, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
+      // Usta önermeden önce kısa değerlendirme ve güvenli ilk adımlar (en fazla üç): müşteri ne yapacağını bilir.
+      const steps = (analysis.safeFirstSteps ?? []).slice(0, 3);
+      const guidance = analysis.summary && (body.matches?.length || body.services?.length) ? [analysis.summary, ...steps.map(step => `• ${step}`)].join("\n") : "";
+      if (guidance) push({ kind: "text", text: guidance });
       const now = Date.now();
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
       const rawIssue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
@@ -358,13 +372,15 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   }, []);
 
   const send = useCallback((raw: string) => {
-    const text = raw.replace(/\s+/g, " ").trim().slice(0, 600);
+    const typed = raw.replace(/\s+/g, " ").trim().slice(0, 600);
+    const withPhoto = Boolean(photoRef.current) && !expect;
+    const text = typed || (withPhoto ? t.photoAsk : "");
     if (!text || busy) return;
     speaker.stop();
     setDraft("");
     const last = turns[turns.length - 1];
     // Kod kişisel bilgidir: sohbette yıldızlı görünür.
-    push({ kind: "user", text: expect === "code" ? "••••••" : text });
+    push({ kind: "user", text: expect === "code" ? "••••••" : withPhoto ? `📷 ${text}` : text });
     if (expect) { void handleUstaAnswer(text); return; }
     // Sohbette sipariş: "onayla" son adıma geçer; adrese benzeyen metin adres olur; başka bir şey yeni soru sayılır.
     if (order) {
@@ -394,6 +410,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       if (option) { if (last.kind === "ask-district") chooseUstaDistrict(option); else chooseCategory(option); return; }
     }
     if (detectAssistantIntent(text)?.action.type === "provider_application") { void startUsta(); return; }
+    // "Ödeme nasıl?", "kapı kodu ne?" gibi sorular için ilçe sorulmaz; cevap doğrudan gelir.
+    if (locale === "tr" && !withPhoto && isPlatformQuestion(text)) { void ask(text, districtName ?? ""); return; }
     if (!districtName) {
       setPending(text);
       push({ kind: "text", text: t.loc.ask }, { kind: "ask-location" });
@@ -438,6 +456,20 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     drop("ask-category");
     usta.current.category = option;
     push({ kind: "user", text: option.name }, { kind: "text", text: t.usta.where }, { kind: "ask-district", purpose: "usta" });
+  }
+
+  async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("type");
+      const resized = await resizeImage(file);
+      if (!/^image\/(jpeg|png|webp)$/.test(resized.type) || resized.size > 7 * 1024 * 1024) throw new Error("type");
+      setPhoto(resized);
+    } catch {
+      say(t.photoFailed);
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -503,12 +535,23 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       <label className="sr-only" htmlFor="fuwi-input">{expect ? placeholders[expect] : t.input}</label>
       <input id="fuwi-input" dir="auto" value={draft} onChange={event => { if (handsFree.current) { handsFree.current = false; speaker.stop(); } setDraft(event.target.value); }} placeholder={expect ? placeholders[expect] : chatting ? t.placeholderChat : t.placeholderIdle} autoComplete={expect === "code" ? "one-time-code" : expect === "phone" ? "tel" : expect === "name" ? "name" : "off"}
         inputMode={expect === "code" ? "numeric" : expect === "phone" ? "tel" : "text"} enterKeyHint="send" maxLength={600} disabled={busy} />
+      {!expect && (photo && photoUrl ? (
+        <button type="button" className="fuwi-mini-photo has-photo" aria-label={t.photoRemove} title={t.photoRemove} onClick={() => setPhoto(null)} disabled={busy}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- yerel önizleme (blob:), optimize edilecek uzak görsel değil */}
+          <img src={photoUrl} alt="" /><X size={12} aria-hidden className="fuwi-photo-x" />
+        </button>
+      ) : (
+        <label className="fuwi-mini-photo" aria-label={t.photo} title={t.photo} data-disabled={busy || undefined}>
+          <input type="file" accept="image/*" className="sr-only" onChange={event => void pickPhoto(event)} disabled={busy} />
+          <Camera size={18} aria-hidden />
+        </label>
+      ))}
       {chatting && dictation.supported && !expect && (
         <button type="button" className="fuwi-mini-mic" aria-label={micLabel} aria-pressed={listening} onClick={toggleMic} disabled={busy || dictation.transcribing}>
           {listening ? <Square size={16} aria-hidden /> : <Mic size={18} aria-hidden />}
         </button>
       )}
-      <button type="submit" className="fuwi-send" aria-label={t.send} disabled={busy || !draft.trim()}><ArrowRight size={20} aria-hidden /></button>
+      <button type="submit" className="fuwi-send" aria-label={t.send} disabled={busy || (!draft.trim() && !(photo && !expect))}><ArrowRight size={20} aria-hidden /></button>
     </form>
   );
 

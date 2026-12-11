@@ -13,8 +13,8 @@ test.describe("direct purchase entry", () => {
     await expect(page.getByRole("search", { name: "Fuwi'ye sor" }).getByRole("button", { name: "Gönder", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Usta ol", exact: true }).click();
     // Usta başvurusu aynı sohbette: giriş yapmamış kişi telefonla girişe yönlendirilir, dönünce sohbet kaldığı yerden sürer.
-    await expect(page.getByRole("log")).toContainText("belgelerin ve Face ID");
-    await expect(page.getByRole("log").getByRole("link", { name: "Telefonla giriş yap" })).toHaveAttribute("href", /next=%2F%3Ffuwi%3Dusta/);
+    await expect(page.getByRole("log")).toContainText("belgelerin, Face ID");
+    await expect(page.getByRole("log").getByRole("link", { name: "Giriş yap", exact: true })).toHaveAttribute("href", /next=%2F%3Ffuwi%3Dusta/);
     await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });
@@ -56,6 +56,28 @@ test.describe("direct purchase entry", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     }
   });
+  test("Fuwi answers platform questions at once and sends a photo of the problem", async ({ page }) => {
+    skipUnlessLocalSupabase();
+    await page.addInitScript(() => localStorage.setItem("fuwu:district", "Kadıköy"));
+    await page.goto("/");
+    const log = page.getByRole("log");
+    // Platform sorusu: ilçe sorulmadan, bilgi tabanından doğru cevap.
+    await page.getByRole("textbox", { name: "Ne lazım?" }).fill("Ödeme nasıl yapılıyor?");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    await expect(log).toContainText(/ustana nakit|kartınla online/, { timeout: 30_000 });
+    await expect(log.getByRole("button", { name: "Konumumu kullan" })).toHaveCount(0);
+    // Fotoğraf: küçültülüp sorunun yanında gönderilir; önizleme kaldırılabilir.
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAH0lEQVR4XmM8UaHBQApgIkUxCIxqIAaMhhIxgPahBACAnAGI48ql1AAAAABJRU5ErkJggg==", "base64");
+    await page.locator('.fuwi-composer input[type="file"]').setInputFiles({ name: "lavabo.png", mimeType: "image/png", buffer: png });
+    await expect(page.getByRole("button", { name: "Fotoğrafı kaldır" })).toBeVisible();
+    await page.getByRole("textbox", { name: /Ne lazım|Yaz/ }).first().fill("Lavabonun altından su damlıyor");
+    // Chromium dosya içeren gövdeyi Playwright'a vermez; isteğin gidip önizlemenin temizlenmesi doğrulanır.
+    const analyze = page.waitForRequest(request => request.url().includes("/api/ai-assistant/analyze") && request.method() === "POST");
+    await page.getByRole("button", { name: "Gönder", exact: true }).click();
+    expect((await analyze).headers()["content-type"] ?? "").toContain("multipart/form-data");
+    await expect(page.getByRole("button", { name: "Fotoğrafı kaldır" })).toHaveCount(0);
+    await expect(log.getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+  });
   test("Fuwi finds the customer's district from location and sends the point for distance", async ({ page, baseURL }) => {
     skipUnlessLocalSupabase();
     await page.context().grantPermissions(["geolocation"], { origin: baseURL });
@@ -94,7 +116,7 @@ test.describe("direct purchase entry", () => {
       expect((await page.goto(`/services?category=${category.slug}&district=Kad%C4%B1k%C3%B6y`))?.status()).toBe(200);
       await expect(page.getByRole("heading",{name:category.name,exact:true,level:1})).toBeVisible();
       await expect(page.getByRole("navigation",{name:"Hizmet kategorileri"}).locator('[aria-current="page"]')).toHaveAttribute("href",`/services?category=${category.slug}&district=Kad%C4%B1k%C3%B6y`);
-      await expect(page.locator('.catalog-payment-note:visible')).toContainText("Online güvenli ödeme");
+      await expect(page.locator('.catalog-payment-note:visible')).toContainText(/Online güvenli ödeme|nakit ya da IBAN/);
       const links=await page.locator('.commerce-service-card:visible h3 a').evaluateAll(elements=>elements.map(element=>(element as HTMLAnchorElement).search));
       expect(links.every(query=>new URLSearchParams(query).get('district')==='Kadıköy')).toBe(true);
     }

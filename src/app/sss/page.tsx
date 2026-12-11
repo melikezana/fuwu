@@ -26,7 +26,7 @@ const groups: FaqGroup[] = [
       { q: "FUWU nasıl çalışır?", a: <>Hizmetini seçersin, kapsamını ve fiyatını görürsün, ustanın takviminden sana uyan saati alırsın. Adımlar <Link href={appRoutes.howItWorks}>Nasıl Çalışır</Link> bölümünde.</> },
       { q: "Hizmeti nasıl satın alırım?", a: <>Hizmet sayfasında paketini seçersin, istersen ekstra eklersin (örneğin fırın içi temizliği), ustanı ve boş saatini seçip adresini yazarsın. “Siparişi Onayla” dediğinde randevun oluşur. <Link href={appRoutes.services}>Hizmetlere göz at</Link>.</> },
       { q: "Ödemeyi ne zaman ve nasıl yaparım?", a: pay.how },
-      { q: "FUWU hizmet bedeli nedir?", a: "Gördüğün fiyatın içinde yer alan platform payıdır: güvenli ödeme, sipariş takibi ve destek için alınır. Sonradan ayrıca eklenmez; sipariş özetinde, sözleşmende ve faturanda ayrı satır olarak görünür." },
+      { q: "FUWU hizmet bedeli nedir?", a: pay.fee },
       { q: "Ekstralar nedir?", a: "Paketin yanında aynı randevuda yaptırabileceğin ek işlerdir: cam silme, ütü, ek taşıyıcı gibi. Her ekstranın fiyatı ve kapsamı satın almadan önce yazar; seçtiğin ekstralar siparişine sabitlenir." },
       { q: "Fiyatın içinde neler var?", a: "Hizmet sayfasında yazan kapsam ve ustanın işçiliği. Kapsam dışı bir iş gerekirse usta önce sana sorar; onayın olmadan ek ücret çıkmaz." },
       { q: "Hangi ilçelerde hizmet var?", a: <>İstanbul ilçelerinde. <Link href={appRoutes.services}>Hizmetler</Link> sayfasında ilçeni seçerek o bölgede çalışan ustaları görebilirsin.</> },
@@ -52,7 +52,7 @@ const groups: FaqGroup[] = [
     title: "Ustalar için",
     items: [
       { q: "Nasıl usta olurum?", a: <><Link href={appRoutes.providerApplication}>Usta Ol</Link> formunu doldurursun. Başvurun ve belgelerin incelendikten sonra profilin ve hizmet mağazan yayına alınır.</> },
-      { q: "Kazancımı nasıl alırım?", a: "İş tamamlanıp müşteri teslim kodunu verdikten sonra hak edişin ödeme kuruluşu üzerinden kendi adına doğrulanmış hesabına aktarılır." },
+      { q: "Kazancımı nasıl alırım?", a: pay.earnings },
     ],
   },
 ];

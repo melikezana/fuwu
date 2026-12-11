@@ -18,6 +18,10 @@ export function paymentCopy(card = onlineCardLive()) {
         firstOrder: "Online güvenle öde; paran iş bitene kadar ustaya geçmez",
         securityTitle: "3D Secure ödeme",
         security: "Kartın, bankanın gönderdiği şifreyle doğrulanır. Ödemesi onaylanmayan randevu kesinleşmez.",
+        fee: "Gördüğün fiyatın içinde yer alan platform payıdır: güvenli ödeme, sipariş takibi ve destek için alınır. Sonradan ayrıca eklenmez; sipariş özetinde, sözleşmende ve faturanda ayrı satır olarak görünür.",
+        earnings: "İş tamamlanıp müşteri teslim kodunu verdikten sonra hak edişin ödeme kuruluşu üzerinden kendi adına doğrulanmış hesabına aktarılır.",
+        cancelMoney: "Kartla ödediysen iaden sipariş ekranında izlenir.",
+        catalogNote: "Fiyat baştan belli · Randevu ustanın gerçek takviminden · Online güvenli ödeme · Paran iş bitene kadar güvencede",
       }
     : {
         how: "Önce hizmet, sonra ödeme: iş bitince sabit tutarı ustana nakit verirsin ya da IBAN’ına gönderirsin. Ustanın IBAN’ı iş başlayınca sipariş sayfanda görünür. İş bitmeden ödeme yapma.",
@@ -27,5 +31,9 @@ export function paymentCopy(card = onlineCardLive()) {
         firstOrder: "İş bitince ustana nakit ya da IBAN ile öde; iş bitmeden ödeme yok",
         securityTitle: "Önce hizmet, sonra ödeme",
         security: "Şimdilik ödeme iş bittikten sonra ustaya nakit ya da IBAN ile yapılır. Kartla online ödeme yakında.",
+        fee: "Gördüğün fiyatın içinde yer alan platform payıdır: usta doğrulaması, sipariş takibi ve destek için alınır. Sonradan ayrıca eklenmez.",
+        earnings: "Müşteri iş bitince ücreti doğrudan sana nakit verir ya da IBAN’ına gönderir. IBAN’ını Usta Paneli’ndeki ödeme bilgilerine eklersin; müşteri onu iş başlayınca sipariş sayfasında görür.",
+        cancelMoney: "Ödeme iş bittikten sonra yapıldığı için iptalde para iadesi gerekmez.",
+        catalogNote: "Fiyat baştan belli · Randevu ustanın gerçek takviminden · İş bitince ustaya nakit ya da IBAN ile ödersin",
       };
 }

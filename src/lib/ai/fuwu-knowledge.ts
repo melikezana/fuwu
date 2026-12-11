@@ -1,0 +1,205 @@
+import type { AssistantAnalysis } from "@/lib/ai/assistant-schema";
+import type { AssistantAction } from "@/lib/ai/intents";
+import { detectCategory, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
+import { foldText, playbookPrompt } from "@/lib/ai/home-playbooks";
+import { onlineCardLive, paymentCopy } from "@/lib/commerce/payment-copy";
+import { appRoutes } from "@/lib/constants/navigation";
+
+/**
+ * Fuwi'nin FUWU hakkındaki bilgisi: tek kaynak. Hem yapay zekâya talimat olarak verilir (uydurmasın diye),
+ * hem de "ödeme nasıl", "kapı kodu ne" gibi platform sorularını yapay zekâya gitmeden, anında ve doğru
+ * yanıtlamak için kullanılır. Metinler sitedeki SSS ile aynı kaynaktan (payment-copy) beslenir; kart ödemesi
+ * açılınca cevaplar kendiliğinden değişir.
+ */
+type Fact = {
+  id: string;
+  topic: string;
+  answer: (pay: ReturnType<typeof paymentCopy>) => string;
+  steps?: string[];
+  action?: AssistantAction;
+  /** Sadeleştirilmiş metinde aranır (foldText). */
+  patterns: RegExp[];
+};
+
+const ordersAction: AssistantAction = { type: "orders", href: appRoutes.orders, label: "Siparişlerimi aç" };
+const supportAction: AssistantAction = { type: "support", href: appRoutes.contact, label: "Bize yaz" };
+
+export const fuwuFacts: Fact[] = [
+  {
+    id: "fuwi",
+    topic: "Fuwi kim",
+    answer: () => "Ben Fuwi, FUWU'nun yapay zekâ asistanıyım. Sorununu yazarak, mikrofona konuşarak ya da fotoğrafını göstererek anlatırsan ilk değerlendirmeyi yapar, güvenli ilk adımları söyler ve sana uygun sabit fiyatlı hizmeti, ustayı ve en yakın boş saati bulurum. Kesin teşhisi usta yerinde koyar.",
+    patterns: [/\b(sen kimsin|sen nesin|kimsin sen)\b/, /fuwi (kim|nedir|ne yapar|ne ise)/, /\b(bot|robot) musun|yapay zeka misin|insan misin|gercek (kisi|insan) mi/],
+  },
+  {
+    id: "how-it-works",
+    topic: "FUWU nasıl çalışır",
+    answer: pay => `Hizmetini seçersin, kapsamını ve sabit fiyatını baştan görürsün; ilçende çalışan ustalardan birini ve boş saatini seçip adresini yazarsın. Usta yola çıkınca canlı konumunu görürsün; kapıda kimliğini Face ID ile doğrular, sen kapı kodunu verince iş başlar. ${pay.journey}`,
+    steps: ["Bana sorununu anlat ya da Hizmetler'den seç.", "Ustanı ve saatini seç, adresini yaz.", "Usta gelince kapı kodunu ver; iş bitince öde ve onayla."],
+    patterns: [/(fuwu|fuwi|uygulama|site|sistem)\w*.{0,25}(nasil (calis|isli|kullan)|ne ise yarar|nedir\b)/, /nasil (siparis|randevu|rezervasyon) (ver|olustur|al|yap)/, /nasil (hizmet|usta) (al|bul|cagir|ayarla)/, /nasil calisiyor(sunuz|nuz)?\b/],
+  },
+  {
+    id: "earnings",
+    topic: "Usta kazancı",
+    answer: pay => `${pay.earnings} Fiyatlarını ve çalışma saatlerini Usta Paneli'nden kendin belirlersin.`,
+    patterns: [/(kazanc|hak edis|hakedis)\w*/, /usta(ya|lar)?\b.{0,20}(para|odeme)\w*.{0,15}(nasil|ne zaman|alir|gecer)/, /(parami|odememi) (nasil|ne zaman) al/],
+  },
+  {
+    id: "payment",
+    topic: "Ödeme",
+    answer: pay => pay.how,
+    patterns: [/\bodeme(yi|ler)?\b/, /\bode(r|yecegim|yecek|nir|meli)\w*\b.{0,20}(nasil|ne zaman|kime|nereye)/, /(nasil|ne zaman|kime).{0,15}\bode/, /(kredi karti|kart(la|i)?|nakit|iban|havale|eft|taksit|pesin)\w*.{0,25}(gecer|kabul|olur|var mi|odeyebilir|ode|mi)/, /parayi (kime|ne zaman|nasil)/],
+  },
+  {
+    id: "price",
+    topic: "Fiyat ve ek ücret",
+    answer: pay => `Fiyatlar hizmet sayfasında sabit paket olarak baştan yazar; seçtiğin ekstraların fiyatı da önceden bellidir. Kapsam dışı bir iş gerekirse usta önce sana sorar, onayın olmadan ek ücret çıkmaz. Hizmet bedeli: ${pay.fee} Sorununu yazarsan uygun hizmeti ve başlangıç fiyatını göstereyim.`,
+    patterns: [/\b(fiyat|ucret)(lar|ler|i)?\b.{0,25}(nasil belirle|sabit mi|degisir mi|neden|ne kadar|nereden)/, /(ek|ekstra|fazla) (ucret|para)|sonradan (para|ucret)|hizmet bedeli|komisyon|kdv|fatura/],
+  },
+  {
+    id: "door-code",
+    topic: "Kapı kodu",
+    answer: () => "Kapı kodu, ustanın gerçekten yanında olduğunu doğrular. Usta kapıya gelip Face ID ile kimliğini onaylar; ikinizin konumu yan yana görününce 6 haneli kod sipariş ekranında kendiliğinden çıkar. Konum çalışmıyorsa sipariş ekranında “Konum çalışmıyor mu?” → “Usta yanımda, kodu göster”e dokun. Kodu yalnızca usta yanındayken söyle; hizmet bu kodla başlar.",
+    action: ordersAction,
+    patterns: [/kapi kod|teslim kod|baslama kod|(6|alti) haneli/, /\bkod(u)?\b.{0,20}(gelmedi|cikmadi|nerede|gorunmuyor|nedir|ne ise|neden|niye|kime|soyle)/],
+  },
+  {
+    id: "account",
+    topic: "Hesap ve giriş",
+    answer: () => "Giriş şifresizdir: e-postana ya da telefonuna gelen kodla (sitede ayrıca Google hesabınla) girersin. Kod gelmediyse bir dakika bekleyip yeniden iste ve e-postanın gereksiz (spam) klasörüne de bak. Hesabını silmek istersen Hesabım › Hesabı sil; süren bir siparişin varsa önce tamamlanması ya da iptali gerekir.",
+    patterns: [/giris yapamiyorum|(kod|sms|mail|e-?posta)\w*.{0,15}(gelmiyor|gelmedi|ulasmadi)|nasil (uye|kayit|giris)|uye ol|hesap (ac|olustur)|sifre(m|mi)?\b/, /hesab(im|imi|i)?\b.{0,15}(sil|kapat|dondur)|(uyelik|uyelig)\w*.{0,10}(cik|sil|iptal|kapat)|kisisel veri|kvkk/],
+  },
+  {
+    id: "cancel",
+    topic: "İptal ve saat değişikliği",
+    answer: pay => `Usta hizmete başlayana kadar siparişini Siparişlerim'den ücretsiz iptal edebilirsin. Saati değiştirmek istersen sipariş ekranından ustana yaz; uymazsa iptal edip yeni bir saat seçebilirsin. ${pay.cancelMoney}`,
+    action: ordersAction,
+    patterns: [/\biptal\b|\biptal (et|edebilir)|vazgec/, /(randevu|siparis|saat|tarih)\w*.{0,20}(degis|ertele|kaydir|ileri al|geri al)/, /\bertele/],
+  },
+  {
+    id: "face-id",
+    topic: "Face ID doğrulaması",
+    answer: () => "Usta işe başlamadan önce kayıtlı telefonunda Face ID ya da parmak iziyle onay verir. Böylece kapına gelen kişinin siparişi kabul eden usta (ya da onun kayıtlı ekip üyesi) olduğu doğrulanır. Doğrulama ustanın telefonunda yapılır; yüz verisi FUWU'ya gelmez.",
+    patterns: [/face ?id|yuz tanima|parmak izi|biyometri/, /(gelen (kisi|adam)|kapidaki).{0,25}(usta mi|gercek|dogru kisi)/, /usta(nin)? kimli\w*.{0,20}(dogrula|kontrol|nasil)/],
+  },
+  {
+    id: "location",
+    topic: "Canlı konum",
+    answer: () => "Usta “Yola Çıktım” dediğinde haritada canlı konumunu ve tahmini varış süresini görürsün. Senin konumun yalnızca sipariş sürerken, kapı kodunun doğru anda çıkması için kullanılır; konum geçmişi tutulmaz.",
+    action: ordersAction,
+    patterns: [/canli konum|haritada (gor|takip)/, /\bkonum(um|umu|u)?\b.{0,25}(neden|niye|paylas|izin|aciliyor|kim gor|guvenli|istiyor)/],
+  },
+  {
+    id: "trust",
+    topic: "Ustaların güvenilirliği",
+    answer: () => "Ustalar başvuruda kimlik ve telefonla doğrulanır; mesleki belgeler gerektiğinde ekibimizce incelenir ve ancak onaylanan usta yayına alınır. Kapıda Face ID ve kapı kodu ile doğru kişinin geldiği doğrulanır. Yorumları yalnızca o işi yaptırmış müşteriler yazabilir.",
+    patterns: [/(usta(lar)?|kisi(ler)?|calisan(lar)?)\w*.{0,20}(guvenilir|guvenli mi|kontrol ediliyor|dogrulan|sabika|belge)/, /guvenilir mi|guvenebilir miyim|dolandir/],
+  },
+  {
+    id: "reviews",
+    topic: "Puan ve yorum",
+    answer: () => "İş bitince ustayı puanlayıp yorum yazabilirsin; yorumu yalnızca o işi yaptırmış müşteri yazabilir. Usta da seni puanlar (nezaket, adres doğruluğu, iletişim).",
+    patterns: [/\b(puan|yorum)\w*.{0,20}(nasil|ver|yaz|gercek|sahte)/, /degerlendir(me|ebilir)/],
+  },
+  {
+    id: "contact-provider",
+    topic: "Ustayla iletişim",
+    answer: () => "Sipariş ekranından ustana mesaj yazabilirsin; usta da sana aynı yerden döner. Kapı kodunu ve ödeme bilgisini de aynı ekranda görürsün.",
+    action: ordersAction,
+    patterns: [/usta(m|mi|ya|yla|yi|nin)?\b.{0,12}(ara(yabilir|mak)|arama|yaz(abilir|mak)|mesaj|iletisim|numara|telefon|ulas)/, /(mesaj at|yazis|ulas)\w*.{0,12}usta/],
+  },
+  {
+    id: "support",
+    topic: "Destek ve şikâyet",
+    answer: () => "Sipariş ekranındaki “Sorun Bildir” alanından kayıt açabilir ya da İletişim sayfasından bize yazabilirsin; ekibimiz döner. Can ya da mal güvenliğini tehdit eden bir durum varsa önce 112'yi ara.",
+    action: supportAction,
+    patterns: [/sikayet|sorun bildir|musteri hizmet|canli destek|destek (al|ekib|hatt)|kime (ulas|yaz|basvur)|yetkili(yle)? (gorus|konus)/],
+  },
+  {
+    id: "quality",
+    topic: "Memnuniyet ve hasar",
+    answer: () => "İş beklediğin gibi olmadıysa tamamlanma onayı vermeden önce sipariş ekranındaki “Sorun Bildir” ile kayıt aç; ekibimiz ustayla birlikte inceler. Fotoğraf eklemen incelemeyi hızlandırır.",
+    action: supportAction,
+    patterns: [/\bgaranti|memnun (kalmaz|degil|olmaz)|(kotu|eksik|yarim) (is|birak)|hasar|zarar ver|(kirdi|bozdu|cizdi)\b/],
+  },
+  {
+    id: "districts",
+    topic: "Hizmet bölgesi",
+    answer: () => "Şu an İstanbul'da hizmet veriyoruz. İlçeni yazarsan o bölgede çalışan ustaları ve en yakın boş saati göstereyim.",
+    patterns: [/hangi (ilce|semt|sehir|bolge|il)\w*/, /nerelerde|istanbul disi|(ankara|izmir|bursa|antalya|kocaeli)\w*.{0,20}(var mi|hizmet|gel)/, /(ilce|semt)\w*.{0,15}(hizmet|var mi|geliyor mu)/],
+  },
+  {
+    id: "timing",
+    topic: "Ne zaman gelir",
+    answer: () => "Ustaların boş saatleri takvimlerinde görünür; ilçene göre bugün ya da en yakın uygun saati gösteririm. Ne yaptırmak istediğini ve ilçeni yazar mısın? Verilmiş bir siparişin varsa ustanın konumunu ve varış süresini Siparişlerim'de görürsün.",
+    patterns: [/(bugun|hemen|ayni gun|aksam|gece|hafta sonu|pazar|cumartesi|yarin)\w*.{0,25}(gelir mi|gelebilir|var mi|calisiyor mu|musait|bakar mi)/, /ne zaman gel(ir|ebilir)\b/],
+  },
+];
+
+const base: Omit<AssistantAnalysis, "summary" | "likelyIssue" | "safeFirstSteps"> = {
+  category: "unknown", urgency: "low", confidence: 0.9, avoidDoing: [], professionalNeeded: false, emergencyMessage: null, followUpQuestions: [], providerSearchRecommended: false,
+};
+
+/** İstemcide: mesaj bir platform sorusu mu (ilçe sormadan doğrudan gönderilir). */
+export function isPlatformQuestion(message: string) {
+  if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return false;
+  const folded = foldText(message);
+  return fuwuFacts.some(item => item.patterns.some(pattern => pattern.test(folded)));
+}
+
+/**
+ * Platform sorusunu yerel bilgiyle yanıtlar. Mesaj bir arıza ya da iş anlatıyorsa (kategori bulunuyorsa) veya acil
+ * işaret varsa null döner: o mesaj yapay zekâya / arıza değerlendirmesine gider.
+ */
+export function answerPlatformQuestion(message: string, card = onlineCardLive()): { analysis: AssistantAnalysis; action?: AssistantAction } | null {
+  if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return null;
+  const folded = foldText(message);
+  const fact = fuwuFacts.find(item => item.patterns.some(pattern => pattern.test(folded)));
+  if (!fact) return null;
+  const pay = paymentCopy(card);
+  return {
+    analysis: { ...base, summary: fact.answer(pay), likelyIssue: fact.topic, safeFirstSteps: fact.steps ?? [] },
+    ...(fact.action ? { action: fact.action } : {}),
+  };
+}
+
+/** Kategori rehberi: modelin doğru kategoriyi seçmesi için Türkiye'deki günlük ifadeler. */
+const categoryGuide = [
+  "electric: priz, sigorta/kaçak akım rölesi, avize, lamba, aydınlatma, kablo, elektrik kesintisi",
+  "plumbing: musluk/batarya, lavabo-gider-klozet tıkanıklığı, rezervuar, su kaçağı, boru, petek/kalorifer, donmuş boru",
+  "white_goods: klima, kombi, şofben/termosifon, çamaşır ve bulaşık makinesi, buzdolabı, fırın",
+  "locksmith: kapıda kalma, kilit/barel değişimi, kapı açma",
+  "cleaning: ev/ofis temizliği, taşınma ve inşaat sonrası temizlik, cam, halı-koltuk yıkama (halı yıkama da cleaning)",
+  "painting: boya badana, alçı, rötuş, küf ve nem sonrası boya",
+  "furniture: mobilya montajı, TV/raf/ayna duvara asma, perde-korniş",
+  "moving: evden eve nakliye, eşya taşıma",
+  "pool_garden: havuz bakımı, bahçe/çim/ağaç budama, sulama",
+  "renovation: fayans, seramik, parke, mutfak/banyo yenileme, tadilat",
+].join("\n");
+
+/**
+ * Sistem talimatına eklenen bilgi bölümü. Sabit metindir (önbelleğe alınır); yalnızca ödeme durumu değişince değişir.
+ */
+export function fuwuKnowledgePrompt(card = onlineCardLive()) {
+  const pay = paymentCopy(card);
+  const facts = fuwuFacts.map(fact => `- ${fact.topic}: ${fact.answer(pay)}`).join("\n");
+  return `
+
+FUWU HAKKINDA BİLDİKLERİN (yalnızca bunlara dayan; burada olmayan bir FUWU kuralı, fiyat, süre ya da kampanya uydurma):
+${facts}
+
+FUWU'nun nasıl çalıştığıyla ilgili sorular (ödeme, iptal, kapı kodu, Face ID, konum, usta olmak, destek) kapsam içidir:
+summary alanında yukarıdaki bilgiyle kısa ve net cevap ver; category "unknown", professionalNeeded false,
+providerSearchRecommended false olsun. Bilgin yoksa tahmin etme; destek ekibine yazmasını öner.
+
+KATEGORİ REHBERİ (category alanı için):
+${categoryGuide}
+
+UZMAN NOTLARI (Türkiye'deki evlerde sık sorunlar; dayanak bilgidir, kullanıcının durumuna uyarlayarak kullan):
+${playbookPrompt()}
+
+ÜSLUP: Türkçede samimi "sen" dili kullan, kısa cümleler kur. Önce kullanıcının asıl sorusunu yanıtla, sonra
+gerekiyorsa en fazla iki net soru sor (ilçe, ne zamandan beri, marka/model, fotoğraf). Aynı soruyu tekrar sorma;
+önceki mesajlarda verilen bilgiyi kullan. Fotoğraf varsa gördüğün şeyi kısaca söyle (ör. "fotoğrafta sifonun
+altında su birikmiş görünüyor"). Kış aylarında kombi, petek ve donan borular sık görülür; bunu dikkate al.`;
+}

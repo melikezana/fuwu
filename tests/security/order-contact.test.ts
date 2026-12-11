@@ -70,7 +70,9 @@ describe("Fuwi guided intents", () => {
     for (const text of ["Usta olmak istiyorum", "FUWU'da hizmet vermek istiyorum", "usta başvurusu nasıl yapılır", "Fuwu'da çalışmak istiyorum"]) {
       const intent = detectAssistantIntent(text);
       expect(intent?.action.type, text).toBe("provider_application");
-      expect(intent?.analysis.safeFirstSteps.length).toBeGreaterThanOrEqual(4);
+      // Kısa ve nokta atışı: adımlar tek tek sorulur, ilk cevapta liste yok.
+      expect(intent?.analysis.summary).toMatch(/Face ID/);
+      expect(intent?.analysis.followUpQuestions).toEqual(["Hangi işi yapıyorsun?"]);
     }
     expect(detectAssistantIntent("Siparişim nerede?")?.action.type).toBe("orders");
     expect(detectAssistantIntent("Mutfak lavabosu su sızdırıyor")).toBeNull();

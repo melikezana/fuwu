@@ -20,7 +20,7 @@ export const metadata: Metadata = createPageMetadata({
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${seoConfig.siteUrl}/#organization`, name: seoConfig.brandName, url: seoConfig.siteUrl, logo: `${seoConfig.siteUrl}/icons/fuwu-icon-512.png`, areaServed: { "@type": "City", name: "İstanbul" }, sameAs: ["https://instagram.com/fuwuapp"] },
+    { "@type": "Organization", "@id": `${seoConfig.siteUrl}/#organization`, name: seoConfig.brandName, url: seoConfig.siteUrl, logo: `${seoConfig.siteUrl}/icons/fuwu-logo-512.png`, areaServed: { "@type": "City", name: "İstanbul" }, sameAs: ["https://instagram.com/fuwuapp"] },
     { "@type": "WebSite", "@id": `${seoConfig.siteUrl}/#website`, name: seoConfig.siteName, url: seoConfig.siteUrl, inLanguage: "tr-TR", publisher: { "@id": `${seoConfig.siteUrl}/#organization` } },
   ],
 };

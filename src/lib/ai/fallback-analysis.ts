@@ -1,4 +1,5 @@
 import type { AssistantAnalysis, AssistantCategory } from "@/lib/ai/assistant-schema";
+import { matchPlaybook, playbookAnalysis } from "@/lib/ai/home-playbooks";
 
 /**
  * Yapay zekâ servisine ulaşılamadığında (kota, ağ, anahtar) kullanıcıyı boş bırakmayan kural tabanlı
@@ -15,8 +16,8 @@ const normalize = (value: string) =>
 
 const turkishKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = [
   ["electric", ["elektrik", "priz", "sigorta", "pano", "kablo", "lamba", "avize", "aydinlatma", "kacak akim", "salter", "anahtar yanmiyor", "isik"]],
-  ["plumbing", ["tesisat", "musluk", "batarya", "lavabo", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "klozet", "rezervuar", "sifon", "boru", "kombi su", "sofben", "su kacir", "su damli"]],
-  ["white_goods", ["klima", "camasir makinesi", "bulasik makinesi", "buzdolabi", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator"]],
+  ["plumbing", ["tesisat", "musluk", "batarya", "lavabo", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "klozet", "rezervuar", "sifon", "boru", "petek", "kalorifer", "radyator", "sofben", "su kacir", "su damli"]],
+  ["white_goods", ["klima", "kombi", "camasir makinesi", "bulasik makinesi", "buzdolabi", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator"]],
   ["locksmith", ["kilit", "kilid", "anahtar", "kapida kaldim", "kapi acma", "cilingir", "barel", "kapi kilitli"]],
   ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kir", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "kuf"]],
   ["painting", ["boya", "badana", "duvar", "rotus", "alci", "tavan lekesi", "dokulme", "macun"]],
@@ -127,6 +128,16 @@ function detectExplicitServiceIntent(haystack: string): AssistantCategory | null
   return null;
 }
 
+// Kısa kökler (çim, kir, ışık…) yalnızca sözcük başında sayılır: "kazancımı" çime, "seçim" çime gitmez.
+const shortKeywordPatterns = new Map<string, RegExp>();
+function keywordHit(haystack: string, keyword: string) {
+  // Arapça ön ekler (ال، م) kökü sözcük ortasına taşıdığı için kural yalnızca Latin harfli köklere uygulanır.
+  if (keyword.length > 4 || !/^[a-z]+$/.test(keyword)) return haystack.includes(keyword);
+  let pattern = shortKeywordPatterns.get(keyword);
+  if (!pattern) { pattern = new RegExp(`(^|[^\\p{L}\\p{N}])${keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u"); shortKeywordPatterns.set(keyword, pattern); }
+  return pattern.test(haystack);
+}
+
 export function detectCategory(text: string): AssistantCategory {
   const haystack = normalize(text);
   const explicitIntent = detectExplicitServiceIntent(haystack);
@@ -134,7 +145,7 @@ export function detectCategory(text: string): AssistantCategory {
   let best: AssistantCategory = "unknown";
   let bestScore = 0;
   for (const [category, keywords] of categoryKeywords) {
-    const score = keywords.reduce((total, keyword) => total + (haystack.includes(keyword) ? 1 : 0), 0);
+    const score = keywords.reduce((total, keyword) => total + (keywordHit(haystack, keyword) ? 1 : 0), 0);
     if (score > bestScore) {
       best = category;
       bestScore = score;
@@ -171,6 +182,16 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
   const category = detected === "unknown" && input.categoryHint ? input.categoryHint : detected;
   const emergency = hasEmergencySignal(own !== "unknown" ? input.message : [input.message, ...(input.history ?? [])].join(" "));
   const known = category !== "unknown";
+
+  // Sık görülen arızalar için uzman bilgisi (kombi basıncı, sigorta atması, tıkanıklık…): genel kategori
+  // metni yerine o soruna özel güvenli adımlar. Son mesaj iş anlatmıyorsa ("evet", "Kadıköy") geçmişe bakılır.
+  if (!emergency) {
+    // Geçmişte iş anlatan en son mesaj kullanılır (kategori seçimiyle aynı kural).
+    const topic = own !== "unknown" || matchPlaybook(input.message) ? input.message
+      : [...(input.history ?? [])].reverse().find(item => detectCategory(item) !== "unknown" || matchPlaybook(item)) ?? input.message;
+    const playbook = matchPlaybook(topic, category);
+    if (playbook) return playbookAnalysis(playbook);
+  }
 
   return {
     summary: emergency

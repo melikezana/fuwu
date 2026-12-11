@@ -26,7 +26,8 @@ import {
 } from "@/lib/ai/guardrails";
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
-import { requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { answerPlatformQuestion, fuwuKnowledgePrompt } from "@/lib/ai/fuwu-knowledge";
 import { availableProviders } from "@/lib/ai/circuit";
 import { recordAiOutcome } from "@/lib/ai/health";
 import { recommendServices } from "@/lib/ai/service-recommendations";
@@ -126,6 +127,7 @@ type OpenAiResponsesPayload = {
   instructions: string;
   max_output_tokens: number;
   model: string;
+  reasoning?: { effort: "low" };
   store: false;
   text: {
     format: {
@@ -830,6 +832,11 @@ async function persistAssistantExchange(
   }
 }
 
+/** Fuwi'nin talimatı: güvenlik kuralları + FUWU bilgi tabanı ve uzman notları + yanıt dili. */
+function fuwiInstructions(locale: FuwiLocale) {
+  return fuwuAssistantSystemPrompt + fuwuKnowledgePrompt() + localeInstruction(locale);
+}
+
 const assistantSchemaName = "fuwu_ai_assistant_analysis";
 const assistantSchemaDescription = "FUWU ev hizmeti ilk değerlendirme sonucu.";
 
@@ -861,11 +868,13 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
 
     try {
       if (config.provider === "openai") {
+        const effort = openAiReasoningEffort(config.model);
         const openAiResult = await callOpenAi({
           input,
-          instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
-          max_output_tokens: 1200,
+          instructions: fuwiInstructions(parsedRequest.locale),
+          max_output_tokens: openAiOutputBudget(config.model, 1200),
           model: config.model,
+          ...(effort ? { reasoning: { effort } } : {}),
           store: false,
           text: {
             format: {
@@ -885,7 +894,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
       const result = await requestStructuredJson(
         {
           imageDataUrl: parsedRequest.imageDataUrl,
-          instructions: fuwuAssistantSystemPrompt + localeInstruction(parsedRequest.locale),
+          instructions: fuwiInstructions(parsedRequest.locale),
           maxOutputTokens: 1200,
           schema: assistantAnalysisJsonSchema as unknown as Record<string, unknown>,
           schemaDescription: assistantSchemaDescription,
@@ -955,6 +964,13 @@ export async function POST(request: NextRequest) {
   const intent = parsedRequest.message ? detectAssistantIntent(parsedRequest.message) : null;
   if (intent) {
     return assistantJson({ analysis: intent.analysis, action: intent.action, cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
+  }
+
+  // FUWU'nun işleyişiyle ilgili sorular (ödeme, iptal, kapı kodu, Face ID…) bilgi tabanından anında ve doğru yanıtlanır:
+  // yapay zekâ kredisi harcanmaz, uydurma riski olmaz. Arıza anlatan ya da fotoğraflı mesajlar yapay zekâya gider.
+  const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message) : null;
+  if (platform) {
+    return assistantJson({ analysis: platform.analysis, ...(platform.action ? { action: platform.action } : {}), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
   try {

@@ -38,7 +38,7 @@ describe("yapay zekâ kapısı · istek ve yanıt biçimi", () => {
     expect(payload.tool_choice).toEqual({ type: "tool", name: "fuwu_test" });
     expect(payload.tools[0].input_schema).toBe(request.schema);
     expect(payload.messages[0].content[0]).toEqual({ type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } });
-    expect(payload.system).toBe("sistem");
+    expect(payload.system).toEqual([{ type: "text", text: "sistem", cache_control: { type: "ephemeral" } }]);
   });
 
   it("desteklenmeyen görsel adresini sağlayıcıya göndermez", () => {
