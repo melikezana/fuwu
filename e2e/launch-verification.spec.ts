@@ -25,7 +25,7 @@ test.describe('CTO launch verification',()=>{
    expect((await db.from('provider_applications').select('status').eq('id',application.data!.id).single()).data?.status).toBe('pending');
    const adminPage=await adminContext.newPage();await loginWithEmailMagicLink(adminPage,{email:uniqueE2EEmail('launch-admin'),role:'admin',nextPath:'/admin/provider-applications/'+application.data!.id});
    adminPage.once('dialog',dialog=>dialog.accept());await adminPage.getByRole('button',{name:'Onayla',exact:true}).click();
-   await expect(adminPage.getByRole('status').filter({hasText:'Başvuru onaylandı. Belge ve yayın incelemesi ayrıca tamamlanmalı.'})).toBeVisible();
+   await expect(adminPage.getByRole('status').filter({hasText:'Başvuru onaylandı. Belge ve yayın incelemesi ayrıca tamamlanmalı.'})).toBeVisible({timeout:45_000}); // İlk sunucu işlemi test sunucusunda derlenirken 10 sn'yi aşabiliyor.
    await expect.poll(async()=>(await db.from('provider_applications').select('status').eq('id',application.data!.id).single()).data?.status).toBe('approved');
    const provider=await db.from('providers').select('id,user_id,category_id,district_id,is_active,is_approved').eq('user_id',owner).single();expect(provider.error).toBeNull();expect(provider.data).toMatchObject({user_id:owner,is_active:true,is_approved:true});
    const publicPage=await publicContext.newPage();await expectUnavailableProfile(publicPage,provider.data!.id); // Application approval never fabricates editorial approval.
