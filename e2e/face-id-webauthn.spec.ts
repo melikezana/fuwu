@@ -6,7 +6,7 @@ import { createCommerceFixture, ensureTestUserRole, getTestAdminClient, loginWit
 // Face ID onayı verir; sunucu kayıt ve onay imzalarını gerçekten doğrular. Müşterinin konumu kapalıyken "Usta yanımda"
 // ile kodu açar; usta o kodla işe başlar. WebAuthn alan adı ister (IP olmaz): usta tarafı uygulamayı localhost'tan açar.
 test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular, kodla işe başlar", async ({ browser, baseURL }) => {
- test.setTimeout(240_000);
+ test.setTimeout(420_000);
  skipUnlessLocalSupabase();
  const local = baseURL!.replace("127.0.0.1", "localhost");
  const providerEmail = uniqueE2EEmail("faceid-provider"), customerEmail = uniqueE2EEmail("faceid-customer");
@@ -16,45 +16,59 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
  expect(inserted.error).toBeNull();
  const status = async () => (await db.from("commerce_orders").select("status").eq("id", id).single()).data?.status;
 
- const providerContext = await browser.newContext({ baseURL: local }), customerContext = await browser.newContext();
+ // Her adımın kendi süresi var: takılırsa rapor hangi adımda takıldığını söyler. WebAuthn yalnızca odaktaki sayfada
+ // çalışır; bu yüzden müşteri sayfası Face ID adımları bittikten sonra açılır ve usta sayfası her onaydan önce öne alınır.
+ const providerContext = await browser.newContext({ baseURL: local });
+ const customerContext = await browser.newContext();
+ const step = { timeout: 60_000 };
  try {
-  const p = await providerContext.newPage(), c = await customerContext.newPage();
+  const p = await providerContext.newPage();
   const cdp = await providerContext.newCDPSession(p);
   await cdp.send("WebAuthn.enable");
   await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
 
-  // 1) Usta telefonunu ekler (Face ID kaydı).
-  await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: owner, role: "provider", nextPath: "/provider-dashboard/profile#face-id" });
-  await p.getByLabel("Bu telefonun adı").fill("E2E iPhone");
-  await p.getByRole("button", { name: "Bu telefonu ekle" }).click();
-  await expect(p.getByText("E2E iPhone eklendi", { exact: false })).toBeVisible({ timeout: 30_000 });
-  const devices = await db.from("provider_passkeys").select("id,label").eq("provider_id", prepared.provider.id).is("revoked_at", null);
-  expect(devices.data?.map(d => d.label)).toContain("E2E iPhone");
+  await test.step("usta telefonunu ekler (Face ID kaydı)", async () => {
+   await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: owner, role: "provider", nextPath: "/provider-dashboard/profile#face-id" });
+   await expect(p.getByRole("heading", { name: "Face ID ile işe başlama" })).toBeVisible(step);
+   await p.bringToFront();
+   await p.getByLabel("Bu telefonun adı").fill("E2E iPhone", step);
+   await p.getByRole("button", { name: "Bu telefonu ekle" }).click(step);
+   await expect(p.getByText("E2E iPhone eklendi", { exact: false })).toBeVisible(step);
+   const devices = await db.from("provider_passkeys").select("id,label").eq("provider_id", prepared.provider.id).is("revoked_at", null);
+   expect(devices.data?.map(d => d.label)).toContain("E2E iPhone");
+  });
 
-  // 2) Yola çıkar ve kapıda Face ID onayı verir (sunucu imzayı doğrular).
-  await p.goto(`/orders/${id}`);
-  await p.getByRole("button", { name: "Yola Çıktım", exact: true }).click({ timeout: 45_000 });
-  await expect.poll(status, { timeout: 30_000 }).toBe("PROVIDER_ON_THE_WAY");
-  await p.getByRole("button", { name: "Face ID ile doğrula", exact: true }).click({ timeout: 30_000 });
-  await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E iPhone" })).toBeVisible({ timeout: 30_000 });
-  expect((await db.from("order_start_verifications").select("order_id").eq("order_id", id)).data?.length).toBe(1);
+  await test.step("yola çıkar ve kapıda Face ID onayı verir", async () => {
+   await p.goto(`/orders/${id}`, step);
+   await p.getByRole("button", { name: "Yola Çıktım", exact: true }).click(step);
+   await expect.poll(status, step).toBe("PROVIDER_ON_THE_WAY");
+   await p.bringToFront();
+   await p.getByRole("button", { name: "Face ID ile doğrula", exact: true }).click(step);
+   await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E iPhone" })).toBeVisible(step);
+   expect((await db.from("order_start_verifications").select("order_id").eq("order_id", id)).data?.length).toBe(1);
+  });
 
-  // 3) Müşterinin konumu kapalı: "Usta yanımda, kodu göster" ile kodu açar.
-  await loginWithEmailMagicLink(c, { email: customerEmail, existingUserId: customerId, nextPath: `/orders/${id}` });
-  c.on("dialog", dialog => void dialog.accept());
-  await c.getByText("Konum çalışmıyor mu?", { exact: true }).click({ timeout: 30_000 });
-  await c.getByRole("button", { name: "Usta yanımda, kodu göster", exact: true }).click();
-  const doorCode = c.getByLabel("Kapı kodun");
-  await expect(doorCode).toHaveText(/^\d{6}$/, { timeout: 20_000 });
-  const code = (await doorCode.textContent()) || "";
+  let code = "";
+  await test.step("müşteri konumu kapalıyken 'Usta yanımda' ile kodu açar", async () => {
+   const c = await customerContext.newPage();
+   c.on("dialog", dialog => void dialog.accept());
+   await loginWithEmailMagicLink(c, { email: customerEmail, existingUserId: customerId, nextPath: `/orders/${id}` });
+   await c.getByText("Konum çalışmıyor mu?", { exact: true }).click(step);
+   await c.getByRole("button", { name: "Usta yanımda, kodu göster", exact: true }).click(step);
+   const doorCode = c.getByLabel("Kapı kodun");
+   await expect(doorCode).toHaveText(/^\d{6}$/, step);
+   code = (await doorCode.textContent()) || "";
+  });
 
-  // 4) Usta kodu girer ve işe başlar (konum yan yana değil; müşteri beyanı + Face ID + kod).
-  await p.reload();
-  await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code, { timeout: 30_000 });
-  await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click();
-  await expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect.poll(status, { timeout: 15_000 }).toBe("IN_PROGRESS");
-  const audit = await db.from("audit_logs").select("action").eq("entity_id", id).eq("action", "trust.presence.customer_attested");
-  expect(audit.data?.length).toBe(1);
+  await test.step("usta kodu girer ve işe başlar", async () => {
+   await p.bringToFront();
+   await p.reload(step);
+   await p.getByLabel("Müşterinin altı haneli kapı kodu").fill(code, step);
+   await p.getByRole("button", { name: "Hizmete Başladım", exact: true }).click(step);
+   await expect(p.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible(step);
+   await expect.poll(status, step).toBe("IN_PROGRESS");
+   const audit = await db.from("audit_logs").select("action").eq("entity_id", id).eq("action", "trust.presence.customer_attested");
+   expect(audit.data?.length).toBe(1);
+  });
  } finally { await providerContext.close(); await customerContext.close(); }
 });
