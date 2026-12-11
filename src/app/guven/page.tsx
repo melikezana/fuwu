@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { paymentCopy } from "@/lib/commerce/payment-copy";
 import { ArrowRight, BadgeCheck, CreditCard, FileCheck2, IdCard, KeyRound, Landmark, MessageSquareQuote, PhoneCall, ShieldCheck, UserRound, Wrench } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { STOREFRONT_COPY } from "@/lib/prelaunch";
@@ -12,9 +13,12 @@ export const metadata: Metadata = createPageMetadata({
   keywords: ["güvenilir usta", "doğrulanmış usta", "FUWU güven", "İstanbul usta"],
 });
 
+
+// Kart açılınca (iyzico) metin kendiliğinden döner.
+const pay = paymentCopy();
 const customerChecks = [
   { icon: PhoneCall, title: "Doğrulanmış hesap", copy: "Google hesabınla ya da telefonuna gelen tek kullanımlık SMS koduyla giriş yaparsın." },
-  { icon: CreditCard, title: "3D Secure ödeme", copy: "Kartın, bankanın gönderdiği şifreyle doğrulanır. Ödemesi onaylanmayan randevu kesinleşmez." },
+  { icon: CreditCard, title: pay.securityTitle, copy: pay.security },
   { icon: UserRound, title: "Adres ve randevu kaydı", copy: "Usta kimin, nereye, ne zaman geleceğini bilir. Belirsiz iş, boşa yol olmaz." },
 ];
 
@@ -30,7 +34,7 @@ const journey = [
   ["Satın alırsın", "Paketini, ekstralarını, ustanı ve saatini seçersin. Fiyat baştan belli; randevun hemen oluşur."],
   ["Usta gelir", "Profilinde gördüğün usta randevu saatinde kapına gelir."],
   ["Kodla başlar", "Usta geldiğinde 6 haneli kodunu verirsin; iş kayda geçerek başlar."],
-  ["Onaylarsın, ödeme ustaya geçer", "Sabit tutarı satın alırken online ödersin; paran iş bitip sen onaylayana kadar ustaya geçmez. Onayın olmadan ek ücret yok."],
+  [pay.journeyTitle, pay.journey],
   ["Değerlendirirsin", "Yorumun, gerçek bir işin ardından herkese yol gösterir."],
 ];
 
