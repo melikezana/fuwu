@@ -70,7 +70,7 @@ function Check({ checked, label, onPress }: { checked: boolean; label: string; o
 
 export default function Login() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ first?: string; link?: string; step?: string; next?: string }>();
+  const params = useLocalSearchParams<{ first?: string; link?: string; step?: string; next?: string; code?: string; error?: string }>();
   const linking = params.link === "1";
   const first = params.first === "1";
   const [step, setStep] = useState<Step>(params.step === "name" ? "name" : "phone");
@@ -88,6 +88,31 @@ export default function Login() {
   const [marketing, setMarketingChoice] = useState(false);
   const [pro, setPro] = useState(() => readPref<string>("role", "") === "pro");
   const verifying = useRef(false);
+  // E-postadaki bağlantı (fuwu://giris?code=…) uygulamayı açınca oturum bu telefonda kurulur (PKCE).
+  const fromLink = useRef(false);
+  const linkCode = typeof params.code === "string" ? params.code : "";
+  const linkError = typeof params.error === "string" ? params.error : "";
+  useEffect(() => {
+    const client = supabase;
+    if (!client || fromLink.current || (!linkCode && !linkError)) return;
+    fromLink.current = true;
+    const fail = (text: string) => { setBusy(false); setVia("email"); setStep("email"); setError(text); haptic(Haptics.NotificationFeedbackType.Error); };
+    void (async () => {
+      if (!linkCode) { fail("Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir kod iste."); return; }
+      setBusy(true); setError("");
+      const { error: e } = await client.auth.exchangeCodeForSession(linkCode);
+      if (e) { fail("Bağlantı bu telefonda açılamadı. Kodu bu telefondan iste; e-postadaki 6 haneli kodu yaz ya da bağlantıya bu telefondan dokun."); return; }
+      haptic(Haptics.NotificationFeedbackType.Success);
+      const state = await fetchProfileState();
+      setBusy(false);
+      if (state?.needs_name) { setStep("name"); return; }
+      writePref("onboarded", true);
+      const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? (params.next as Href) : "/";
+      router.replace(next);
+    })();
+    // Yalnızca bağlantı değiştiğinde çalışır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkCode, linkError]);
 
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
   useEffect(() => {
@@ -106,6 +131,8 @@ export default function Login() {
   const leave = (asPro = false) => {
     writePref("onboarded", true);
     if (asPro) { writePref("role", "pro"); router.replace("/usta-ol"); return; }
+    // Bağlantıyla açılan giriş ekranı üstteki eski giriş ekranına geri dönmesin.
+    if (fromLink.current) { router.replace(params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? (params.next as Href) : "/"); return; }
     if (params.next && params.next.startsWith("/") && !params.next.startsWith("//")) { router.replace(params.next as Href); return; }
     if (router.canGoBack()) router.back(); else router.replace("/");
   };
@@ -120,7 +147,7 @@ export default function Login() {
     }
     setBusy(true);
     const { error: e } = via === "email"
-      ? await db.auth.signInWithOtp({ email: target, options: { shouldCreateUser: true } })
+      ? await db.auth.signInWithOtp({ email: target, options: { shouldCreateUser: true, emailRedirectTo: `${API_URL}/uygulama-giris` } })
       : linking
         ? await db.auth.updateUser({ phone: target })
         : await db.auth.signInWithOtp({ phone: target, options: { shouldCreateUser: true } });
@@ -197,8 +224,8 @@ export default function Login() {
     : step === "code" ? "Kodu gir"
     : "Sana nasıl hitap edelim?";
   const subtitle = step === "phone" ? (linking ? "Doğrulanan numarayla uygulamaya şifresiz girersin." : "Hesabın numaranla açılır. Şifre yok; her girişte 6 haneli bir kod göndeririz.")
-    : step === "email" ? "Adresine 6 haneli bir giriş kodu göndereceğiz."
-    : step === "code" ? (via === "phone" ? `${displayPhone(sentTo)} numarasına gönderdik. Kod birkaç saniye içinde gelir.` : `${sentTo} adresine gönderdik.`)
+    : step === "email" ? "Adresine bir giriş kodu ve bağlantısı göndereceğiz. Şifre yok."
+    : step === "code" ? (via === "phone" ? `${displayPhone(sentTo)} numarasına gönderdik. Kod birkaç saniye içinde gelir.` : `${sentTo} adresine gönderdik. Koddaki rakamları yaz ya da e-postadaki bağlantıya bu telefondan dokun. Gelmediyse gereksiz (spam) klasörüne bak.`)
     : "Usta randevuda seni bu adla karşılar.";
 
   return (

@@ -10,6 +10,7 @@ import { money } from "@/lib/format";
 import { askFuwi, type FuwiTurn } from "@/lib/fuwi";
 import { localFuwi, providerIntent, type FuwiAction, type FuwiReply } from "@/lib/fuwi-local";
 import { HOME_TEXT, emergencyIntentIntl, proIntentIntl, rtl, turkishHint, useLang } from "@/lib/lang";
+import { speak, stopSpeaking } from "@/lib/speaker";
 import { useVoice } from "@/lib/voice";
 import { VoiceButton } from "@/components/VoiceButton";
 import { useCatalog } from "@/store/catalog";
@@ -44,7 +45,7 @@ export default function Fuwi() {
   const [busy, setBusy] = useState(false);
   const { q, voice: voiceParam } = useLocalSearchParams<{ q?: string; voice?: string }>();
   // Sesli komut: konuşurken metin kutuya yazılır, cümle bitince Fuwi'ye gönderilir.
-  const voice = useVoice((spoken, final) => { if (final) void send(spoken); else setText(spoken); }, lang);
+  const voice = useVoice((spoken, final) => { if (final) void send(spoken, true); else setText(spoken); }, lang);
 
   // Keşfet'ten "Fuwi'ye sor" ile gelindiyse soru kendiliğinden gönderilir; ana sayfadaki mikrofonla gelindiyse dinleme başlar.
   // Sekme açık kalsa da her gelişte uygulanır, sonra parametre temizlenir.
@@ -62,9 +63,11 @@ export default function Fuwi() {
     if (asset) setImage({ uri: asset.uri, mimeType: asset.mimeType && /image\/(jpeg|png|webp)/.test(asset.mimeType) ? asset.mimeType : "image/jpeg" });
   };
 
-  const send = async (message = text) => {
+  /** viaVoice: soru sesle sorulduysa cevap da sesli okunur (Hesabım'daki ses tercihi kapalı değilse). */
+  const send = async (message = text, viaVoice = false) => {
     const msg = message.trim();
     if ((!msg && !image) || busy) return;
+    stopSpeaking();
     const img = image;
     setText(""); setImage(null); setBusy(true);
     setBubbles((b) => [...b, { kind: "user", text: msg, image: img?.uri }]);
@@ -95,6 +98,7 @@ export default function Fuwi() {
       setConversationId(r.conversationId);
       setHistory((h) => [...h, { role: "user" as const, content: msg }, { role: "assistant" as const, content: answer }].slice(-8));
       setBubbles((b) => [...b, { kind: "fuwi", text: answer, result: r }]);
+      if (viaVoice) void speak(answer, lang);
     } catch (e) {
       setBubbles((b) => [...b, { kind: "error", text: errorText(e) }]);
     } finally {

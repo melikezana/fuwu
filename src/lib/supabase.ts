@@ -6,7 +6,8 @@ import { isConfigured, SUPABASE_KEY, SUPABASE_URL } from "./config";
 // Oturum cihazda saklanır; uygulama kapanıp açılınca kullanıcı girişli kalır.
 export const supabase: SupabaseClient | null = isConfigured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+      // PKCE: e-postadaki giriş bağlantısı yalnızca kodu isteyen bu telefonda oturuma çevrilebilir.
+      auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: "pkce" },
     })
   : null;
 

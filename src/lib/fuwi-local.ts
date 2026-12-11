@@ -37,13 +37,13 @@ export function localFuwi(message: string, catalog: Catalog | null): FuwiReply {
     return make("FUWU'da puanlama iki taraflıdır: iş bitince sen ustayı puanlarsın, usta da seni (nezaket, adres doğruluğu, iletişim). Kendi müşteri puanını Hesabım'da görürsün.");
   }
   if (/iptal|vazgec|iade/.test(t)) {
-    return make("Usta hizmete başlayana kadar siparişini ücretsiz iptal edebilirsin; ödemen kartına iade edilir. Siparişlerim'den siparişi açıp \"Siparişi iptal et\"e dokun.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
+    return make("Usta hizmete başlayana kadar siparişini ücretsiz iptal edebilirsin. Siparişlerim'den siparişi açıp \"Siparişi iptal et\"e dokun. Ödeme iş bittikten sonra yapıldığı için iptalde para iadesi gerekmez.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
   }
   if (/kapi kodu|kod gelmedi|kod nedir|konum neden/.test(t)) {
     return make("Kapı kodu, usta yanına geldiğinde ve ikinizin de konumu açıkken sipariş ekranında kendiliğinden belirir. Kodu ancak usta gerçekten yanındayken söyle; hizmet bu kodla başlar.");
   }
   if (/odeme|para|guvence|guvenli mi|komisyon/.test(t)) {
-    return make("Ödemen FUWU güvencesinde bekler; iş bitip sen adreste onaylayana kadar ustaya geçmez. Fiyat ödeme ekranında baştan bellidir.");
+    return make("Önce hizmet, sonra ödeme: iş bitince sabit tutarı ustana nakit verirsin ya da IBAN’ına gönderirsin. Ustanın IBAN’ı iş başlayınca sipariş ekranında görünür. İş bitmeden ödeme yapma.");
   }
   const problems = matchProblem(message);
   const services = catalog ? smartSearch(catalog, message).slice(0, 3) : [];
