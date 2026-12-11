@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { paymentCopy } from "@/lib/commerce/payment-copy";
 import { ArrowRight, MessageSquareQuote } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { appRoutes } from "@/lib/constants/navigation";
@@ -15,13 +16,16 @@ export const metadata: Metadata = createPageMetadata({
 
 type FaqGroup = { title: string; items: Array<{ q: string; a: ReactNode }> };
 
+// Kart açılınca (iyzico) metin kendiliğinden döner; ortam değişkeni değişince yeniden dağıtım zaten gerekir.
+const pay = paymentCopy();
+
 const groups: FaqGroup[] = [
   {
     title: "Hizmet ve satın alma",
     items: [
       { q: "FUWU nasıl çalışır?", a: <>Hizmetini seçersin, kapsamını ve fiyatını görürsün, ustanın takviminden sana uyan saati alırsın. Adımlar <Link href={appRoutes.howItWorks}>Nasıl Çalışır</Link> bölümünde.</> },
       { q: "Hizmeti nasıl satın alırım?", a: <>Hizmet sayfasında paketini seçersin, istersen ekstra eklersin (örneğin fırın içi temizliği), ustanı ve boş saatini seçip adresini yazarsın. “Siparişi Onayla” dediğinde randevun oluşur. <Link href={appRoutes.services}>Hizmetlere göz at</Link>.</> },
-      { q: "Ödemeyi ne zaman ve nasıl yaparım?", a: "Satın alırken kartınla online ödersin; kart bilgilerin lisanslı ödeme kuruluşu iyzico’nun güvenli ekranına girilir. Paran iş bitip sen onaylayana kadar ustaya geçmez; sorun olursa iade edilir. Tutar siparişte sabittir, onayın olmadan ek ücret çıkmaz." },
+      { q: "Ödemeyi ne zaman ve nasıl yaparım?", a: pay.how },
       { q: "FUWU hizmet bedeli nedir?", a: "Gördüğün fiyatın içinde yer alan platform payıdır: güvenli ödeme, sipariş takibi ve destek için alınır. Sonradan ayrıca eklenmez; sipariş özetinde, sözleşmende ve faturanda ayrı satır olarak görünür." },
       { q: "Ekstralar nedir?", a: "Paketin yanında aynı randevuda yaptırabileceğin ek işlerdir: cam silme, ütü, ek taşıyıcı gibi. Her ekstranın fiyatı ve kapsamı satın almadan önce yazar; seçtiğin ekstralar siparişine sabitlenir." },
       { q: "Fiyatın içinde neler var?", a: "Hizmet sayfasında yazan kapsam ve ustanın işçiliği. Kapsam dışı bir iş gerekirse usta önce sana sorar; onayın olmadan ek ücret çıkmaz." },
@@ -40,7 +44,7 @@ const groups: FaqGroup[] = [
     title: "Sipariş, iptal ve destek",
     items: [
       { q: "Siparişimi nasıl takip ederim?", a: <>Giriş yaptıktan sonra <Link href={appRoutes.orders}>Siparişlerim</Link> ekranından durumunu, ustayla yazışmanı ve teslim kodunu görürsün.</> },
-      { q: "Usta gelmezse ne olur?", a: "Sipariş ekranındaki “Sorun Bildir” alanından kayıt oluşturursun. İş tamamlanmadıysa tamamlanma onayı vermezsin; ödemen ustaya geçmez ve iade süreci sipariş ekranında izlenir." },
+      { q: "Usta gelmezse ne olur?", a: pay.noShow },
       { q: "Sorun yaşarsam kime ulaşırım?", a: <>Sipariş detayındaki destek alanından ya da <Link href={appRoutes.contact}>iletişim formundan</Link> bize yazabilirsin.</> },
     ],
   },

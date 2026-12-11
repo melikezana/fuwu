@@ -25,7 +25,7 @@ export function SecureProcessSteps() {
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs font-bold leading-5 text-[var(--muted)]">Hizmeti doğrudan satın alırsın; online ödersin, paran iş bitene kadar güvencede kalır.</p>
+      <p className="mt-2 text-xs font-bold leading-5 text-[var(--muted)]">Hizmeti doğrudan satın alırsın; fiyat baştan belli, iş bitip sen onaylamadan ustaya para geçmez.</p>
     </section>
   );
 }
