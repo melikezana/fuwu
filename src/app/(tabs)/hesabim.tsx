@@ -67,7 +67,6 @@ export default function Account() {
     if (!ok) { setProfile((p) => (p ? { ...p, marketing: !next } : p)); Alert.alert("Kaydedilemedi", "Tercihin kaydedilemedi. Biraz sonra tekrar dene."); }
   };
   const displayName = profile?.full_name || (user?.user_metadata?.full_name as string | undefined) || "FUWU hesabı";
-  const phoneVerified = Boolean(user?.phone_confirmed_at);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
@@ -88,29 +87,21 @@ export default function Account() {
                 </Pressable>
               ) : null}
             </View>
-            <View accessibilityLabel={rating ? `Müşteri puanın ${rating.average}, ${rating.count} değerlendirme` : "Yeni müşteri"} style={{ alignItems: "flex-end", gap: 2 }}>
-              <Row gap={4}><Icon name="star" size={14} color={colors.orangeIcon} /><Txt size={15} w={800}>{rating ? rating.average.toLocaleString("tr-TR", { minimumFractionDigits: 1 }) : "Yeni"}</Txt></Row>
-              <Txt size={11} color={colors.muted}>{rating ? `${rating.count} usta puanı` : "müşteri puanı"}</Txt>
-            </View>
+            {rating && rating.count > 0 ? (
+              <View accessibilityLabel={`Müşteri puanın ${rating.average}, ${rating.count} değerlendirme`} style={{ alignItems: "flex-end", gap: 2 }}>
+                <Row gap={4}><Icon name="star" size={14} color={colors.orangeIcon} /><Txt size={15} w={800}>{rating.average.toLocaleString("tr-TR", { minimumFractionDigits: 1 })}</Txt></Row>
+                <Txt size={11} color={colors.muted}>{`${rating.count} usta puanı`}</Txt>
+              </View>
+            ) : null}
           </Card>
         ) : (
           <Card style={{ gap: 12 }}>
-            <Txt size={16} w={700}>Giriş yap, siparişlerini takip et</Txt>
-            <Txt size={14} color={colors.muted}>Numaranı yaz, gelen kodu gir. Şifre yok, hesabın saniyeler içinde açılır.</Txt>
-            <Button label="Telefonla devam et" icon="smartphone" size="md" onPress={() => router.push("/giris")} disabled={demo} />
+            <Txt size={16} w={700}>Giriş yap</Txt>
+            <Txt size={14} color={colors.muted}>Şifre yok: gelen kodla saniyeler içinde girersin.</Txt>
+            <Button label="Giriş yap" icon="log-in" size="md" onPress={() => router.push("/giris")} disabled={demo} />
           </Card>
         )}
 
-        {user && !demo && !phoneVerified ? (
-          <Card label="Telefonunu doğrula" onPress={() => router.push("/giris?link=1")} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1, borderColor: colors.orange }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.peach, alignItems: "center", justifyContent: "center" }}><Icon name="smartphone" size={20} color={colors.orangeIcon} /></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt size={16} w={800}>Telefonunu doğrula</Txt>
-              <Txt size={13} color={colors.muted}>Sonraki girişlerde şifresiz, SMS koduyla girersin.</Txt>
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.muted} />
-          </Card>
-        ) : null}
 
         {profile?.role === "provider" ? (
           <Card label="Usta Paneli" onPress={() => void open("/provider-dashboard")} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.navy }}>
@@ -128,7 +119,7 @@ export default function Account() {
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.navy2, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={20} color="#FFFFFF" /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt size={16} w={800} color="#FFFFFF">{"Usta ol, FUWU'dan iş al"}</Txt>
-            <Txt size={13} color={colors.onNavyMuted}>Birkaç adımda başvur · ödeme FUWU güvencesinde</Txt>
+            <Txt size={13} color={colors.onNavyMuted}>3 adımda başvur, iş almaya başla</Txt>
           </View>
           <Icon name="chevron-right" size={20} color={colors.onNavyMuted} />
         </Pressable>}
@@ -136,10 +127,7 @@ export default function Account() {
         <Card style={{ paddingVertical: 4, paddingHorizontal: 18 }}>
           <Item icon="clipboard" label="Siparişlerim" onPress={() => router.push("/siparisler")} />
           <Item icon="map-pin" label="Adreslerim" onPress={() => router.push("/adresler")} />
-          <Item icon="shield" label="Paran nasıl güvende?" onPress={() => open("/guven")} />
-          <Item icon="message-circle" label="Fuwi'ye sor" onPress={() => router.push("/fuwi")} />
           <Item icon="mail" label="Destek" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-          <Item icon="instagram" label="Instagram · @fuwuapp" onPress={() => Linking.openURL("https://instagram.com/fuwuapp")} />
         </Card>
 
         {user && profile ? (
@@ -147,7 +135,7 @@ export default function Account() {
             <Icon name="bell" size={19} color={colors.navy} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt w={500}>Kampanya ve fırsatlar</Txt>
-              <Txt size={12} color={colors.muted}>SMS ve e-posta. Sipariş bildirimleri bundan etkilenmez.</Txt>
+              <Txt size={12} color={colors.muted}>SMS ve e-posta</Txt>
             </View>
             <Switch value={profile.marketing} onValueChange={(v) => void toggleMarketing(v)} disabled={marketingBusy}
               trackColor={{ true: colors.cta, false: colors.line }} thumbColor="#FFFFFF" ios_backgroundColor={colors.line}
@@ -158,7 +146,6 @@ export default function Account() {
         <Card style={{ paddingVertical: 4, paddingHorizontal: 18 }}>
           <Item icon="file-text" label="Kullanım şartları" onPress={() => open("/kullanim-sartlari")} />
           <Item icon="lock" label="KVKK aydınlatma metni" onPress={() => open("/kvkk")} />
-          <Item icon="trash-2" label="Hesap ve veri silme" onPress={() => open("/hesap-silme")} />
         </Card>
 
         {user ? (

@@ -61,7 +61,7 @@ const tr = {
   chat: {
     sub: "Yapay zekâ asistanı · fotoğrafla da sorabilirsin", disclaimer: "Fuwi bir yapay zekâ asistanıdır. Acil durumda 112'yi, gaz kokusunda 187'yi ara.", greeting: "Merhaba! Sorunu yaz ya da fotoğrafını çek, doğru hizmeti bulayım.",
     suggestions: ["Lavabo altından su damlıyor", "Priz kıvılcım çıkarıyor", "Klima soğutmuyor", "Usta olmak istiyorum"], photoQuestion: "Fotoğraftaki sorun ne olabilir?", meanwhile: "Şimdilik:",
-    found: "Sana uygun hizmetler bunlar:", proReply: "Harika! Başvurunu birkaç adımda bitiriyoruz: bilgilerin, belgelerin ve Face ID.", ordersReply: "Siparişinin durumunu, ustanın konumunu ve kapı kodunu Siparişlerim'de görürsün.",
+    found: "Sana uygun hizmetler bunlar:", proReply: "Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Başlayalım.", ordersReply: "Siparişinin durumunu, ustanın konumunu ve kapı kodunu Siparişlerim'de görürsün.",
     selectService: (name: string) => `${name} hizmetini seç`, fromPrice: (price: string) => `${price}'den başlayan`, soon: "Usta takvimi açılıyor", select: "Seç", thinking: "Fuwi düşünüyor…",
     listening: "Dinliyorum… konuşman bitince kendiliğinden gönderirim.", removePhoto: "Fotoğrafı kaldır", remove: "Kaldır", takePhoto: "Fotoğraf çek", sentPhoto: "Gönderdiğin fotoğraf",
     write: "Fuwi'ye yaz", placeholder: "Yaz ya da konuş…", startApplication: "Başvuruya başla", openOrders: "Siparişlerimi aç",
@@ -103,7 +103,7 @@ const en: HomeText = {
   chat: {
     sub: "AI assistant · you can also ask with a photo", disclaimer: "Fuwi is an AI assistant. In an emergency call 112; if you smell gas call 187.", greeting: "Hi! Describe the problem or take a photo and I'll find the right service.",
     suggestions: ["Water is dripping under the sink", "A socket is sparking", "The air conditioner isn't cooling", "I want to become a pro"], photoQuestion: "What could the problem in this photo be?", meanwhile: "For now:",
-    found: "These services fit your request:", proReply: "Great! Your application takes a few steps: your details, documents and Face ID.", ordersReply: "You can see your order status, your pro's location and the door code in My Orders.",
+    found: "These services fit your request:", proReply: "Applying takes 3 steps: your details, documents, Face ID. Let's start.", ordersReply: "You can see your order status, your pro's location and the door code in My Orders.",
     selectService: (name: string) => `Choose ${name}`, fromPrice: (price: string) => `from ${price}`, soon: "Pro calendar opening soon", select: "Choose", thinking: "Fuwi is thinking…",
     listening: "Listening… I'll send it when you stop talking.", removePhoto: "Remove photo", remove: "Remove", takePhoto: "Take a photo", sentPhoto: "Your photo",
     write: "Message Fuwi", placeholder: "Type or speak…", startApplication: "Start application", openOrders: "Open my orders",

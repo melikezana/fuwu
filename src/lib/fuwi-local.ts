@@ -25,7 +25,7 @@ export function localFuwi(message: string, catalog: Catalog | null): FuwiReply {
     return make("", { urgency: "emergency", emergencyMessage: "Ateş ya da duman varsa sigortayı indir, alanı terk et ve hemen 112'yi ara. Güvendeyken elektrikçi ayarlayabiliriz." });
   }
   if (providerIntent(message)) {
-    return make("Harika! FUWU'da usta olarak hizmet satmak için dört kısa adım var, ben sana tek tek soracağım:\n\n1. Hangi hizmeti veriyorsun?\n2. Hangi ilçede çalışıyorsun?\n3. Ad soyad ve telefonun\n4. Aydınlatma metnini onaylayıp gönder\n\nOnaydan sonra Usta Paneli'nden belgelerini, fiyatlarını ve çalışma saatlerini eklersin; işe başlarken Face ID ile doğrularsın.", { likelyIssue: "Usta başvurusu" }, { action: { type: "provider_application", label: "Başvuruya başla" } });
+    return make("Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Başlayalım.", { likelyIssue: "Usta başvurusu" }, { action: { type: "provider_application", label: "Başvuruya başla" } });
   }
   if (/siparis(im)? (nerede|ne durumda|takip)|usta(m)? (nerede|gelmedi|gec kaldi)/.test(t)) {
     return make("Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görürsün. Ustana uygulama içinden yazabilir ya da FUWU numarasıyla arayabilirsin; numaran ona görünmez.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
