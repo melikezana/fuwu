@@ -5,7 +5,7 @@ import sharp from "sharp";
 async function generateIcons() {
   const rootDir = process.cwd();
   const iconsDir = path.join(rootDir, "public", "icons");
-  const sourceSvgPath = path.join(iconsDir, "fuwu-icon-512.svg");
+  const sourceSvgPath = path.join(iconsDir, "fuwu-logo-512.svg");
 
   if (!fs.existsSync(sourceSvgPath)) {
     throw new Error(`Source SVG file not found at: ${sourceSvgPath}`);
@@ -19,9 +19,9 @@ async function generateIcons() {
   const svgBuffer = Buffer.from(svgContent);
 
   const targets = [
-    { name: "fuwu-icon-180.png", size: 180 },
-    { name: "fuwu-icon-192.png", size: 192 },
-    { name: "fuwu-icon-512.png", size: 512 },
+    { name: "fuwu-logo-180.png", size: 180 },
+    { name: "fuwu-logo-192.png", size: 192 },
+    { name: "fuwu-logo-512.png", size: 512 },
   ];
 
   console.log("Generating PNG icons from SVG source...");

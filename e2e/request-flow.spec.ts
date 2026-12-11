@@ -13,8 +13,8 @@ test.describe("direct purchase entry", () => {
     await expect(page.getByRole("search", { name: "Fuwi'ye sor" }).getByRole("button", { name: "Gönder", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Usta ol", exact: true }).click();
     // Usta başvurusu aynı sohbette: giriş yapmamış kişi telefonla girişe yönlendirilir, dönünce sohbet kaldığı yerden sürer.
-    await expect(page.getByRole("log")).toContainText("belgelerin ve Face ID");
-    await expect(page.getByRole("log").getByRole("link", { name: "Telefonla giriş yap" })).toHaveAttribute("href", /next=%2F%3Ffuwi%3Dusta/);
+    await expect(page.getByRole("log")).toContainText("belgelerin, Face ID");
+    await expect(page.getByRole("log").getByRole("link", { name: "Giriş yap", exact: true })).toHaveAttribute("href", /next=%2F%3Ffuwi%3Dusta/);
     await expect(page.getByRole("button", { name: "Baştan başla" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   });

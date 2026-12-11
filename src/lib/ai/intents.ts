@@ -25,15 +25,10 @@ export function detectAssistantIntent(message: string): AssistantIntent | null {
     return {
       analysis: {
         ...base,
-        summary: "Harika! FUWU'da usta olarak hizmet satmak için dört kısa adım var; ben sana adım adım eşlik edeceğim.",
+        summary: "Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Başlayalım.",
         likelyIssue: "Usta başvurusu",
-        safeFirstSteps: [
-          "1. Hangi hizmeti verdiğini seç (tesisat, elektrik, temizlik…).",
-          "2. Çalıştığın ilçeyi seç.",
-          "3. Ad soyad ve telefonunu yaz; telefonuna doğrulama gelir.",
-          "4. Aydınlatma metnini onayla ve başvuruyu gönder. Onaydan sonra Usta Paneli'nden belgelerini, fiyatlarını ve çalışma saatlerini eklersin.",
-        ],
-        followUpQuestions: ["Hangi hizmeti veriyorsun?", "Hangi ilçede çalışıyorsun?"],
+        safeFirstSteps: [],
+        followUpQuestions: ["Hangi işi yapıyorsun?"],
       },
       action: { type: "provider_application", href: appRoutes.providerApplication, label: "Usta başvurusuna başla" },
     };

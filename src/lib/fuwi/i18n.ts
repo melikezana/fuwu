@@ -28,16 +28,16 @@ const tr = {
   suggested: (name: string) => `Önerilen usta: ${name}`, time: "Saat", price: "Fiyat", change: "Değiştir", payNote: "Ödeme iş bitince ustaya geçer", confirm: "Onayla", more: (n: number) => `${n} seçenek daha`,
   today: "Bugün", tomorrow: "Yarın", orders: "Siparişinin durumunu, ustanın konumunu ve kapı kodunu Siparişlerim'de görebilirsin.", ordersLink: "Siparişlerimi aç",
   usta: {
-    intro: "Başvurunu baştan sona burada bitiriyoruz: bilgilerin, belgelerin ve Face ID. Önce telefonunla giriş yapalım; sonra kaldığın yerden devam ederiz.", login: "Telefonla giriş yap",
-    approved: "Başvurun onaylandı, hoş geldin!", reviewing: "Başvurun elimizde, ekibimiz inceliyor.", start: "Harika! Üç adımda bitiriyoruz: bilgilerin, belgelerin, Face ID. Hangi işi yapıyorsun?",
+    intro: "Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Önce giriş yap, sonra buradan devam edelim.", login: "Giriş yap",
+    approved: "Başvurun onaylandı, hoş geldin!", reviewing: "Başvurun elimizde, ekibimiz inceliyor.", start: "Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Hangi işi yapıyorsun?",
     where: "Hangi ilçede çalışıyorsun?", name: "Adın soyadın?", nameInvalid: "Adını ve soyadını birlikte yaz (örn. Ahmet Yılmaz).", phone: "Cep telefonun?", phoneInvalid: "05XX XXX XX XX biçiminde cep telefonunu yaz.",
     phoneDone: "Telefonun zaten doğrulanmış.", smsSent: "Telefonuna 6 haneli bir kod gönderdim. Kodu yazar mısın?", codeInvalid: "Telefonuna gelen 6 haneli kodu yaz.", codeFailed: "Kod doğrulanamadı. Kodu kontrol edip yeniden yaz.",
     verified: "Telefonun doğrulandı.", smsDown: "SMS şu an gönderilemiyor. Başvurunu yine de alıyorum; ekibimiz seni bu numaradan arayarak doğrulayacak.",
     phoneExists: "Bu numara başka bir FUWU hesabına bağlı. O hesapla giriş yap ya da destek ekibine yaz.", smsRate: "Çok sık kod istendi. Bir dakika sonra tekrar dene.", otpExpired: "Kodun süresi doldu. Numaranı yeniden yaz, yeni kod göndereyim.",
     missing: "Bir bilgi eksik kaldı. Baştan alalım.", submitted: "Başvurun alındı.", submittedCall: "Başvurun alındı. Ekibimiz seni arayarak telefonunu doğrulayacak.", submitFailed: "Başvuru gönderilemedi. Biraz sonra tekrar dene.",
     stateFailed: "Başvuru bilgilerine şu an ulaşamadım. Biraz sonra tekrar dene.", docsDone: "Gerekli belgelerin tamam. Son adım Face ID.",
-    docsAsk: (labels: string) => `Şimdi belgeler: ${labels}. Hepsini tek seferde at ya da fotoğrafını çek; ben türlerine ayırıp düzenler, başvuruna eklerim.`,
-    docsSent: "Belgelerini düzenleyip başvuruna ekledim; ekibimiz inceleyecek.", consent: "Başvurun için hangi verilerin, neden ve ne kadar süreyle işlendiğini anlatır.", consentButton: "Okudum, başvurumu gönder", form: "Başvuru formunu aç",
+    docsAsk: (labels: string) => `Belgelerini yükle: ${labels}. Fotoğrafını çekmen yeter.`,
+    docsSent: "Belgelerin başvuruna eklendi. Ekibimiz inceleyecek.", consent: "Başvurun için hangi verilerin, neden ve ne kadar süreyle işlendiğini anlatır.", consentButton: "Okudum, başvurumu gönder", form: "Başvuru formunu aç",
     placeholders: { name: "Adın soyadın", phone: "05XX XXX XX XX", code: "6 haneli kod" },
   },
   docs: {
@@ -69,7 +69,7 @@ const tr = {
   face: {
     subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
     unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
-    pending: "Başvurun onaylanınca Face ID'ni burada tek dokunuşla ekleyeceksin; seni SMS ile haberdar ederiz. İşe her başlarken müşterinin yanında yüzünle onaylarsın.",
+    pending: "Başvurun onaylanınca son adım burada: Face ID'ni tek dokunuşla eklersin.",
   },
 };
 
@@ -89,8 +89,8 @@ const en: FuwiText = {
   suggested: (name: string) => `Suggested pro: ${name}`, time: "Time", price: "Price", change: "Change", payNote: "Payment goes to the pro after the job", confirm: "Confirm", more: (n: number) => (n === 1 ? "1 more option" : `${n} more options`),
   today: "Today", tomorrow: "Tomorrow", orders: "You can see your order status, your pro's location and the door code in My Orders.", ordersLink: "Open my orders",
   usta: {
-    intro: "You can finish your whole application here: your details, documents and Face ID. Let's sign in with your phone first; then we'll pick up where you left off.", login: "Sign in with phone",
-    approved: "Your application is approved. Welcome!", reviewing: "We have your application; our team is reviewing it.", start: "Great! Three steps: your details, documents, Face ID. What work do you do?",
+    intro: "Applying takes 3 steps: your details, documents, Face ID. Sign in first, then we continue here.", login: "Sign in",
+    approved: "Your application is approved. Welcome!", reviewing: "We have your application; our team is reviewing it.", start: "Applying takes 3 steps: your details, documents, Face ID. What work do you do?",
     where: "Which district do you work in?", name: "Your full name?", nameInvalid: "Please write your first and last name (e.g. Ahmet Yılmaz).", phone: "Your mobile number?", phoneInvalid: "Write your Turkish mobile number as 05XX XXX XX XX.",
     phoneDone: "Your phone is already verified.", smsSent: "I sent a 6-digit code to your phone. Could you type it?", codeInvalid: "Type the 6-digit code you received.", codeFailed: "The code couldn't be verified. Check it and type it again.",
     verified: "Your phone is verified.", smsDown: "SMS can't be sent right now. I'll still take your application; our team will call this number to verify it.",
@@ -130,7 +130,7 @@ const en: FuwiText = {
   face: {
     subtitle: "Confirm with your face each time you start a job", ready: "Face ID is ready. Your face data never leaves your phone.", explain: "At the customer's door you confirm the start of the job with your face or fingerprint. Your face data never leaves your phone.",
     unsupported: "Face ID or fingerprint isn't set up on this device. Turn it on and try again.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
-    pending: "Once your application is approved you'll add Face ID here with one tap; we'll let you know by SMS.",
+    pending: "Once your application is approved, the last step is here: add Face ID with one tap.",
   },
 };
 
@@ -148,7 +148,7 @@ const ar: FuwiText = {
   suggested: (name: string) => `الفني المقترح: ${name}`, time: "الوقت", price: "السعر", change: "تغيير", payNote: "يُحوَّل الدفع للفني بعد إنجاز العمل", confirm: "تأكيد", more: (n: number) => `${n} خيارات أخرى`,
   today: "اليوم", tomorrow: "غدًا", orders: "يمكنك رؤية حالة طلبك وموقع الفني ورمز الباب في طلباتي.", ordersLink: "افتح طلباتي",
   usta: {
-    intro: "يمكنك إكمال طلبك كاملًا هنا: بياناتك ووثائقك وبصمة الوجه. لنسجّل الدخول برقم هاتفك أولًا، ثم نكمل من حيث توقفت.", login: "تسجيل الدخول بالهاتف",
+    intro: "يمكنك إكمال طلبك كاملًا هنا: بياناتك ووثائقك وبصمة الوجه. سجّل الدخول أولًا، ثم نكمل هنا.", login: "تسجيل الدخول",
     approved: "تمت الموافقة على طلبك، أهلًا بك!", reviewing: "طلبك لدينا وفريقنا يراجعه.", start: "رائع! ثلاث خطوات: بياناتك، وثائقك، بصمة الوجه. ما نوع عملك؟",
     where: "في أي منطقة تعمل؟", name: "اسمك الكامل؟", nameInvalid: "اكتب الاسم والكنية معًا (مثال: Ahmet Yılmaz).", phone: "رقم جوالك؟", phoneInvalid: "اكتب رقم جوالك التركي بصيغة 05XX XXX XX XX.",
     phoneDone: "رقم هاتفك موثّق مسبقًا.", smsSent: "أرسلت رمزًا من 6 أرقام إلى هاتفك. هل تكتبه؟", codeInvalid: "اكتب الرمز المكوّن من 6 أرقام.", codeFailed: "تعذّر التحقق من الرمز. تأكد منه واكتبه مجددًا.",
@@ -189,7 +189,7 @@ const ar: FuwiText = {
   face: {
     subtitle: "تؤكد بوجهك في كل مرة تبدأ فيها العمل", ready: "بصمة الوجه جاهزة. بيانات وجهك لا تغادر هاتفك.", explain: "عند باب العميل تؤكد بدء العمل بوجهك أو ببصمتك. بيانات وجهك لا تغادر هاتفك أبدًا.",
     unsupported: "بصمة الوجه أو الإصبع غير مفعّلة على هذا الجهاز. فعّلها وحاول مجددًا.", failed: "تعذّرت إضافة بصمة الوجه. حاول مجددًا.", waiting: "بانتظار…", add: "أضف بصمة الوجه",
-    pending: "بعد الموافقة على طلبك ستضيف بصمة الوجه هنا بلمسة واحدة؛ سنبلغك برسالة نصية.",
+    pending: "بعد الموافقة على طلبك ستضيف بصمة الوجه هنا بلمسة واحدة.",
   },
 };
 
@@ -207,7 +207,7 @@ const ru: FuwiText = {
   suggested: (name: string) => `Рекомендуемый мастер: ${name}`, time: "Время", price: "Цена", change: "Изменить", payNote: "Оплата переходит мастеру после работы", confirm: "Подтвердить", more: (n: number) => `Ещё вариантов: ${n}`,
   today: "Сегодня", tomorrow: "Завтра", orders: "Статус заказа, местоположение мастера и код двери — в разделе «Мои заказы».", ordersLink: "Мои заказы",
   usta: {
-    intro: "Всю заявку можно оформить здесь: данные, документы и Face ID. Сначала войдите по номеру телефона, затем продолжим с того же места.", login: "Войти по телефону",
+    intro: "Всю заявку можно оформить здесь: данные, документы и Face ID. Сначала войдите, затем продолжим здесь.", login: "Войти",
     approved: "Ваша заявка одобрена. Добро пожаловать!", reviewing: "Ваша заявка у нас, команда её рассматривает.", start: "Отлично! Три шага: данные, документы, Face ID. Чем вы занимаетесь?",
     where: "В каком районе вы работаете?", name: "Ваше имя и фамилия?", nameInvalid: "Напишите имя и фамилию (например, Ahmet Yılmaz).", phone: "Ваш мобильный номер?", phoneInvalid: "Укажите турецкий мобильный номер в формате 05XX XXX XX XX.",
     phoneDone: "Ваш телефон уже подтверждён.", smsSent: "Я отправил 6-значный код на ваш телефон. Введите его, пожалуйста.", codeInvalid: "Введите 6-значный код из SMS.", codeFailed: "Код не подтверждён. Проверьте и введите снова.",
@@ -248,7 +248,7 @@ const ru: FuwiText = {
   face: {
     subtitle: "Подтверждаете лицом каждый раз перед началом работы", ready: "Face ID готов. Данные лица не покидают телефон.", explain: "У двери клиента вы подтверждаете начало работы лицом или отпечатком. Данные лица никогда не покидают телефон.",
     unsupported: "На этом устройстве не настроены Face ID или отпечаток. Включите и повторите.", failed: "Не удалось добавить Face ID. Попробуйте снова.", waiting: "Ожидание…", add: "Добавить Face ID",
-    pending: "После одобрения заявки вы добавите Face ID здесь одним нажатием; мы сообщим по SMS.",
+    pending: "После одобрения заявки вы добавите Face ID здесь одним нажатием.",
   },
 };
 

@@ -78,7 +78,7 @@ export function AppInstall() {
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" className="size-11 shrink-0 rounded-xl" height={44} src="/icons/fuwu-icon-192.png" width={44} />
+        <img alt="" className="size-11 shrink-0 rounded-xl" height={44} src="/icons/fuwu-logo-192.png" width={44} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-[var(--brand-navy)]">FUWU&apos;yu ana ekranına ekle</p>
           {showIos ? (

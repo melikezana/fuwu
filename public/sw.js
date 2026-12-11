@@ -1,9 +1,9 @@
 /* FUWU service worker: uygulama kabuğu hızı ve çevrimdışı sayfa.
  * Kişisel veri, API yanıtı veya HTML sayfası önbelleğe alınmaz; yalnızca sürümlü statik dosyalar. */
-const VERSION = "fuwu-sw-v2";
+const VERSION = "fuwu-sw-v3"; // v3: FUWU logolu yeni ikonlar (eski FL ikonları önbellekten silinir)
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/fuwu-icon-192.png", "/icons/fuwu-icon-512.png"];
+const PRECACHE = [OFFLINE_URL, "/icons/fuwu-logo-192.png", "/icons/fuwu-logo-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(STATIC_CACHE).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -56,7 +56,7 @@ self.addEventListener("push", event => {
   const title = typeof data.title === "string" && data.title ? data.title.slice(0, 80) : "FUWU";
   const body = typeof data.body === "string" ? data.body.slice(0, 200) : "";
   const path = typeof data.path === "string" && /^\/orders\/[0-9a-f-]{36}$/.test(data.path) ? data.path : "/orders";
-  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/fuwu-icon-192.png", badge: "/icons/fuwu-icon-192.png", tag: path, data: { path } }));
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/fuwu-logo-192.png", badge: "/icons/fuwu-logo-192.png", tag: path, data: { path } }));
 });
 
 // Bildirime tıklayınca sitedeki sipariş sayfası açılır (yalnızca kendi alan adı; başka adrese gidilmez).
