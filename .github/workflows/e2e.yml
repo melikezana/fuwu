@@ -21,6 +21,8 @@ jobs:
         with:
           version: 2.115.0
       - run: npm ci
+      - name: Skip the unused Microsoft apt source (it intermittently returns 403)
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: npx playwright install --with-deps chromium
       - name: Real isolated Supabase acceptance, serial then parallel, no retries
         run: node scripts/run-local-supabase-e2e.mjs
