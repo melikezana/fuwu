@@ -9,7 +9,7 @@ import { assertSameOrigin, boundRequestBody, RequestBoundaryError } from "@/lib/
  *
  * Cihazın kendi konuşma tanıması olmadığında (Expo Go, Instagram uygulama içi tarayıcısı, Firefox)
  * kısa ses kaydı buraya gelir ve OpenAI'nin yazıya dökme modeline iletilir. Ses ve metin
- * FUWU'da saklanmaz, günlüklere yazılmaz. Model adı koda gömülmez: OPENAI_TRANSCRIBE_MODEL.
+ * FUWU'da saklanmaz, günlüklere yazılmaz. Model adı OPENAI_TRANSCRIBE_MODEL ile değişir; boşsa gpt-transcribe.
  */
 
 const transcribeRateLimitConfig = { action: "api.ai-assistant.transcribe", limit: 20, windowMs: 10 * 60 * 1000 } as const;
@@ -37,8 +37,10 @@ export async function POST(request: NextRequest) {
   if (!rateLimit.allowed) return json({ error: "rate_limit" }, { status: 429, headers: getApiRateLimitHeaders(rateLimit) });
 
   const apiKey = process.env.OPENAI_API_KEY?.trim();
-  const model = process.env.OPENAI_TRANSCRIBE_MODEL?.trim();
-  if (!apiKey || !model) return json({ error: "voice_unavailable" }, { status: 503 });
+  // Model adı boşsa OpenAI'nin güncel yazıya dökme modeli (gpt-4o-*-transcribe ve whisper-1 Şubat 2027'de kapanıyor).
+  const configured = process.env.OPENAI_TRANSCRIBE_MODEL?.trim().replace(/^["']|["']$/g, "") ?? "";
+  const model = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(configured) ? configured : "gpt-transcribe";
+  if (!apiKey) return json({ error: "voice_unavailable" }, { status: 503 });
 
   let audio: File;
   let language: FuwiLocale = "tr";

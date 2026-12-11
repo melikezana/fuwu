@@ -84,7 +84,8 @@ async function drawImageToCanvas(file: File) {
   return canvas;
 }
 
-async function resizeImage(file: File) {
+/** Telefon fotoğrafını en uzun kenarı 1600 px olacak şekilde küçültür (yükleme hızı ve sunucu sınırı için). */
+export async function resizeImage(file: File) {
   const canvas = await drawImageToCanvas(file);
   const outputType = file.type === "image/png" ? "image/png" : file.type === "image/webp" ? "image/webp" : "image/jpeg";
   const blob = await new Promise<Blob | null>((resolve) => {

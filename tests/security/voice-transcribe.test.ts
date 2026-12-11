@@ -54,6 +54,12 @@ describe("voice transcription", () => {
     const sent = (init as RequestInit).body as FormData;
     expect(sent.get("model")).toBe("test-transcribe"); expect(sent.get("language")).toBe("tr");
   });
+  it("uses the current transcription model when no model is configured", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test"); vi.stubEnv("OPENAI_TRANSCRIBE_MODEL", "");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ text: "Kombi çalışmıyor" }), { status: 200 }));
+    expect((await POST(req(audio(4096)))).status).toBe(200);
+    expect(((fetchSpy.mock.calls[0][1] as RequestInit).body as FormData).get("model")).toBe("gpt-transcribe");
+  });
   it("hides provider failures behind a generic error", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-test"); vi.stubEnv("OPENAI_TRANSCRIBE_MODEL", "test-transcribe");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("upstream secret detail", { status: 500 }));

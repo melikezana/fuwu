@@ -73,7 +73,21 @@ const imageDataUrlPattern = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9
  * Model adı girilmediyse kullanılacak varsayılan: yalnızca anahtar eklemek yapay zekâyı açmaya yeter.
  * Panelde model adı yazılırsa o kullanılır.
  */
-export const DEFAULT_AI_MODELS: Record<AiProviderName, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-4.1-mini" };
+export const DEFAULT_AI_MODELS: Record<AiProviderName, string> = { anthropic: "claude-haiku-5-5", openai: "gpt-6-luna" };
+
+/**
+ * Düşünen (reasoning) OpenAI modelleri (gpt-5 ve sonrası, o-serisi) için çaba düzeyi. "low": Fuwi'nin kısa
+ * yapılandırılmış cevabı için yeterli ve hızlıdır. Eski modellere (gpt-4.1 vb.) bu alan gönderilmez; gönderilirse
+ * istek reddedilir.
+ */
+export function openAiReasoningEffort(model: string): "low" | null {
+  return /^(gpt-([5-9]|\d{2})|o\d)/i.test(model) ? "low" : null;
+}
+
+/** Düşünen modelde düşünme belirteçleri de çıktı sınırından düşer; cevap yarıda kesilmesin diye pay eklenir. */
+export function openAiOutputBudget(model: string, maxOutputTokens: number) {
+  return openAiReasoningEffort(model) ? maxOutputTokens + 1500 : maxOutputTokens;
+}
 
 export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/;
 
@@ -114,7 +128,8 @@ export function buildAnthropicPayload(config: AiProviderConfig, request: Structu
   return {
     model: config.model,
     max_tokens: request.maxOutputTokens,
-    system: request.instructions,
+    // Uzun ve sabit sistem talimatı (Fuwi bilgi tabanı) önbelleğe alınır: tekrarlanan isteklerde maliyet ve süre düşer.
+    system: [{ type: "text", text: request.instructions, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content }],
     // Yapılandırılmış çıktı: model tek bir aracı çağırmaya zorlanır, aracın girdisi şemaya uyan JSON'dur.
     tools: [{ name: request.schemaName, description: request.schemaDescription, input_schema: request.schema }],
@@ -132,7 +147,8 @@ export function buildOpenAiPayload(config: AiProviderConfig, request: Structured
     model: config.model,
     instructions: request.instructions,
     input: [{ role: "user", content }],
-    max_output_tokens: request.maxOutputTokens,
+    max_output_tokens: openAiOutputBudget(config.model, request.maxOutputTokens),
+    ...(openAiReasoningEffort(config.model) ? { reasoning: { effort: openAiReasoningEffort(config.model) } } : {}),
     store: false,
     text: { format: { type: "json_schema", name: request.schemaName, description: request.schemaDescription, schema: request.schema, strict: true } },
   };

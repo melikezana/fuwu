@@ -58,7 +58,7 @@ describe("yapay zekâ devre kesicisi", () => {
   it("yanlış yapıştırılmış model adı varsayılana döner", () => {
     expect(resolveAiProviders({ ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "claude haiku" })[0].model).toBe("claude-haiku-5-5");
     expect(resolveAiProviders({ ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "\"claude-opus-5-5\"" })[0].model).toBe("claude-opus-5-5");
-    expect(resolveAiProviders({ OPENAI_API_KEY: "k", OPENAI_VISION_MODEL: "gpt‑4.1‑mini" })[0].model).toBe("gpt-4.1-mini");
+    expect(resolveAiProviders({ OPENAI_API_KEY: "k", OPENAI_VISION_MODEL: "gpt‑4.1‑mini" })[0].model).toBe("gpt-6-luna");
   });
 });
 

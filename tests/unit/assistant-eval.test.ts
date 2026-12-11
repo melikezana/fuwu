@@ -19,9 +19,9 @@ describe("asistan değerlendirme kümesi · kural tabanlı yedek", () => {
   });
 
   it("kategori doğruluğu ölçülen tabanın altına düşmez", () => {
-    // 12 Kasım 2026 ölçümü: 58/62. Taban, gerileme olursa testin kırılması içindir; hedef değildir.
+    // 11 Aralık 2026 ölçümü (uzman notlarıyla): 62/62. Taban, gerileme olursa testin kırılması içindir.
     expect(score.categoryTotal).toBe(62);
-    expect(score.categoryCorrect).toBeGreaterThanOrEqual(58);
+    expect(score.categoryCorrect).toBeGreaterThanOrEqual(62);
   });
 
   it("yanıt alınamayan soruyu doğru saymaz", () => {
