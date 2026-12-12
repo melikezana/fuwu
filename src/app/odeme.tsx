@@ -19,7 +19,7 @@ import { useDemoOrders } from "@/store/demoOrders";
 import { colors, fonts, shadow } from "@/theme";
 
 /** Seçilebilir ödeme yöntemi kartı. */
-function PayOption({ icon, title, text, selected, onPress }: { icon: "credit-card" | "dollar-sign"; title: string; text: string; selected: boolean; onPress: () => void }) {
+function PayOption({ icon, title, text, selected, onPress }: { icon: "credit-card" | "dollar-sign" | "send"; title: string; text: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${title}. ${text}`} onPress={onPress}>
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 2, borderColor: selected ? colors.navy : colors.line }}>
@@ -115,6 +115,8 @@ export default function Checkout() {
   // Ödeme yöntemi: yalnızca açık olanlar. Şirket kurulana kadar kapıda ödeme; kart açılınca ikisi birden.
   const [options, setOptions] = useState<PaymentOptions | null>(demo ? { card: true, payAtDoor: true } : null);
   const [chosen, setChosen] = useState<PaymentMethod | null>(null);
+  // Kapıda ödemede müşterinin tercihi (nakit / IBAN) ustaya sipariş notunda gider.
+  const [doorPref, setDoorPref] = useState<"Nakit" | "IBAN">("Nakit");
   useEffect(() => {
     if (demo) return;
     let alive = true;
@@ -183,7 +185,7 @@ export default function Checkout() {
     b.setIdempotencyKey(key);
     try {
       const order = await placeOrder({
-        offeringId: offer.id, districtId: district.id, startsAt: b.slot.starts_at, address: b.address.trim(), note: b.note.trim() || null,
+        offeringId: offer.id, districtId: district.id, startsAt: b.slot.starts_at, address: b.address.trim(), note: (method === "PAY_AT_DOOR" ? [`Ödeme: ${doorPref}`, b.note.trim()].filter(Boolean).join(" · ") : b.note.trim()).slice(0, 500) || null,
         addons: basket, expectedTotalMinor: quote.total_minor, termsVersion: quote.terms_version, earlyStartConsent: earlyStart && early, idempotencyKey: key,
         paymentMethod: method ?? "CARD",
       });
@@ -288,7 +290,8 @@ export default function Checkout() {
           <Txt size={16} w={800}>Ödeme yöntemi</Txt>
           {!options ? <Loading label="Ödeme seçenekleri…" /> : null}
           {options?.card ? <PayOption icon="credit-card" title="Kartla öde" text="iyzico güvenli ödeme sayfası · 3D Secure" selected={method === "CARD"} onPress={() => setChosen("CARD")} /> : null}
-          {options?.payAtDoor ? <PayOption icon="dollar-sign" title="Nakit ya da IBAN" text="İş bitince ustaya nakit verirsin ya da IBAN'ına gönderirsin" selected={method === "PAY_AT_DOOR"} onPress={() => setChosen("PAY_AT_DOOR")} /> : null}
+          {options?.payAtDoor ? <PayOption icon="dollar-sign" title="Nakit" text="İş bitince ustana nakit verirsin" selected={method === "PAY_AT_DOOR" && doorPref === "Nakit"} onPress={() => { setChosen("PAY_AT_DOOR"); setDoorPref("Nakit"); }} /> : null}
+          {options?.payAtDoor ? <PayOption icon="send" title="IBAN ile havale" text="İş bitince ustanın IBAN'ına gönderirsin; IBAN iş başlayınca görünür" selected={method === "PAY_AT_DOOR" && doorPref === "IBAN"} onPress={() => { setChosen("PAY_AT_DOOR"); setDoorPref("IBAN"); }} /> : null}
           {options && !options.card && options.payAtDoor ? <Txt size={12} color={colors.muted}>Kartla online ödeme yakında.</Txt> : null}
           {options && !method ? <Notice tone="error">Ödeme şu an kapalı. Biraz sonra yeniden dene.</Notice> : null}
 

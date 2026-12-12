@@ -5,8 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import * as WebBrowser from "expo-web-browser";
-import { API_URL } from "@/lib/config";
+import { openWebSignedIn } from "@/lib/web";
 import { pathFromNotification, providerOrderFromPath, registerForPush } from "@/lib/push";
 import { useAuth } from "@/store/auth";
 import { useCatalog } from "@/store/catalog";
@@ -31,7 +30,7 @@ export default function RootLayout() {
       const path = pathFromNotification(response?.notification.request.content.data);
       if (!path) return;
       const providerOrder = providerOrderFromPath(path);
-      if (providerOrder) { void WebBrowser.openBrowserAsync(`${API_URL}/orders/${providerOrder}`); return; }
+      if (providerOrder) { void openWebSignedIn(`/orders/${providerOrder}`); return; }
       router.push(path as never);
     };
     Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});

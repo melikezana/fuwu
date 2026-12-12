@@ -6,6 +6,7 @@ import { Alert, Linking, Pressable, ScrollView, Switch, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Icon, Row, Txt, type IconName } from "@/components/ui";
 import { API_URL, SUPPORT_EMAIL } from "@/lib/config";
+import { openWebSignedIn } from "@/lib/web";
 import { deleteAccount } from "@/lib/account";
 import { errorText } from "@/lib/api";
 import { myRating } from "@/lib/contact";
@@ -104,7 +105,7 @@ export default function Account() {
 
 
         {profile?.role === "provider" ? (
-          <Card label="Usta Paneli" onPress={() => void open("/provider-dashboard")} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.navy }}>
+          <Card label="Usta Paneli" onPress={() => void openWebSignedIn("/provider-dashboard")} style={{ flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.navy }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.navy2, alignItems: "center", justifyContent: "center" }}><Icon name="briefcase" size={20} color="#FFFFFF" /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt size={16} w={800} color="#FFFFFF">Usta Paneli</Txt>

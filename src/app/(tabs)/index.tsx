@@ -151,7 +151,8 @@ export default function Home() {
       if (command === "stop") { handsFree.current = false; return; }
     }
     // Usta adayı da aynı kutudan başlar: Fuwi başvurunun üç adımını (bilgiler, belgeler, Face ID) anlatır.
-    if (providerIntent(text) || proIntentIntl(text)) { push({ kind: "usta" }); return; }
+    // Usta başvurusu ayrı bir sohbette, adım adım sorularak yapılır.
+    if (providerIntent(text) || proIntentIntl(text)) { router.push("/usta-ol"); return; }
     if (!district) {
       setPending(text);
       pendingRef.current = text;

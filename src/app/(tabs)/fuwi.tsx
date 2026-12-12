@@ -68,6 +68,8 @@ export default function Fuwi() {
     const msg = message.trim();
     if ((!msg && !image) || busy) return;
     stopSpeaking();
+    // "Usta olmak istiyorum": başvuru sohbetine geçilir (bilgiler → belgeler → Face ID, tek tek).
+    if (!image && (providerIntent(msg) || proIntentIntl(msg))) { setText(""); router.push("/usta-ol"); return; }
     const img = image;
     setText(""); setImage(null); setBusy(true);
     setBubbles((b) => [...b, { kind: "user", text: msg, image: img?.uri }]);
