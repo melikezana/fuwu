@@ -97,3 +97,7 @@
 .fuwi-first-step{border:2px solid var(--brand-orange,#ff6500)}.fuwi-first-step h2{display:flex;gap:.5rem;align-items:center}
 .commerce-fallback{margin-top:14px;font-size:13px}.commerce-fallback summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:#53664d}.commerce-fallback p{margin:6px 0 10px}
 .commerce-transfer dl{display:grid;gap:8px;margin:12px 0 0}.commerce-transfer dl>div{display:grid;grid-template-columns:90px 1fr;gap:10px;font-size:13px}.commerce-transfer dt{color:#53664d}.commerce-transfer code{font-size:15px;font-weight:700;letter-spacing:.04em;word-break:break-all}
+/* Adres parçaları (Getir / Trendyol Go kalıbı): site adı geniş, kat ve daire dar. */
+.booking-address-parts{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:10px;align-items:end}
+.booking-address-parts .commerce-field{margin:0}
+@media (max-width:480px){.booking-address-parts{grid-template-columns:1fr 1fr}.booking-address-site{grid-column:1/-1}}

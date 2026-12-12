@@ -13,12 +13,12 @@ export function LaunchReadyCard({ hasFaceId }: { hasFaceId: boolean }) {
       {!hasFaceId && (
         <div className="commerce-code" role="status">
           <h3><ScanFace size={18} aria-hidden /> Face ID / parmak izi kaydı</h3>
-          <p>Müşterinin kapısında işe başlarken Face ID ile doğrulama isteriz. Kayıtlı telefonun yoksa işe başlayamazsın. Şimdi 30 saniyede ekle.</p>
+          <p>Kapıda işe başlarken Face ID istenir. 30 saniyede ekle.</p>
           <Link className="commerce-button" href="/provider-dashboard/profile#face-id">Telefonumu ekle</Link>
         </div>
       )}
       <h3><BellRing size={18} aria-hidden /> Yeni işten anında haberdar ol</h3>
-      <p className="commerce-help">Yeni randevu SMS ile de gelir. Bu telefonda bildirimleri aç; iPhone&apos;da önce Paylaş › Ana Ekrana Ekle ile FUWU&apos;yu ana ekrana ekle.</p>
+      <p className="commerce-help">Bu telefonda bildirimleri aç. iPhone&apos;da önce Paylaş › Ana Ekrana Ekle.</p>
       <WebPushToggle audience="provider" />
     </section>
   );

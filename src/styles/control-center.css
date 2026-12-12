@@ -83,3 +83,20 @@
 .admin-order-dates dt{color:var(--muted)}
 .admin-order-dates dd{margin:0;font-weight:650;text-align:right}
 .admin-order-filter{align-items:end}
+
+/* Onaylanmamış usta: Başvuru → Belgeler → Face ID, her satır dokunulur. */
+.usta-steps { display:grid; gap:8px; }
+.usta-step { display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 14px; border:1px solid var(--border); border-radius:14px; background:var(--surface-soft); color:var(--brand-navy); }
+.usta-step.is-link { background:#fff; border-color:rgba(255,138,0,.32); transition:border-color .15s, background .15s; }
+.usta-step.is-link:hover, .usta-step.is-link:focus-visible { border-color:var(--brand-orange); background:var(--brand-orange-soft); outline:none; }
+.usta-step.is-locked { color:var(--muted); }
+.usta-step-mark { display:inline-flex; width:28px; height:28px; flex:none; align-items:center; justify-content:center; border-radius:999px; background:#fff; border:1px solid var(--border); font-size:13px; font-weight:700; }
+.usta-step-mark.is-done { border-color:transparent; background:var(--trust-green-soft); color:var(--trust-green); }
+.usta-step-label { font-weight:700; font-size:15px; }
+.usta-step-value { margin-left:auto; font-size:13px; font-weight:600; color:var(--muted); }
+.usta-step.is-link .usta-step-value { color:var(--brand-orange-dark); }
+.usta-application-info { padding:0; }
+.usta-application-info summary { cursor:pointer; padding:16px 20px; font-weight:700; color:var(--brand-navy); }
+.usta-application-info dl { display:grid; gap:8px; padding:0 20px 18px; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); }
+.usta-application-info dt { font-size:11px; font-weight:600; text-transform:uppercase; color:var(--muted); }
+.usta-application-info dd { margin:2px 0 0; font-size:14px; font-weight:600; color:var(--brand-navy); overflow-wrap:anywhere; }

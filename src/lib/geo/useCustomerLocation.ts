@@ -15,8 +15,12 @@ export type SavedLocation = {
   district: string | null;
   /** Mahalle/semt ("Caferağa Mah."). */
   area: string | null;
-  /** Mahalle ve cadde (kapı numarası yok). */
+  /** Mahalle ve cadde; kesin konumda bina numarası da ("Caferağa Mah., Moda Cd. No: 12"). */
   line: string | null;
+  /** Kesin konumda biliniyorsa site / apartman adı. */
+  building?: string | null;
+  /** Adres "Konumumu kullan" ile bina düzeyinde çözüldü mü (sipariş adresi). */
+  precise?: boolean;
   source: "gps" | "manual";
   at: number;
 };
@@ -71,8 +75,11 @@ function position(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 }));
 }
 
-/** Konum alır, ilçe ve mahalleyi bulur, saklar. Hata durumunda nedeni döner. */
-export async function locateCustomer(): Promise<SavedLocation | LocateError> {
+/**
+ * Konum alır, adresi bulur, saklar. Hata durumunda nedeni döner.
+ * precise: sipariş adresi için bina düzeyinde (cadde, numara, site adı); varsayılan mahalle düzeyi.
+ */
+export async function locateCustomer({ precise = false }: { precise?: boolean } = {}): Promise<SavedLocation | LocateError> {
   if (typeof navigator === "undefined" || !navigator.geolocation) return "unsupported";
   let fix: GeolocationPosition;
   try {
@@ -83,14 +90,17 @@ export async function locateCustomer(): Promise<SavedLocation | LocateError> {
   }
   const point = roundPoint({ lat: fix.coords.latitude, lng: fix.coords.longitude });
   if (!inIstanbul(point)) return "outside";
-  let place: { district?: string | null; area?: string | null; line?: string | null } = {};
+  let place: { district?: string | null; area?: string | null; line?: string | null; building?: string | null; precise?: boolean } = {};
   try {
-    const response = await fetch(`/api/geo/reverse?lat=${point.lat}&lng=${point.lng}`, { cache: "no-store" });
+    const query = precise
+      ? `lat=${fix.coords.latitude.toFixed(5)}&lng=${fix.coords.longitude.toFixed(5)}&precise=1`
+      : `lat=${point.lat}&lng=${point.lng}`;
+    const response = await fetch(`/api/geo/reverse?${query}`, { cache: "no-store" });
     if (response.ok) place = await response.json();
   } catch {
     // Adres çözümlenemezse yalnızca nokta saklanır; ilçe sunucuda en yakın merkezden bulunur.
   }
-  const value: SavedLocation = { ...point, accuracy: Math.round(fix.coords.accuracy), district: place.district ?? null, area: place.area ?? null, line: place.line ?? null, source: "gps", at: Date.now() };
+  const value: SavedLocation = { ...point, accuracy: Math.round(fix.coords.accuracy), district: place.district ?? null, area: place.area ?? null, line: place.line ?? null, building: place.building ?? null, precise: place.precise === true, source: "gps", at: Date.now() };
   saveLocation(value);
   return value;
 }
@@ -100,10 +110,10 @@ export function useCustomerLocation() {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<LocateError | null>(null);
 
-  const locate = useCallback(async () => {
+  const locate = useCallback(async (options?: { precise?: boolean }) => {
     setLocating(true);
     setError(null);
-    const result = await locateCustomer();
+    const result = await locateCustomer(options);
     setLocating(false);
     if (typeof result === "string") { setError(result); return null; }
     return result;

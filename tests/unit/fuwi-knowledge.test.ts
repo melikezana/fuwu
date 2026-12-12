@@ -24,6 +24,19 @@ describe("Fuwi · FUWU bilgi tabanı", () => {
     expect(ask("Kazancımı nasıl alırım?")?.analysis.summary).toMatch(/IBAN/);
   });
 
+  it("FUWU'yu vizyonuyla anlatır, usta belgelerini sayar, olmayan özelliği vaat etmez", () => {
+    expect(ask("FUWU nedir?")?.analysis.likelyIssue).toBe("FUWU nedir");
+    expect(ask("Armut'tan farkı ne?")?.analysis.summary).toMatch(/pazarlık yok/);
+    expect(ask("fuwu ustası ne zaman gelir")?.analysis.likelyIssue).not.toBe("FUWU nedir");
+    expect(ask("Hangi belgeler gerekli?")?.analysis.summary).toMatch(/adli sicil/);
+    expect(ask("ustalık şartları neler")?.analysis.likelyIssue).toBe("Usta başvurusunda istenen belgeler");
+    expect(ask("ustaya ne kadar ücret ödeyeceğim")?.analysis.likelyIssue).not.toBe("Usta başvurusunda istenen belgeler");
+    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: false })?.analysis.summary).not.toMatch(/telefonuna/);
+    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: true })?.analysis.summary).toMatch(/telefonuna/);
+    expect(ask("Ustamı arayabilir miyim?")?.analysis.summary).toMatch(/görünmez/);
+    expect(fuwuKnowledgePrompt(false, { sms: false })).toMatch(/VİZYONU/);
+  });
+
   it("kart ödemesi açılınca cevap kendiliğinden değişir", () => {
     expect(ask("Ödeme nasıl oluyor?", true)?.analysis.summary).toMatch(/iyzico/);
     expect(ask("Ödeme nasıl oluyor?", false)?.analysis.summary).not.toMatch(/iyzico|güvencede/);
