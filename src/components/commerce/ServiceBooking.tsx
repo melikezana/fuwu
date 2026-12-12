@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Banknote, CalendarDays, Check, Clock3, CreditCard, Loader2, LocateFixed, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, CalendarDays, Landmark, Check, Clock3, CreditCard, Loader2, LocateFixed, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
 import { appointment, commerceError, money, slotTime, todayIstanbul } from "@/lib/commerce/display";
 import { bookingDays } from "@/lib/commerce/booking";
 import type { CatalogService, PaymentMethod, PublicOffer, ServiceAddon, ServiceVariant, Slot } from "@/lib/commerce/types";
@@ -56,6 +56,8 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
   const [result, setResult] = useState({ key: "", slots: [] as Slot[], error: "" });
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Kapıda ödemede müşterinin tercihi (nakit / IBAN) ustaya sipariş notunda gider.
+  const [doorPref, setDoorPref] = useState<"Nakit" | "IBAN">("Nakit");
   const [error, setError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
 
@@ -228,7 +230,7 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
     const idempotencyKey = form.idempotencyKey || crypto.randomUUID();
     setForm(f => ({ ...f, idempotencyKey }));
     try {
-      const response = await fetch("/api/commerce/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offeringId: selected.id, districtId: form.districtId, startsAt: form.startsAt, address: form.address.trim(), note: form.note.trim() || null, addons: basketKey, paymentMethod, expectedTotalMinor: quote.total_minor, feeConsent: consent, termsVersion: quote.terms_version, legalAccepted: consent, legalVersion: DISTANCE_CONTRACT_VERSION, earlyStartConsent: earlyStart && earlyConsent, idempotencyKey }) });
+      const response = await fetch("/api/commerce/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offeringId: selected.id, districtId: form.districtId, startsAt: form.startsAt, address: form.address.trim(), note: (paymentMethod === "PAY_AT_DOOR" ? [`Ödeme: ${doorPref}`, form.note.trim()].filter(Boolean).join(" · ") : form.note.trim()).slice(0, 500) || null, addons: basketKey, paymentMethod, expectedTotalMinor: quote.total_minor, feeConsent: consent, termsVersion: quote.terms_version, legalAccepted: consent, legalVersion: DISTANCE_CONTRACT_VERSION, earlyStartConsent: earlyStart && earlyConsent, idempotencyKey }) });
       const body = await response.json();
       if (response.status === 401) {
         // Flush synchronously before leaving the tab; never put the address in the URL.
@@ -338,7 +340,8 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
           <section className="commerce-panel booking-payment" aria-labelledby="booking-payment-title"><h3 id="booking-payment-title"><Banknote size={20} aria-hidden /> Ödeme yöntemi</h3>
             <div className="booking-payment-options" role="radiogroup" aria-label="Ödeme yöntemi">
               {cardAvailable && <label className={`booking-payment-option ${paymentMethod === "CARD" ? "is-selected" : ""}`}><input type="radio" name="payment-method" value="CARD" checked={paymentMethod === "CARD"} onChange={() => choosePayment("CARD")} /><CreditCard size={22} aria-hidden /><span><strong>Online kartla öde</strong><small>Kart bilgilerin iyzico güvenli ödeme ekranına girilir. Paran, iş bitip sen onaylayana kadar ustaya geçmez; sorun olursa iade edilir.</small></span></label>}
-              {payAtDoorEnabled && <label className={`booking-payment-option ${paymentMethod === "PAY_AT_DOOR" ? "is-selected" : ""}`}><input type="radio" name="payment-method" value="PAY_AT_DOOR" checked={paymentMethod === "PAY_AT_DOOR"} onChange={() => choosePayment("PAY_AT_DOOR")} /><Banknote size={22} aria-hidden /><span><strong>Nakit ya da IBAN</strong><small>İş bitince toplam tutarı ustana nakit verir ya da IBAN&apos;ına gönderirsin. Randevun hemen onaylanır.</small></span></label>}
+              {payAtDoorEnabled && <label className={`booking-payment-option ${paymentMethod === "PAY_AT_DOOR" && doorPref === "Nakit" ? "is-selected" : ""}`}><input type="radio" name="payment-method" value="PAY_AT_DOOR_CASH" checked={paymentMethod === "PAY_AT_DOOR" && doorPref === "Nakit"} onChange={() => { choosePayment("PAY_AT_DOOR"); setDoorPref("Nakit"); }} /><Banknote size={22} aria-hidden /><span><strong>Nakit</strong><small>İş bitince ustana nakit verirsin. Randevun hemen onaylanır.</small></span></label>}
+              {payAtDoorEnabled && <label className={`booking-payment-option ${paymentMethod === "PAY_AT_DOOR" && doorPref === "IBAN" ? "is-selected" : ""}`}><input type="radio" name="payment-method" value="PAY_AT_DOOR_IBAN" checked={paymentMethod === "PAY_AT_DOOR" && doorPref === "IBAN"} onChange={() => { choosePayment("PAY_AT_DOOR"); setDoorPref("IBAN"); }} /><Landmark size={22} aria-hidden /><span><strong>IBAN ile havale</strong><small>İş bitince ustanın IBAN&apos;ına gönderirsin; IBAN iş başlayınca sipariş sayfanda görünür.</small></span></label>}
             </div>
             {payAtDoorEnabled && !cardAvailable && <p className="commerce-help">Kartla online ödeme yakında. Şimdilik iş bitince ustaya nakit ya da IBAN&apos;ına havaleyle ödersin.</p>}
             {!paymentMethod && <p className="commerce-notice booking-payment-soon" role="status"><CreditCard size={18} aria-hidden /> Online ödeme açılışa hazırlanıyor. Şu anda sipariş tamamlanamıyor; ödeme açıldığında bu adımdan kartla satın alabilirsin.</p>}

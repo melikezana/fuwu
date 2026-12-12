@@ -87,7 +87,7 @@ const providerNavItems: Array<{
   label: string;
 }> = [
   { href: "/provider-dashboard/store", icon: ClipboardList, key: "store", label: "Hizmetlerim" },
-  { href: "/provider-dashboard/orders", icon: Calendar, key: "orders", label: "Siparişlerim" },
+  { href: "/provider-dashboard/orders", icon: Calendar, key: "orders", label: "Siparişler" },
   { href: appRoutes.providerDashboardMessages, icon: MessageCircle, key: "messages", label: "Mesajlar" },
   { href: appRoutes.providerDashboardDocuments, icon: FileCheck, key: "documents", label: "Belgelerim" },
   {
@@ -100,7 +100,7 @@ const providerNavItems: Array<{
     href: appRoutes.providerDashboardProfile,
     icon: UserRound,
     key: "profile",
-    label: "Profilim",
+    label: "Profil",
   },
   {
     href: appRoutes.providerDashboardPaymentInfo,
@@ -269,6 +269,7 @@ export function ProviderDashboardShell({
     red: "border-red-200 bg-red-50 text-red-700",
   };
 
+  const navOrder: ProviderDashboardNavKey[] = directPurchaseEnabled() ? ["overview", "orders", "messages", "calendar", "store", "profile"] : ["overview", "store", "calendar", "profile", "documents"];
   return (
     <div className="premium-page-shell partner-panel-shell min-h-full">
       <section className="premium-page-band">
@@ -298,9 +299,10 @@ export function ProviderDashboardShell({
           </div>
 
           <nav className="provider-panel-navigation mt-4 flex flex-wrap gap-2 pb-1 sm:mt-6" aria-label="Usta paneli menüsü">
-            {providerNavItems.filter(item => directPurchaseEnabled() || ["overview", "store", "calendar", "profile", "documents"].includes(item.key)).sort((a,b) => ["overview", "store", "calendar", "profile", "documents"].indexOf(a.key) - ["overview", "store", "calendar", "profile", "documents"].indexOf(b.key)).map((item) => {
+            {/* Sade menü: günlük işler. Ödeme bilgisi, belgeler, yorumlar, bildirimler ve kazançlar Profil sayfasından açılır. */}
+            {navOrder.map(key => providerNavItems.find(item => item.key === key)).filter((item): item is (typeof providerNavItems)[number] => Boolean(item)).map((item) => {
               const Icon = item.icon;
-              const isActive = active === item.key;
+              const isActive = active === item.key || (item.key === "profile" && !navOrder.includes(active as ProviderDashboardNavKey));
 
               return (
                 <Link

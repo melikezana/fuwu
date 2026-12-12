@@ -46,37 +46,35 @@ export async function readAdminWorkQueue(): Promise<AdminWorkQueue | null> {
 }
 
 type Item = { key: string; href: string; label: string; icon: LucideIcon; badge?: (q: AdminWorkQueue) => number };
-// Pazar yeri yönetiminin beş alanı: operasyon, usta ağı, müşteri, finans, sistem (react-admin / Refine menü düzeni gibi gruplu).
+// Sade menü: her gün kullanılanlar üç grupta; seyrek kullanılan araçlar "Diğer araçlar" altında (sayfalar duruyor).
 const groups: { label: string; items: Item[] }[] = [
-  { label: "Operasyon", items: [
+  { label: "İşler", items: [
     { key: "dashboard", href: "/admin", label: "Pano", icon: LayoutDashboard },
     { key: "marketplace", href: "/admin/marketplace", label: "Siparişler", icon: CreditCard, badge: q => q.disputes + q.overdue + q.refunds },
     { key: "support", href: "/admin/support", label: "Destek", icon: LifeBuoy, badge: q => q.support },
   ] },
-  { label: "Usta ağı", items: [
+  { label: "Ustalar", items: [
     { key: "applications", href: "/admin/provider-applications?status=pending", label: "Başvurular", icon: ClipboardList, badge: q => q.applications },
     { key: "verifications", href: "/admin/verifications", label: "Belgeler", icon: FileCheck, badge: q => q.documents },
     { key: "providers", href: "/admin/providers", label: "Ustalar", icon: Users, badge: q => q.publication },
-    { key: "reviews", href: "/admin/reviews", label: "Yorumlar", icon: Star },
   ] },
-  { label: "Müşteri", items: [
+  { label: "Yönetim", items: [
     { key: "users", href: "/admin/users", label: "Kullanıcılar", icon: UserCog },
-    { key: "interest", href: "/admin/interest", label: "Müşteri ilgisi", icon: TrendingUp },
-    { key: "notifications", href: "/admin/notifications", label: "Bildirimler", icon: Bell },
-  ] },
-  { label: "Finans", items: [
-    { key: "revenue", href: "/admin/revenue", label: "Gelir", icon: LineChart },
-    { key: "payments", href: "/admin/payments", label: "Önceki ödemeler", icon: CreditCard },
-    { key: "investor", href: "/admin/investor", label: "Yatırımcı", icon: TrendingUp },
-  ] },
-  { label: "Sistem", items: [
     { key: "catalog", href: "/admin/catalog", label: "Katalog", icon: Tags },
-    { key: "health", href: "/admin/marketplace?view=health", label: "Sistem sağlığı", icon: ShieldAlert },
-    { key: "audit", href: "/admin/audit", label: "Denetim", icon: ScrollText },
-    { key: "setup", href: "/admin/setup", label: "Kurulum", icon: ClipboardList },
-    { key: "requests", href: "/admin/service-requests", label: "Önceki talepler", icon: FileText },
     { key: "settings", href: "/admin/settings", label: "Ayarlar", icon: Settings },
   ] },
+];
+const more: Item[] = [
+  { key: "reviews", href: "/admin/reviews", label: "Yorumlar", icon: Star },
+  { key: "revenue", href: "/admin/revenue", label: "Gelir", icon: LineChart },
+  { key: "notifications", href: "/admin/notifications", label: "Bildirimler", icon: Bell },
+  { key: "interest", href: "/admin/interest", label: "Müşteri ilgisi", icon: TrendingUp },
+  { key: "health", href: "/admin/marketplace?view=health", label: "Sistem sağlığı", icon: ShieldAlert },
+  { key: "audit", href: "/admin/audit", label: "Denetim", icon: ScrollText },
+  { key: "payments", href: "/admin/payments", label: "Önceki ödemeler", icon: CreditCard },
+  { key: "investor", href: "/admin/investor", label: "Yatırımcı", icon: TrendingUp },
+  { key: "setup", href: "/admin/setup", label: "Kurulum", icon: ClipboardList },
+  { key: "requests", href: "/admin/service-requests", label: "Önceki talepler", icon: FileText },
 ];
 
 export function AdminNavView({ active, queue }: { active: string; queue: AdminWorkQueue | null }) {
@@ -100,6 +98,17 @@ export function AdminNavView({ active, queue }: { active: string; queue: AdminWo
           </div>
         </div>
       ))}
+      <details className="admin-nav-group admin-nav-more" open={more.some(item => item.key === active) || undefined}>
+        <summary className="admin-nav-label">Diğer araçlar</summary>
+        <div className="admin-nav-items">
+          {more.map(item => (
+            <Link aria-current={active === item.key ? "page" : undefined} className={cn("admin-nav-link", active === item.key && "is-active")} href={item.href} key={item.key}>
+              <item.icon aria-hidden size={16} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </details>
     </nav>
   );
 }
