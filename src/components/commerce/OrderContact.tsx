@@ -29,6 +29,13 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
   const viewerLang = isProvider ? "tr" : customerLang;
   const [translated, setTranslated] = useState<Record<string, string>>({});
   const [translating, setTranslating] = useState<string | null>(null);
+  // "Ara" yalnızca santral bağlıyken görünür; kapalıyken hep hata veren düğme gösterilmez.
+  const [canCall, setCanCall] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void fetch(`/api/commerce/orders/${orderId}/call`).then(response => response.json()).then(data => { if (alive) setCanCall(data?.available === true); }, () => undefined);
+    return () => { alive = false; };
+  }, [orderId]);
 
   async function translate(id: string) {
     if (translating) return;
@@ -87,9 +94,9 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
     <section id="order-chat" className="commerce-panel order-contact" aria-labelledby="order-contact-title">
       <div className="order-contact-head">
         <h2 id="order-contact-title"><MessageCircle size={20} aria-hidden /> {otherName} ile iletişim</h2>
-        {CALLABLE.includes(status) && <button type="button" className="commerce-secondary" disabled={busy} onClick={call}><PhoneCall size={17} aria-hidden /> Ara</button>}
+        {canCall && CALLABLE.includes(status) && <button type="button" className="commerce-secondary" disabled={busy} onClick={call}><PhoneCall size={17} aria-hidden /> Ara</button>}
       </div>
-      <p className="commerce-help">Aramalar FUWU santral numarası üzerinden yapılır; iki taraf da birbirinin gerçek numarasını görmez.</p>
+      <p className="commerce-help">{canCall ? "Aramalar FUWU numarasıyla yapılır; iki taraf da birbirinin numarasını görmez." : "Numaralar gizli; buradan yazışırsınız."}</p>
       <ol ref={list} className="order-chat" aria-live="polite">
         {messages.length === 0 ? <li className="order-chat-empty">Henüz mesaj yok. Adres tarifi, kapı zili ya da gecikme için buradan yaz.</li> : messages.map(m => (
           <li key={m.id} className={m.side === mine ? "is-mine" : "is-theirs"}>

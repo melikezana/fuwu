@@ -30,7 +30,7 @@ export function HeroSearch({ categories, districts }: { categories: string[]; di
       </div>
       <div className="home-search-actions">
         <button className="home-search-submit" type="submit">Hizmetleri Keşfet <ArrowRight aria-hidden className="size-4 shrink-0" /></button>
-        <Link className="home-join-link" href="/provider-application">Usta Ol</Link>
+        <Link className="home-join-link" href="/?fuwi=usta">Usta Ol</Link>
       </div>
       <div className="home-search-meta">
         <label className="home-search-location" htmlFor="home-district"><MapPin aria-hidden className="size-4 shrink-0" /><span className="sr-only">Hizmet alacağın İstanbul ilçesi</span><select aria-label="Hizmet alacağın İstanbul ilçesi" defaultValue="" id="home-district" name="district"><option value="">İstanbul · Tüm ilçeler</option>{districts.map(district => <option key={district} value={district}>{district}</option>)}</select></label>

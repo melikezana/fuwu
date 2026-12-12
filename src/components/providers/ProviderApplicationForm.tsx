@@ -96,10 +96,10 @@ export function ProviderApplicationForm({ authenticatedUserId, categories, distr
   try {
    const result = await submitProviderApplicationAction({ fullName: name, phone: sanitizePhone(phone), categoryId: category, districtId: district, availability: "", experienceYears: "", hasEquipment: "", introduction: "", portfolioUrl: "", privacyNoticeVersion: PROVIDER_APPLICATION_NOTICE.version, profileImagePath: "", profileImageUrl: "", verificationDocumentPath: "", verificationDocumentUrl: "" });
    if (!result.ok) { setMessage(result.message); return; }
-   clearDraft(); setDone(true); setMessage(verified ? "Başvurun alındı. Onaylandığında SMS ile haber vereceğiz; ardından Usta Paneli'nden profilini, belgelerini ve hizmetlerini tamamlayacaksın." : "Başvurun alındı. Ekibimiz seni bu numaradan arayarak telefonunu doğrulayacak; onaydan sonra Usta Paneli'nden profilini, belgelerini ve hizmetlerini tamamlayacaksın."); router.refresh();
+   clearDraft(); setDone(true); setMessage(verified ? "Başvurun alındı. Şimdi belgelerini yükle." : "Başvurun alındı. Ekibimiz seni bu numaradan arayıp doğrulayacak. Şimdi belgelerini yükle."); router.refresh();
   } catch { setMessage("Başvuru gönderilemedi. Bilgilerini kontrol edip tekrar dene."); } finally { setBusy(false); }
  }}>
- <h2>FUWU Partner başvurusu</h2><p>Dört bilgiyle başla, iki dakika sürer. Belgeleri onaydan sonra, yayından önce yüklersin.</p>
+ <h2>FUWU Partner başvurusu</h2><p>Dört bilgi, iki dakika.</p>
  {!authenticatedUserId && <p className="prelaunch-text" data-testid="provider-application-guest-note">Formu şimdi doldur. Gönderirken cep telefonunla giriş yapacaksın; yazdıkların kaybolmaz.</p>}
  {lookupError && <p className="commerce-error" role="alert">{lookupError}</p>}
  <label className="commerce-field">Ad soyad<input autoComplete="name" name="fullName" minLength={2} maxLength={120} required value={name} onChange={e => setName(e.target.value)} disabled={busy || done} /></label>

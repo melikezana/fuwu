@@ -51,10 +51,6 @@ function ProviderApplicationStatusCard({
       <h2 className="mt-3 text-3xl font-bold leading-tight text-[var(--brand-navy)]">
         {providerApplicationStatusMessages[application.status]}
       </h2>
-      <p className="mt-4 text-base font-semibold leading-7 text-[var(--muted)]">
-        Başvurun hesabına bağlı şekilde kayıtlı. Çıkış yapıp tekrar giriş yaptığında bu durumu
-        görmeye devam edersin.
-      </p>
       <span
         className={`mt-5 inline-flex w-fit rounded-full border px-3 py-1.5 text-xs font-medium ${statusToneClassName}`}
       >
@@ -78,26 +74,18 @@ function ProviderApplicationStatusCard({
           </div>
         ))}
       </dl>
-      {application.status === PROVIDER_APPLICATION_STATUSES.pending && !isApprovedProvider ? (
-        <div className="mt-5 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-4">
-          <p className="text-sm font-bold text-[var(--brand-navy)]">Onay beklerken hazırla</p>
-          <ul className="mt-2 grid gap-1.5 text-sm font-medium leading-6 text-[var(--muted)]">
-            <li>· T.C. kimlik kartının ön ve arka yüz fotoğrafı</li>
-            <li>· e-Devlet&apos;ten barkodlu adli sicil kaydı (son 3 ay)</li>
-            <li>· Kendi adına açılmış banka hesabının IBAN&apos;ı</li>
-            <li>· Varsa ustalık / MYK belgen ve 3–5 iş fotoğrafın</li>
-          </ul>
-          <p className="mt-2 text-xs font-medium leading-5 text-[var(--muted)]">Başvurun onaylandığında SMS ile haber veririz. Belgeleri Usta Paneli&apos;nden yüklersin.</p>
-        </div>
-      ) : null}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         {(application.status === PROVIDER_APPLICATION_STATUSES.approved || isApprovedProvider) ? (
           <Button className="w-full sm:w-fit" href={appRoutes.providerDashboard}>
             Usta Paneline Git
           </Button>
-        ) : null}
-        <Button className="w-full sm:w-fit" href={appRoutes.accountApplications} variant="secondary">
-          Başvurularımı Gör
+        ) : (
+          <Button className="w-full sm:w-fit" href={appRoutes.providerDashboardDocuments}>
+            Belgelerimi yükle
+          </Button>
+        )}
+        <Button className="w-full sm:w-fit" href={`${appRoutes.providerDashboardProfile}#face-id`} variant="secondary">
+          Face ID
         </Button>
       </div>
     </Card>
@@ -113,15 +101,9 @@ function ActiveProviderCard() {
       <h2 className="mt-3 text-3xl font-bold leading-tight text-[var(--brand-navy)]">
         {providerApplicationStatusMessages.approved}
       </h2>
-      <p className="mt-4 text-base font-semibold leading-7 text-[var(--muted)]">
-        Onaylı usta hesabınla talepleri ve profil durumunu panelden takip edebilirsin.
-      </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button className="w-full sm:w-fit" href={appRoutes.providerDashboard}>
           Usta Paneline Git
-        </Button>
-        <Button className="w-full sm:w-fit" href={appRoutes.accountApplications} variant="secondary">
-          Başvurularımı Gör
         </Button>
       </div>
     </Card>
@@ -161,7 +143,7 @@ export default async function ProviderApplicationPage() {
       <ProviderJoinIntro />
       <section className="market-application-section" id="provider-application-form">
         <Container className="market-application-grid max-w-7xl">
-          <div className="market-application-intro"><p className="market-eyebrow">İLK ADIMI AT</p><h2>İşini tanıyalım.</h2><p>Başvurunu tamamla, durumunu hesabından takip et.</p><ol className="market-join-steps"><li><span>01</span><div><strong>Başvurunu oluştur</strong><p>Uzmanlığını ve hizmet bölgeni paylaş.</p></div></li><li><span>02</span><div><strong>İncelemeyi takip et</strong><p>Başvurunun durumunu hesabından izle.</p></div></li><li><span>03</span><div><strong>Profilini tamamla</strong><p>Onaydan sonra hizmet paketini ve takvimini hazırla.</p></div></li></ol></div>
+          <div className="market-application-intro"><p className="market-eyebrow">BAŞVURU</p><h2>İşini tanıyalım.</h2><p>Bilgilerin, belgelerin, Face ID. Hepsi bu kadar.</p></div>
         {!providerAccess.ok && providerAccess.reason === "missing-session" ? (
           <div className="grid gap-5">
             <ProviderApplicationForm

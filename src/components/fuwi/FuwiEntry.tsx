@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX, X } from "lucide-react";
 import { getUstaState, type UstaState } from "@/app/fuwi/actions";
@@ -177,15 +177,17 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     }
   }, [docsStep, push, say, t]);
 
-  // Girişten dönen ustanın sohbeti kaldığı yerden sürer (/?fuwi=usta).
+  // "Usta Ol" bağlantıları ve girişten dönen usta aynı yere gelir (/?fuwi=usta): sohbet kaldığı yerden sürer.
+  // Ana sayfadayken menüden basılsa da (sayfa yeniden yüklenmeden) çalışır.
+  const ustaLink = useSearchParams().get("fuwi") === "usta";
   useEffect(() => {
-    if (resumed.current || typeof window === "undefined") return;
+    if (!ustaLink) { resumed.current = false; return; }
+    if (resumed.current) return;
     resumed.current = true;
-    if (new URLSearchParams(window.location.search).get("fuwi") !== "usta") return;
     window.history.replaceState(null, "", window.location.pathname);
-    const timer = window.setTimeout(() => { push({ kind: "user", text: t.ustaMessage }); void startUsta(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [push, startUsta, t]);
+    document.querySelector(".fuwi-entry")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    window.setTimeout(() => { push({ kind: "user", text: t.ustaMessage }); void startUsta(); }, 0);
+  }, [ustaLink, push, startUsta, t]);
 
   async function handleUstaAnswer(text: string) {
     if (expect === "name") {
@@ -317,7 +319,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   const startOrder = useCallback((match: Match) => {
     // Not: müşterinin kendi anlatımı (kısa komutlar ve konum satırları hariç); iletişim bilgisi ayıklanır.
     const said = turns.flatMap(turn => (turn.kind === "user" && !turn.text.startsWith("📍") && turn.text.split(/\s+/).length > 2 ? [turn.text] : [])).slice(-3).join(" ");
-    const line = location?.source === "gps" && location.line ? location.line : "";
+    // Yalnızca bina düzeyinde çözülmüş konum adrese yazılır (mahalle düzeyi eksik adres olur); yoksa "Konumumu kullan" kesin adresi getirir.
+    const line = location?.source === "gps" && location.precise && location.line ? [location.line, location.building].filter(Boolean).join(", ") : "";
     setOrder({ match, address: line ? `${line}, ` : "", note: stripContact(said).slice(0, BOOKING_NOTE_LIMIT), payment: payOptions.card ? "CARD" : "PAY_AT_DOOR" });
     drop("order");
     push({ kind: "text", text: t.order.ask }, { kind: "order" });
@@ -333,9 +336,10 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   }, [order, router, say, speaker, t]);
 
   const fillAddressFromLocation = useCallback(async () => {
-    const result = await locate();
+    const result = await locate({ precise: true });
     if (!result?.line) return;
-    setOrder(current => current && { ...current, address: `${result.line}, ${current.address.replace(/^.*?,\s*/, "")}`.trim() });
+    const line = [result.line, result.building].filter(Boolean).join(", ");
+    setOrder(current => current && { ...current, address: current.address.includes(result.line!) ? current.address : [line, current.address.trim()].filter(Boolean).join(", ") || `${line}, ` });
   }, [locate]);
 
   // ---- Konum ----

@@ -20,6 +20,8 @@ export const appRoutes = {
   dashboard: "/dashboard",
   dashboardRequests: "/dashboard/requests",
   providerApplication: "/provider-application",
+  /** Usta başvurusu Fuwi sohbetinde: giriş → bilgiler → belgeler → Face ID. */
+  providerChat: "/?fuwi=usta",
   providerDashboard: "/provider-dashboard",
   providerDashboardProfile: "/provider-dashboard/profile",
   providerDashboardPaymentInfo: "/provider-dashboard/payment-info",

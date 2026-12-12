@@ -4,6 +4,7 @@ import { detectCategory, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { foldText, playbookPrompt } from "@/lib/ai/home-playbooks";
 import { onlineCardLive, paymentCopy } from "@/lib/commerce/payment-copy";
 import { appRoutes } from "@/lib/constants/navigation";
+import { isAuthSmsConfigured } from "@/lib/sms/availability";
 
 /**
  * Fuwi'nin FUWU hakkındaki bilgisi: tek kaynak. Hem yapay zekâya talimat olarak verilir (uydurmasın diye),
@@ -11,10 +12,13 @@ import { appRoutes } from "@/lib/constants/navigation";
  * yanıtlamak için kullanılır. Metinler sitedeki SSS ile aynı kaynaktan (payment-copy) beslenir; kart ödemesi
  * açılınca cevaplar kendiliğinden değişir.
  */
+/** Canlı ortamın durumu: cevaplar yalnızca gerçekten açık olan özellikleri anlatır. */
+type KnowledgeContext = { sms: boolean };
+
 type Fact = {
   id: string;
   topic: string;
-  answer: (pay: ReturnType<typeof paymentCopy>) => string;
+  answer: (pay: ReturnType<typeof paymentCopy>, ctx: KnowledgeContext) => string;
   steps?: string[];
   action?: AssistantAction;
   /** Sadeleştirilmiş metinde aranır (foldText). */
@@ -30,6 +34,12 @@ export const fuwuFacts: Fact[] = [
     topic: "Fuwi kim",
     answer: () => "Ben Fuwi, FUWU'nun yapay zekâ asistanıyım. Sorununu yazarak, mikrofona konuşarak ya da fotoğrafını göstererek anlatırsan ilk değerlendirmeyi yapar, güvenli ilk adımları söyler ve sana uygun sabit fiyatlı hizmeti, ustayı ve en yakın boş saati bulurum. Kesin teşhisi usta yerinde koyar.",
     patterns: [/\b(sen kimsin|sen nesin|kimsin sen)\b/, /fuwi (kim|nedir|ne yapar|ne ise)/, /\b(bot|robot) musun|yapay zeka misin|insan misin|gercek (kisi|insan) mi/],
+  },
+  {
+    id: "what-is-fuwu",
+    topic: "FUWU nedir",
+    answer: () => "FUWU, İstanbul'da evin her işi için güvenilir usta bulduğun uygulama. Teklif toplamak ve pazarlık yok: hizmeti sabit fiyatla seçer, ustanın gerçek takviminden saatini alırsın. Ustalar belgeleriyle doğrulanır; kapıda Face ID ve kapı koduyla doğru kişinin geldiğini bilirsin. Derdini yaz ya da söyle, gerisini ben ayarlayayım.",
+    patterns: [/\bfuwu\w*.{0,15}(nedir|ne demek|ne is yapar|ne yapar|kimdir|ne ise yarar)/, /armut\w*.{0,25}(fark|gibi|yerine|neden)|neden fuwu|fuwu(yu)? (neden|niye) (kullan|seceyim|tercih)/, /(diger|baska) (uygulama|site)\w*.{0,20}fark/],
   },
   {
     id: "how-it-works",
@@ -66,7 +76,7 @@ export const fuwuFacts: Fact[] = [
   {
     id: "account",
     topic: "Hesap ve giriş",
-    answer: () => "Giriş şifresizdir: e-postana ya da telefonuna gelen kodla (sitede ayrıca Google hesabınla) girersin. Kod gelmediyse bir dakika bekleyip yeniden iste ve e-postanın gereksiz (spam) klasörüne de bak. Hesabını silmek istersen Hesabım › Hesabı sil; süren bir siparişin varsa önce tamamlanması ya da iptali gerekir.",
+    answer: (_, ctx) => `Giriş şifresizdir: ${ctx.sms ? "e-postana ya da telefonuna gelen kodla" : "e-postana gelen kodla ya da bağlantıyla"} (sitede ayrıca Google hesabınla) girersin. Kod gelmediyse bir dakika bekleyip yeniden iste ve e-postanın gereksiz (spam) klasörüne de bak. Hesabını silmek istersen Hesabım › Hesabı sil; süren bir siparişin varsa önce tamamlanması ya da iptali gerekir.`,
     patterns: [/giris yapamiyorum|(kod|sms|mail|e-?posta)\w*.{0,15}(gelmiyor|gelmedi|ulasmadi)|nasil (uye|kayit|giris)|uye ol|hesap (ac|olustur)|sifre(m|mi)?\b/, /hesab(im|imi|i)?\b.{0,15}(sil|kapat|dondur)|(uyelik|uyelig)\w*.{0,10}(cik|sil|iptal|kapat)|kisisel veri|kvkk/],
   },
   {
@@ -90,6 +100,12 @@ export const fuwuFacts: Fact[] = [
     patterns: [/canli konum|haritada (gor|takip)/, /\bkonum(um|umu|u)?\b.{0,25}(neden|niye|paylas|izin|aciliyor|kim gor|guvenli|istiyor)/],
   },
   {
+    id: "provider-docs",
+    topic: "Usta başvurusunda istenen belgeler",
+    answer: () => "Usta başvurusunda kimlik kartının ön ve arka yüzü, e-Devlet'ten barkodlu adli sicil kaydı (son 3 ay) ve mesleki belge istenir; elektrik, doğal gaz ve klimada MYK ya da ustalık belgesi gerekir. Belgeleri telefonla fotoğraflayıp sohbette yüklersin, onaydan sonra Face ID'ni eklersin. Başvuru, teklif ve üyelik ücretsiz; yalnızca tamamlanan işten %10 komisyon alınır. Başlamak için “usta olmak istiyorum” yaz.",
+    patterns: [/(hangi|ne|neler|gerekli|lazim)\w*.{0,15}belge|belge\w*.{0,20}(gerek|lazim|neler|hangi|istiyor)/, /adli sicil|\bmyk\b|mesleki yeterlilik|ustalik belgesi|vergi levha/, /usta(lik)?\w*.{0,20}(sart|kosul)/],
+  },
+  {
     id: "trust",
     topic: "Ustaların güvenilirliği",
     answer: () => "Ustalar başvuruda kimlik ve telefonla doğrulanır; mesleki belgeler gerektiğinde ekibimizce incelenir ve ancak onaylanan usta yayına alınır. Kapıda Face ID ve kapı kodu ile doğru kişinin geldiği doğrulanır. Yorumları yalnızca o işi yaptırmış müşteriler yazabilir.",
@@ -104,7 +120,7 @@ export const fuwuFacts: Fact[] = [
   {
     id: "contact-provider",
     topic: "Ustayla iletişim",
-    answer: () => "Sipariş ekranından ustana mesaj yazabilirsin; usta da sana aynı yerden döner. Kapı kodunu ve ödeme bilgisini de aynı ekranda görürsün.",
+    answer: () => "Sipariş ekranından ustana mesaj yazarsın; usta da aynı yerden döner. Numaralarınız birbirinize görünmez. Kapı kodunu ve ödeme bilgisini de aynı ekranda görürsün.",
     action: ordersAction,
     patterns: [/usta(m|mi|ya|yla|yi|nin)?\b.{0,12}(ara(yabilir|mak)|arama|yaz(abilir|mak)|mesaj|iletisim|numara|telefon|ulas)/, /(mesaj at|yazis|ulas)\w*.{0,12}usta/],
   },
@@ -151,14 +167,14 @@ export function isPlatformQuestion(message: string) {
  * Platform sorusunu yerel bilgiyle yanıtlar. Mesaj bir arıza ya da iş anlatıyorsa (kategori bulunuyorsa) veya acil
  * işaret varsa null döner: o mesaj yapay zekâya / arıza değerlendirmesine gider.
  */
-export function answerPlatformQuestion(message: string, card = onlineCardLive()): { analysis: AssistantAnalysis; action?: AssistantAction } | null {
+export function answerPlatformQuestion(message: string, card = onlineCardLive(), ctx: KnowledgeContext = { sms: isAuthSmsConfigured() }): { analysis: AssistantAnalysis; action?: AssistantAction } | null {
   if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return null;
   const folded = foldText(message);
   const fact = fuwuFacts.find(item => item.patterns.some(pattern => pattern.test(folded)));
   if (!fact) return null;
   const pay = paymentCopy(card);
   return {
-    analysis: { ...base, summary: fact.answer(pay), likelyIssue: fact.topic, safeFirstSteps: fact.steps ?? [] },
+    analysis: { ...base, summary: fact.answer(pay, ctx), likelyIssue: fact.topic, safeFirstSteps: fact.steps ?? [] },
     ...(fact.action ? { action: fact.action } : {}),
   };
 }
@@ -180,10 +196,15 @@ const categoryGuide = [
 /**
  * Sistem talimatına eklenen bilgi bölümü. Sabit metindir (önbelleğe alınır); yalnızca ödeme durumu değişince değişir.
  */
-export function fuwuKnowledgePrompt(card = onlineCardLive()) {
+export function fuwuKnowledgePrompt(card = onlineCardLive(), ctx: KnowledgeContext = { sms: isAuthSmsConfigured() }) {
   const pay = paymentCopy(card);
-  const facts = fuwuFacts.map(fact => `- ${fact.topic}: ${fact.answer(pay)}`).join("\n");
+  const facts = fuwuFacts.map(fact => `- ${fact.topic}: ${fact.answer(pay, ctx)}`).join("\n");
   return `
+
+FUWU'NUN VİZYONU: İstanbul'da evin her işi tek dokunuşla, güvenle çözülsün. Müşteri teklif toplamaz, pazarlık
+etmez: hizmeti sabit fiyatla, ustanın gerçek takviminden satın alır (Trendyol / Migros Hemen kolaylığında).
+Usta teklif parası ödemez, işine odaklanır. Güven üç katmanlı: belgeyle doğrulanmış usta, kapıda Face ID,
+yan yana konumda açılan kapı kodu. Sen bu deneyimin sesisin: hızlı, net, sıcak ve güven veren.
 
 FUWU HAKKINDA BİLDİKLERİN (yalnızca bunlara dayan; burada olmayan bir FUWU kuralı, fiyat, süre ya da kampanya uydurma):
 ${facts}
@@ -198,7 +219,8 @@ ${categoryGuide}
 UZMAN NOTLARI (Türkiye'deki evlerde sık sorunlar; dayanak bilgidir, kullanıcının durumuna uyarlayarak kullan):
 ${playbookPrompt()}
 
-ÜSLUP: Türkçede samimi "sen" dili kullan, kısa cümleler kur. Önce kullanıcının asıl sorusunu yanıtla, sonra
+ÜSLUP: Nokta atışı. summary en fazla 2-3 kısa cümle; giriş cümlesi, tekrar ve gereksiz açıklama yok.
+Türkçede samimi "sen" dili kullan. Önce kullanıcının asıl sorusunu yanıtla, sonra
 gerekiyorsa en fazla iki net soru sor (ilçe, ne zamandan beri, marka/model, fotoğraf). Aynı soruyu tekrar sorma;
 önceki mesajlarda verilen bilgiyi kullan. Fotoğraf varsa gördüğün şeyi kısaca söyle (ör. "fotoğrafta sifonun
 altında su birikmiş görünüyor"). Kış aylarında kombi, petek ve donan borular sık görülür; bunu dikkate al.`;

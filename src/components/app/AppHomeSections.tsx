@@ -63,15 +63,15 @@ export function AppFuwiCard() {
   );
 }
 
-/** Usta olmak isteyen için açık giriş: başvuru formuna götürür (Fuwi'ye "usta olmak istiyorum" demek de aynı yere çıkar). */
+/** Usta olmak isteyen için açık giriş: Fuwi'de tek sohbetlik başvuruyu açar (giriş → bilgiler → belgeler → Face ID). */
 export function AppProviderCta() {
   return (
     <section aria-labelledby="app-provider-cta-title" className="app-section">
-      <Link className="app-provider-cta" href={appRoutes.providerApplication}>
+      <Link className="app-provider-cta" href={appRoutes.providerChat}>
         <span aria-hidden className="app-provider-cta-mark"><Wrench size={20} /></span>
         <span className="app-provider-cta-text">
           <strong id="app-provider-cta-title">Usta mısın? FUWU’dan iş al</strong>
-          <span>Birkaç adımda başvur. Fiyatını ve saatlerini sen belirle, ödemen FUWU güvencesinde.</span>
+          <span>Tek sohbette başvur. Fiyatını ve saatlerini sen belirle.</span>
         </span>
         <span className="app-provider-cta-go">Usta ol<ArrowRight aria-hidden size={16} /></span>
       </Link>

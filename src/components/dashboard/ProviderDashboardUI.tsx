@@ -4,6 +4,8 @@ import {
   BadgeCheck,
   Bell,
   Calendar,
+  CheckCircle2,
+  ChevronRight,
   ClipboardList,
   CreditCard,
   Eye,
@@ -22,6 +24,7 @@ import { Container } from "@/components/ui/Container";
 import { appRoutes } from "@/lib/constants/navigation";
 import { cn } from "@/lib/utils";
 import { directPurchaseEnabled } from "@/lib/prelaunch";
+import { getUstaState } from "@/app/fuwi/actions";
 
 type ProviderDashboardNavKey =
   | "overview"
@@ -140,63 +143,8 @@ const providerNavItems: Array<{
   },
 ];
 
-const providerDashboardOnboardingSubtitle =
 
-  "Başvurunu tamamladıktan sonra profilin incelenir. Onaylandığında hizmetlerini, takvimini ve siparişlerini bu panelden yönetebilirsin.";
 
-const providerDashboardFeatureCards: Array<{
-  description: string;
-  icon: LucideIcon;
-  title: string;
-}> = [
-  {
-    description: "Onaydan sonra profilinin listelerdeki yayın durumunu takip et.",
-    icon: Eye,
-    title: "Profil görünürlüğü",
-  },
-  {
-    description: "Hizmetlerini fiyatlandır, takvimini düzenle ve siparişlerini takip et.",
-    icon: Inbox,
-    title: "Sipariş yönetimi",
-  },
-  {
-    description: "Telefon, WhatsApp ve müşteri iletişim akışını düzenli tut.",
-    icon: UserRound,
-    title: "Müşteri iletişimi",
-  },
-];
-
-const providerDashboardRequiredCards: Array<{
-  description: string;
-  href: string;
-  icon: LucideIcon;
-  title: string;
-}> = [
-  {
-    description: "Başvurunun hangi aşamada olduğunu net şekilde takip et.",
-    href: appRoutes.providerDashboard,
-    icon: ShieldCheck,
-    title: "Başvuru Durumu",
-  },
-  {
-    description: "Ad, telefon, hizmet ve bölge bilgilerini tek yerde gör.",
-    href: appRoutes.providerDashboardProfile,
-    icon: UserRound,
-    title: "Profil Bilgileri",
-  },
-  {
-    description: "Onaydan sonra sana yönlendirilen işleri buradan izle.",
-    href: appRoutes.providerDashboardRequests,
-    icon: Inbox,
-    title: "Gelen Talepler",
-  },
-  {
-    description: "Yayına alındığında profilinin listelerdeki durumunu kontrol et.",
-    href: appRoutes.providers,
-    icon: Eye,
-    title: "Görünürlük Durumu",
-  },
-];
 
 export function getProviderDashboardStatusBadge(
   applicationStatus?: ProviderDashboardApplicationStatus,
@@ -403,7 +351,13 @@ function formatApplicationDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ProviderDashboardAccessPlaceholder({
+type OnboardingStep = { label: string; value: string; href?: string; done: boolean };
+
+/**
+ * Onaylanmamış usta: okunacak kartlar yerine dokunulan adımlar (Martı TAG / Trendyol Go kurye başvurusu gibi).
+ * Başvuru → Belgeler → Face ID; her satır doğrudan ilgili sayfayı açar, beklenen adım kilitli görünür.
+ */
+export async function ProviderDashboardApplicationPlaceholder({
   application,
   applicationStatus,
   reason = "missing-provider-profile",
@@ -413,295 +367,54 @@ export function ProviderDashboardAccessPlaceholder({
   message?: string;
   reason?: ProviderDashboardAccessReason;
 }) {
-  const statusView = getProviderDashboardStatusViewClean(
-    reason,
-    application?.status ?? applicationStatus,
-  );
+  const statusView = getProviderDashboardStatusViewClean(reason, application?.status ?? applicationStatus);
+  const state = await getUstaState().catch(() => null);
+  const signed = state?.signedIn ? state : null;
+  const status = application?.status ?? applicationStatus ?? signed?.application?.status;
+  const rejected = status === "rejected" || reason === "rejected-application";
+  const applied = Boolean(application || signed?.application) && !rejected;
+  const approved = Boolean(signed?.approved) || status === "approved";
+  const missing = signed ? signed.documents.filter(document => document.required && (document.status === "missing" || document.status === "rejected" || document.status === "expired")).length : null;
+  const steps: OnboardingStep[] = [
+    applied
+      ? { label: "Başvuru", value: approved ? "Onaylandı" : "İnceleniyor", done: true }
+      : { label: "Başvuru", value: rejected ? "Yeniden başvur" : "Başla", href: rejected ? appRoutes.providerApplication : appRoutes.providerChat, done: false },
+    applied
+      ? { label: "Belgeler", value: missing === 0 ? "Tamam" : missing ? `${missing} eksik` : "Yükle", href: appRoutes.providerDashboardDocuments, done: missing === 0 }
+      : { label: "Belgeler", value: "Başvurudan sonra", done: false },
+    signed && signed.faceDevices > 0
+      ? { label: "Face ID", value: "Hazır", done: true }
+      : approved
+        ? { label: "Face ID", value: "Ekle", href: `${appRoutes.providerDashboardProfile}#face-id`, done: false }
+        : { label: "Face ID", value: "Onaydan sonra", done: false },
+  ];
 
   return (
-    <section className="grid gap-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <article className="premium-card p-5 shadow-[var(--shadow-elevated)] sm:p-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)] ring-1 ring-[rgba(255,138,0,0.2)]">
-            <BadgeCheck className="h-6 w-6" aria-hidden />
-          </div>
-          <p className="mt-5 text-xs font-medium uppercase text-[var(--brand-orange-dark)]">
-            {statusView.eyebrow}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold leading-tight text-[var(--brand-navy)] sm:text-4xl">
-            {statusView.headline}
-          </h2>
-          <h2 className="hidden mt-2 text-3xl font-bold leading-tight text-[var(--brand-navy)] sm:text-4xl">
-            Usta hesabın henüz aktif değil
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-[var(--muted)] sm:text-base sm:leading-7">
-            {statusView.body}
-          </p>
-
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            {statusView.cta ? (
-              <>
-              <Button className="w-full sm:w-fit" href={appRoutes.providerApplication}>
-                {"Usta a\u011f\u0131na ba\u015fvur"}
-              </Button>
-              <Button className="hidden w-full sm:w-fit" href={appRoutes.providerApplication}>
-                Usta ağına başvur
-              </Button>
-              <Button className="hidden w-full sm:w-fit" href={appRoutes.providerApplication}>
-                Usta ağına başvur
-              </Button>
-              </>
-            ) : null}
-            <Button className="w-full sm:w-fit" href={appRoutes.providers} variant="secondary">
-              {"Ustalar\u0131 g\u00f6r\u00fcnt\u00fcle"}
-            </Button>
-            <Button className="hidden w-full sm:w-fit" href={appRoutes.providers} variant="secondary">
-              Ustaları görüntüle
-            </Button>
-            <Button className="hidden w-full sm:w-fit" href={appRoutes.providers} variant="secondary">
-              Ustaları görüntüle
-            </Button>
-          </div>
-        </article>
-
-        <aside
-          className="premium-card p-5 shadow-[var(--shadow-elevated)] sm:p-6"
-          role="status"
-        >
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]">
-            <ShieldCheck className="h-5 w-5" aria-hidden />
-          </div>
-          <p className="mt-5 text-xs font-medium uppercase text-[var(--muted)]">
-            Durum özeti
-          </p>
-          <p className="mt-2 text-lg font-bold leading-6 text-[var(--brand-navy)]">
-            {statusView.label}
-          </p>
-          <p className="mt-3 text-sm font-semibold leading-6 text-[var(--muted)]">
-            {statusView.body}
-          </p>
-          {application ? (
-            <>
-            <dl className="mt-5 grid gap-3 border-t border-[var(--border)] pt-5">
-              {[
-                ["Ad Soyad", application.fullName],
-                ["Telefon", application.phone],
-                ["Hizmet", application.category],
-                ["\u0130l\u00e7e", application.district],
-                ["Deneyim", `${application.experienceYears} y\u0131l`],
-                ["Durum", statusView.label],
-                ["Ba\u015fvuru Tarihi", formatApplicationDate(application.createdAt)],
-              ].map(([label, value]) => (
-                <div
-                  className="rounded-md bg-[var(--surface-soft)] px-3 py-2"
-                  key={label}
-                >
-                  <dt className="text-[0.68rem] font-medium uppercase leading-4 text-[var(--muted)]">
-                    {label}
-                  </dt>
-                  <dd className="mt-1 break-words text-sm font-semibold leading-5 text-[var(--brand-navy)]">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <dl className="hidden mt-5 gap-3 border-t border-[var(--border)] pt-5">
-              {[
-                ["Ad Soyad", application.fullName],
-                ["Telefon", application.phone],
-                ["Hizmet", application.category],
-                ["İlçe", application.district],
-                ["Deneyim", `${application.experienceYears} yıl`],
-                ["Durum", statusView.label],
-                ["Başvuru Tarihi", formatApplicationDate(application.createdAt)],
-              ].map(([label, value]) => (
-                <div
-                  className="rounded-md bg-[var(--surface-soft)] px-3 py-2"
-                  key={label}
-                >
-                  <dt className="text-[0.68rem] font-medium uppercase leading-4 text-[var(--muted)]">
-                    {label}
-                  </dt>
-                  <dd className="mt-1 break-words text-sm font-semibold leading-5 text-[var(--brand-navy)]">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            </>
-          ) : null}
-        </aside>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {providerDashboardRequiredCards.map((feature) => {
-          const Icon = feature.icon;
-
-          return (
-            <Link
-              className="group relative overflow-hidden rounded-lg border border-[rgba(255,138,0,0.24)] bg-white p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[rgba(255,138,0,0.62)] hover:shadow-[var(--shadow-elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-orange)] focus:ring-offset-2"
-              href={feature.href}
-              key={feature.title}
-            >
-              <span className="absolute inset-x-0 top-0 h-1 bg-[var(--brand-orange)]" aria-hidden />
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)] transition group-hover:bg-[var(--brand-orange)] group-hover:text-white">
-                <Icon className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 text-lg font-semibold leading-tight text-[var(--brand-navy)]">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-[var(--muted)]">
-                {feature.description}
-              </p>
-            </Link>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-export function ProviderDashboardApplicationPlaceholder({
-  application,
-  applicationStatus,
-  reason = "missing-provider-profile",
-}: {
-  application?: ProviderDashboardApplicationDetails;
-  applicationStatus?: ProviderDashboardApplicationStatus;
-  message?: string;
-  reason?: ProviderDashboardAccessReason;
-}) {
-  const statusView = getProviderDashboardStatusViewClean(
-    reason,
-    application?.status ?? applicationStatus,
-  );
-  const applicationFields = application
-    ? [
-        ["Ad Soyad", application.fullName],
-        ["Telefon", application.phone],
-        ["Hizmet", application.category],
-        ["\u0130l\u00e7e", application.district],
-        ["Deneyim", `${application.experienceYears} y\u0131l`],
-        ["Durum", statusView.label],
-        ["Ba\u015fvuru Tarihi", formatApplicationDate(application.createdAt)],
-      ]
-    : [];
-
-  return (
-    <section className="grid gap-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <article className="premium-card p-5 shadow-[var(--shadow-elevated)] sm:p-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)] ring-1 ring-[rgba(255,138,0,0.2)]">
-            <BadgeCheck className="h-6 w-6" aria-hidden />
-          </div>
-          <p className="mt-5 text-xs font-medium uppercase text-[var(--brand-orange-dark)]">
-            {statusView.eyebrow}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold leading-tight text-[var(--brand-navy)] sm:text-4xl">
-            {statusView.headline}
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-[var(--muted)] sm:text-base sm:leading-7">
-            {statusView.body}
-          </p>
-          <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-[var(--muted)]">
-            {providerDashboardOnboardingSubtitle}
-          </p>
-
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            {statusView.cta ? (
-              <Button className="w-full sm:w-fit" href={appRoutes.providerApplication}>
-                {"Usta a\u011f\u0131na ba\u015fvur"}
-              </Button>
-            ) : null}
-            <Button className="w-full sm:w-fit" href={appRoutes.providers} variant="secondary">
-              {"Ustalar\u0131 g\u00f6r\u00fcnt\u00fcle"}
-            </Button>
-          </div>
-        </article>
-
-        <aside
-          className="premium-card p-5 shadow-[var(--shadow-elevated)] sm:p-6"
-          role="status"
-        >
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]">
-            <ShieldCheck className="h-5 w-5" aria-hidden />
-          </div>
-          <p className="mt-5 text-xs font-medium uppercase text-[var(--muted)]">
-            Durum Özeti
-          </p>
-          <p className="mt-2 text-lg font-bold leading-6 text-[var(--brand-navy)]">
-            {statusView.label}
-          </p>
-          <p className="mt-3 text-sm font-semibold leading-6 text-[var(--muted)]">
-            {statusView.body}
-          </p>
-          {application ? (
-            <dl className="mt-5 grid gap-3 border-t border-[var(--border)] pt-5">
-              {applicationFields.map(([label, value]) => (
-                <div
-                  className="rounded-md bg-[var(--surface-soft)] px-3 py-2"
-                  key={label}
-                >
-                  <dt className="text-[0.68rem] font-medium uppercase leading-4 text-[var(--muted)]">
-                    {label}
-                  </dt>
-                  <dd className="mt-1 break-words text-sm font-semibold leading-5 text-[var(--brand-navy)]">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </aside>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        {providerDashboardFeatureCards.map((feature) => {
-          const Icon = feature.icon;
-
-          return (
-            <article
-              className="rounded-lg border border-[var(--border)] bg-white p-4 shadow-[var(--shadow-subtle)]"
-              key={feature.title}
-            >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]">
-                <Icon className="h-4 w-4" aria-hidden />
-              </span>
-              <h3 className="mt-3 text-base font-semibold leading-tight text-[var(--brand-navy)]">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-[var(--muted)]">
-                {feature.description}
-              </p>
-            </article>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {providerDashboardRequiredCards.map((feature) => {
-          const Icon = feature.icon;
-
-          return (
-            <Link
-              className="group relative overflow-hidden rounded-lg border border-[rgba(255,138,0,0.24)] bg-white p-5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[rgba(255,138,0,0.62)] hover:shadow-[var(--shadow-elevated)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-orange)] focus:ring-offset-2"
-              href={feature.href}
-              key={feature.title}
-            >
-              <span className="absolute inset-x-0 top-0 h-1 bg-[var(--brand-orange)]" aria-hidden />
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)] transition group-hover:bg-[var(--brand-orange)] group-hover:text-white">
-                <Icon className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 text-lg font-semibold leading-tight text-[var(--brand-navy)]">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-[var(--muted)]">
-                {feature.description}
-              </p>
-            </Link>
-          );
-        })}
-      </div>
+    <section className="grid gap-4" aria-labelledby="usta-steps-title">
+      <article className="premium-card p-5 sm:p-6">
+        <p className="text-xs font-medium uppercase text-[var(--brand-orange-dark)]">{statusView.eyebrow}</p>
+        <h2 id="usta-steps-title" className="mt-1 text-2xl font-bold leading-tight text-[var(--brand-navy)]">{statusView.headline}</h2>
+        <ol className="usta-steps mt-4">
+          {steps.map((step, index) => {
+            const body = <><span className={cn("usta-step-mark", step.done && "is-done")} aria-hidden>{step.done ? <CheckCircle2 className="h-5 w-5" /> : index + 1}</span><span className="usta-step-label">{step.label}</span><span className="usta-step-value">{step.value}</span>{step.href ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden /> : null}</>;
+            return <li key={step.label}>{step.href ? <Link className="usta-step is-link" href={step.href}>{body}</Link> : <div className={cn("usta-step", !step.done && "is-locked")}>{body}</div>}</li>;
+          })}
+        </ol>
+      </article>
+      {application ? (
+        <details className="premium-card usta-application-info">
+          <summary>Başvuru bilgilerim</summary>
+          <dl>
+            {[
+              ["Ad Soyad", application.fullName],
+              ["Telefon", application.phone],
+              ["Hizmet", application.category],
+              ["İlçe", application.district],
+              ["Başvuru tarihi", formatApplicationDate(application.createdAt)],
+            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
+        </details>
+      ) : null}
     </section>
   );
 }

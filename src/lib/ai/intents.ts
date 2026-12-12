@@ -30,12 +30,12 @@ export function detectAssistantIntent(message: string): AssistantIntent | null {
         safeFirstSteps: [],
         followUpQuestions: ["Hangi işi yapıyorsun?"],
       },
-      action: { type: "provider_application", href: appRoutes.providerApplication, label: "Usta başvurusuna başla" },
+      action: { type: "provider_application", href: appRoutes.providerChat, label: "Usta başvurusuna başla" },
     };
   }
   if (orderPatterns.some(pattern => pattern.test(text)) || orderPatternsIntl.some(pattern => pattern.test(raw))) {
     return {
-      analysis: { ...base, summary: "Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görebilirsin. Ustana uygulama içinden yazabilir ya da uygulama numarasıyla arayabilirsin.", likelyIssue: "Sipariş takibi", safeFirstSteps: ["Siparişlerim'i aç ve aktif siparişine dokun."], followUpQuestions: [] },
+      analysis: { ...base, summary: "Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görürsün. Ustana uygulama içinden yazarsın; numaralar gizli kalır.", likelyIssue: "Sipariş takibi", safeFirstSteps: ["Siparişlerim'i aç ve aktif siparişine dokun."], followUpQuestions: [] },
       action: { type: "orders", href: appRoutes.orders, label: "Siparişlerimi aç" },
     };
   }

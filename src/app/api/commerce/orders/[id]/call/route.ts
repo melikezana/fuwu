@@ -3,7 +3,7 @@ import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { isUuid } from "@/lib/utils/validation";
 import { getServerAuthContext } from "@/services/auth/server";
-import { bridgeOrderCall, CallError } from "@/services/commerce/calls";
+import { bridgeOrderCall, callsConfigured, CallError } from "@/services/commerce/calls";
 
 // Uygulama numarasıyla arama: talep katılımcı kontrolü ve hız sınırıyla veritabanında açılır, bağlantı sunucuda kurulur.
 async function handlePOST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -25,3 +25,8 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 export const POST = withCommerceApi(handlePOST);
+
+/** Uygulama "Ara" düğmesini yalnızca santral bağlıyken gösterir (kapalıyken hep hata veren düğme olmasın). */
+export function GET() {
+  return NextResponse.json({ available: callsConfigured() }, { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } });
+}

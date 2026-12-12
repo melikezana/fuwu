@@ -7,7 +7,6 @@ import { PartnerOverview } from "@/components/dashboard/PartnerOverview";
 import { ProviderDashboardApplicationPlaceholder, ProviderDashboardShell } from "@/components/dashboard/ProviderDashboardUI";
 import { ProviderCommerceSummary } from "@/components/commerce/ProviderCommerceSummary";
 import { ProviderQualityCard } from "@/components/commerce/ProviderQualityCard";
-import { SeasonRadar } from "@/components/commerce/SeasonRadar";
 import { directPurchaseEnabled } from "@/lib/prelaunch";
 import { SellerInfoNotice } from "@/components/dashboard/SellerInfoNotice";
 import { LaunchReadyCard } from "@/components/dashboard/LaunchReadyCard";
@@ -21,6 +20,6 @@ export default async function ProviderDashboardPage() {
  // Face ID kaydı okunamazsa kart yine de bildirim satırıyla görünür; kayıt uyarısı gösterilmez (yanlış alarm vermez).
  const hasFaceId = access.ok ? await listDevices(access.userId).then(devices => devices.length > 0, () => true) : true;
  return <ProviderDashboardShell active="overview" title="İşin burada." description="Hizmetlerini yönet. Zamanını planla." providerName={access.ok ? access.profile.name : undefined} statusLabel={access.ok ? readiness ? readiness.active ? "Mağaza hazırlığı" : "Hesap pasif" : "Durum okunamadı" : "Başvuru takibi"}>
-  {access.ok ? <>{access.profile.privateInfoAvailable && <SellerInfoNotice legalName={access.profile.legalName} taxIdentityNumber={access.profile.taxIdentityNumber} payoutAddress={access.profile.payoutAddress} phone={access.profile.phone} />}{readiness && <FuwiFirstStep readiness={readiness} />}<LaunchReadyCard hasFaceId={hasFaceId} /><PartnerOverview readiness={readiness} />{directPurchaseEnabled() && <ProviderCommerceSummary providerId={access.profile.id} />}<ProviderQualityCard providerId={access.profile.id} /><SeasonRadar providerId={access.profile.id} /></> : <ProviderDashboardApplicationPlaceholder application={access.application} applicationStatus={access.applicationStatus} message={access.message} reason={access.reason} />}
+  {access.ok ? <>{access.profile.privateInfoAvailable && <SellerInfoNotice legalName={access.profile.legalName} taxIdentityNumber={access.profile.taxIdentityNumber} payoutAddress={access.profile.payoutAddress} phone={access.profile.phone} />}{readiness && <FuwiFirstStep readiness={readiness} />}<LaunchReadyCard hasFaceId={hasFaceId} /><PartnerOverview readiness={readiness} />{directPurchaseEnabled() && <ProviderCommerceSummary providerId={access.profile.id} />}<ProviderQualityCard providerId={access.profile.id} /></> : <ProviderDashboardApplicationPlaceholder application={access.application} applicationStatus={access.applicationStatus} message={access.message} reason={access.reason} />}
  </ProviderDashboardShell>;
 }

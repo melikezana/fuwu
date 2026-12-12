@@ -272,3 +272,6 @@ main:has(:is(.fusion-pagination, .operations-week) .link-pending[data-pending]) 
 .setup-item.is-info .setup-badge { background: #dbeafe; color: #1e40af; }
 .setup-action { margin-top: 6px !important; font-weight: 600; }
 .setup-action a { color: var(--fuwu-accent-ink, #853a08); text-decoration: underline; text-underline-offset: 3px; }
+/* Usta ol: tek dokunuşla başvuru (Fuwi sohbeti) ya da form; belgeler kartı yükleme sayfasına götürür. */
+.market-join-actions { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; margin-top:22px; }
+.provider-docs > .home-primary-link { margin-top:22px; }
