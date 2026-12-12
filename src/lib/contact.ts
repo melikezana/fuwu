@@ -59,6 +59,13 @@ export async function reportOrder(orderId: string, kind: ReportKind, reason: str
   await api<{ ok: boolean }>(`/api/commerce/orders/${orderId}`, { method: "POST", auth: true, body: { action: "report", kind, reason } });
 }
 
+/** "Ara" yalnızca FUWU santrali bağlıyken görünür; değilse yazışma yeterli (kapalıyken hep hata veren düğme olmasın). */
+export async function callAvailable(orderId: string): Promise<boolean> {
+  if (demo()) return true;
+  const r = await api<{ available?: unknown }>(`/api/commerce/orders/${orderId}/call`).catch(() => null);
+  return r?.available === true;
+}
+
 export async function startCall(orderId: string): Promise<string> {
   if (demo()) return "Demo: gerçekte telefonun birazdan FUWU numarasından çalar; açınca ustana bağlanırsın. İkiniz de birbirinizin numarasını görmezsiniz.";
   const r = await api<{ message?: string }>(`/api/commerce/orders/${orderId}/call`, { method: "POST", auth: true, body: {} });

@@ -7,6 +7,7 @@ import { NextSteps } from "@/components/blocks";
 import { BottomBar, Button, Card, Chip, Divider, Header, Icon, Loading, Message, Notice, Row, StepBar, Txt } from "@/components/ui";
 import { addAddress, listAddresses, type SavedAddress } from "@/lib/addresses";
 import { api, ApiError, errorText } from "@/lib/api";
+import { composeAddress } from "@/lib/address";
 import { foldPlace, locate, useCustomerLocation } from "@/lib/location";
 import { fetchLegal, fetchPaymentOptions, fetchQuote, placeOrder, startCardPayment, type LegalInfo, type PaymentMethod, type PaymentOptions } from "@/lib/commerce";
 import { appointment, customerPrice, encodeBasket, money, uuid } from "@/lib/format";
@@ -72,6 +73,11 @@ export default function Checkout() {
   const { location: here, locating } = useCustomerLocation();
   const usedLocation = useRef(false);
   const [saveLabel, setSaveLabel] = useState("Ev");
+  // Adres parçaları (Getir / Trendyol Go kalıbı): konumdan gelen satır + site adı, kat, daire.
+  const [site, setSite] = useState("");
+  const [floor, setFloor] = useState("");
+  const [flat, setFlat] = useState("");
+  const fullAddress = composeAddress({ line: b.address, site, floor, flat });
   // Konum açıksa adres satırı (mahalle, sokak) kendiliğinden gelir; müşteri yalnızca bina, kat ve daireyi ekler.
   const autoFilled = useRef(false);
   const autoLine = here?.source === "gps" && here.line && district && here.district === foldPlace(district.name) ? here.line : "";
@@ -79,7 +85,9 @@ export default function Checkout() {
     if (autoFilled.current || !autoLine || b.address.trim()) return;
     autoFilled.current = true;
     usedLocation.current = true;
-    b.setAddress(`${autoLine}, `);
+    b.setAddress(autoLine);
+    const building = here?.building;
+    if (building) setTimeout(() => setSite((v) => v || building), 0);
   }, [autoLine]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -138,10 +146,10 @@ export default function Checkout() {
       service: { name: service.name, variant: offer.variant_name, scope: service.scope, exclusions: service.exclusions },
       addons: quote.addons.map((l) => ({ name: l.name, quantity: l.quantity, total_minor: l.total_minor })),
       basePriceMinor: quote.base_price_minor, addonsMinor: quote.addons_minor, totalMinor: quote.total_minor, customerFeeMinor: quote.customer_fee_minor,
-      durationMinutes: offer.duration_minutes, startsAt: b.slot.starts_at, address: b.address.trim() || null, district: district?.name ?? null,
+      durationMinutes: offer.duration_minutes, startsAt: b.slot.starts_at, address: fullAddress || null, district: district?.name ?? null,
       paymentMethod: method, withinWithdrawalPeriod: startsWithinWithdrawalPeriod(b.slot.starts_at),
     });
-  }, [quote, legal, b.address, b.slot?.starts_at, method]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quote, legal, fullAddress, b.slot?.starts_at, method]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!catalog) return <Loading />;
   if (!offer || !service || !b.slot || !district) {
@@ -149,17 +157,18 @@ export default function Checkout() {
   }
 
   const earlyStart = startsWithinWithdrawalPeriod(b.slot.starts_at);
-  const addressOk = b.address.trim().length >= 10;
+  const addressOk = fullAddress.length >= 10;
   const hereInDistrict = Boolean(here?.source === "gps" && here.lat != null && district && here.district === foldPlace(district.name));
-  /** Konumdan gelen mahalle ve sokağı adresin başına ekler; müşteri bina, kat ve daireyi ekler. */
-  const insertHere = (line: string) => {
+  /** Konumdan gelen kesin adresi (mahalle, sokak, numara) yazar; site adı ayrı alana gelir, müşteri kat ve daireyi ekler. */
+  const insertHere = (line: string, building?: string | null) => {
     usedLocation.current = true;
-    b.setAddress(b.address.trim() ? `${line}, ${b.address.trim()}` : `${line}, `);
+    b.setAddress(line);
+    if (building) setSite((v) => v || building);
   };
   const locateHere = async () => {
     const result = await locate(true);
     if (typeof result === "string" || !district || result.district !== foldPlace(district.name)) return;
-    if (result.line) insertHere(result.line); else usedLocation.current = true;
+    if (result.line) insertHere(result.line, result.building); else usedLocation.current = true;
   };
   const needsLogin = !demo && !session;
   const ready = Boolean(quote && legal?.ready && addressOk && consent && (!earlyStart || early) && !needsLogin && method);
@@ -171,7 +180,7 @@ export default function Checkout() {
       const id = uuid();
       useDemoOrders.getState().add({
         id, provider_id: offer.provider_id, offering_id: offer.id, service_name: service.name, variant_name: offer.variant_name, provider_name: offer.provider_name,
-        district_name: district.name, address: b.address.trim(), starts_at: b.slot.starts_at, ends_at: b.slot.ends_at, total_minor: quote.total_minor,
+        district_name: district.name, address: fullAddress, starts_at: b.slot.starts_at, ends_at: b.slot.ends_at, total_minor: quote.total_minor,
         base_price_minor: quote.base_price_minor, addons: quote.addons, customer_fee_minor: quote.customer_fee_minor, payment_method: method ?? "CARD",
         payment_status: method === "PAY_AT_DOOR" ? "UNPAID" : "PAID", status: "CONFIRMED", created_at: new Date().toISOString(),
       });
@@ -185,11 +194,11 @@ export default function Checkout() {
     b.setIdempotencyKey(key);
     try {
       const order = await placeOrder({
-        offeringId: offer.id, districtId: district.id, startsAt: b.slot.starts_at, address: b.address.trim(), note: (method === "PAY_AT_DOOR" ? [`Ödeme: ${doorPref}`, b.note.trim()].filter(Boolean).join(" · ") : b.note.trim()).slice(0, 500) || null,
+        offeringId: offer.id, districtId: district.id, startsAt: b.slot.starts_at, address: fullAddress, note: (method === "PAY_AT_DOOR" ? [`Ödeme: ${doorPref}`, b.note.trim()].filter(Boolean).join(" · ") : b.note.trim()).slice(0, 500) || null,
         addons: basket, expectedTotalMinor: quote.total_minor, termsVersion: quote.terms_version, earlyStartConsent: earlyStart && early, idempotencyKey: key,
         paymentMethod: method ?? "CARD",
       });
-      if (saveAddr) await addAddress({ label: saveLabel, districtId: district.id, address: b.address }).catch(() => {});
+      if (saveAddr) await addAddress({ label: saveLabel, districtId: district.id, address: fullAddress }).catch(() => {});
       if (usedLocation.current && hereInDistrict && here?.lat != null && here.lng != null && (here.accuracy ?? 0) <= 250) {
         await api(`/api/commerce/orders/${order.id}`, { method: "POST", auth: true, body: { action: "destination", lat: here.lat, lng: here.lng } }).catch(() => {});
       }
@@ -237,10 +246,10 @@ export default function Checkout() {
 
           <Txt size={16} w={800}>Adres</Txt>
           {hereInDistrict && here?.line && !b.address.includes(here.line) ? (
-            <Pressable accessibilityRole="button" onPress={() => insertHere(here.line!)}
+            <Pressable accessibilityRole="button" onPress={() => insertHere(here.line!, here.building)}
               style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Icon name="map-pin" size={16} color={colors.orangeIcon} />
-              <Txt size={14} w={600} style={{ flex: 1 }} lines={2}>{here.line}</Txt>
+              <Txt size={14} w={600} style={{ flex: 1 }} lines={2}>{[here.line, here.building].filter(Boolean).join(" · ")}</Txt>
               <Txt size={13} w={700} color={colors.orangeText}>Adrese ekle</Txt>
             </Pressable>
           ) : !hereInDistrict && !demo ? (
@@ -254,7 +263,7 @@ export default function Checkout() {
           {saved.filter((a) => a.district_id === district.id).length ? (
             <Row gap={8} style={{ flexWrap: "wrap" }}>
               {saved.filter((a) => a.district_id === district.id).map((a) => (
-                <Chip key={a.id} label={a.label} icon="map-pin" selected={b.address.trim() === a.address.trim()} onPress={() => { b.setAddress(a.address); setSaveAddr(false); }} />
+                <Chip key={a.id} label={a.label} icon="map-pin" selected={fullAddress === a.address.trim()} onPress={() => { b.setAddress(a.address); setSite(""); setFloor(""); setFlat(""); setSaveAddr(false); }} />
               ))}
             </Row>
           ) : null}
@@ -264,11 +273,21 @@ export default function Checkout() {
             multiline
             maxLength={1000}
             autoComplete="street-address"
-            placeholder="Mahalle, sokak, bina no, kat ve daire"
+            placeholder="Mahalle, cadde/sokak, bina no"
             placeholderTextColor={colors.muted}
             accessibilityLabel={`Adres, ${district.name}`}
             style={{ minHeight: 84, borderRadius: 16, backgroundColor: colors.card, boxShadow: shadow.card, padding: 14, fontFamily: fonts[400], fontSize: 15, color: colors.navy, textAlignVertical: "top" }}
           />
+          <TextInput value={site} onChangeText={setSite} maxLength={80} placeholder="Site / apartman adı (örn. My Towerland B Blok)" placeholderTextColor={colors.muted}
+            accessibilityLabel="Site ya da apartman adı" autoComplete="address-line2"
+            style={{ minHeight: 50, borderRadius: 16, backgroundColor: colors.card, boxShadow: shadow.card, paddingHorizontal: 14, fontFamily: fonts[400], fontSize: 15, color: colors.navy }} />
+          <Row gap={10}>
+            <TextInput value={floor} onChangeText={setFloor} maxLength={6} keyboardType="number-pad" placeholder="Kat" placeholderTextColor={colors.muted} accessibilityLabel="Kat"
+              style={{ flex: 1, minHeight: 50, borderRadius: 16, backgroundColor: colors.card, boxShadow: shadow.card, paddingHorizontal: 14, fontFamily: fonts[400], fontSize: 15, color: colors.navy }} />
+            <TextInput value={flat} onChangeText={setFlat} maxLength={8} placeholder="Daire" placeholderTextColor={colors.muted} accessibilityLabel="Daire"
+              style={{ flex: 1, minHeight: 50, borderRadius: 16, backgroundColor: colors.card, boxShadow: shadow.card, paddingHorizontal: 14, fontFamily: fonts[400], fontSize: 15, color: colors.navy }} />
+          </Row>
+          {fullAddress ? <Txt size={12} color={colors.muted}>Ustana giden adres: {fullAddress}</Txt> : null}
           <TextInput
             value={b.note}
             onChangeText={b.setNote}
@@ -280,7 +299,7 @@ export default function Checkout() {
             style={{ minHeight: 64, borderRadius: 16, backgroundColor: colors.card, boxShadow: shadow.card, padding: 14, fontFamily: fonts[400], fontSize: 15, color: colors.navy, textAlignVertical: "top" }}
           />
 
-          {session && addressOk && !saved.some((a) => a.address.trim() === b.address.trim()) ? (
+          {session && addressOk && !saved.some((a) => a.address.trim() === fullAddress) ? (
             <View style={{ gap: 10 }}>
               <Check checked={saveAddr} onToggle={() => setSaveAddr((v) => !v)}><Txt size={14}>Bu adresi sonraki siparişler için kaydet</Txt></Check>
               {saveAddr ? <Row gap={8} style={{ paddingLeft: 36 }}>{["Ev", "İş", "Annemler"].map((l) => <Chip key={l} label={l} selected={saveLabel === l} onPress={() => setSaveLabel(l)} />)}</Row> : null}

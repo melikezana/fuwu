@@ -16,6 +16,8 @@ export type SavedLocation = {
   area: string | null;
   /** Mahalle, sokak ve numara (cihaz çözümleyicisinden). */
   line: string | null;
+  /** Biliniyorsa site / apartman adı (cihaz çözümleyicisinin "name" alanı). */
+  building?: string | null;
   source: "gps" | "manual";
   at: number;
 };
@@ -74,14 +76,21 @@ export const pointOf = (location: SavedLocation | null): GeoPoint | null =>
   location?.source === "gps" && location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null;
 
 /** Cihazın adres çözümleyicisinden "Caferağa Mah., Moda Cd. No: 12" (ilçe ayrı). */
-function placeOf(address: Location.LocationGeocodedAddress | undefined) {
-  if (!address) return { district: null, area: null, line: null };
+function placeOf(address: Location.LocationGeocodedAddress | undefined): { district: string | null; area: string | null; line: string | null; building: string | null } {
+  if (!address) return { district: null, area: null, line: null, building: null };
   // Türkiye'de iOS genelde subregion = ilçe, district = mahalle; Android'de değişebilir: hepsi denenir.
   const district = districtFromNames([address.subregion, address.district, address.city, address.region]);
   const areaRaw = address.district && foldPlace(address.district) !== district ? address.district : null;
   const area = areaRaw?.replace(/\s+Mahallesi$/i, " Mah.") ?? null;
   const street = [address.street, address.streetNumber ? `No: ${address.streetNumber}` : null].filter(Boolean).join(" ");
-  return { district, area, line: [area, street || null].filter(Boolean).join(", ") || null };
+  // iOS "name" çoğu zaman bina / site adıdır; sokak + numara tekrarıysa ya da yalnız rakamsa alınmaz.
+  const name = address.name?.trim() ?? "";
+  const plain = (value: string | null | undefined) => (value ? foldPlace(value) : "");
+  const own = plain(name);
+  const repeats = [address.street, areaRaw, address.city, address.subregion, address.region, `${address.street ?? ""}${address.streetNumber ?? ""}`, `${address.streetNumber ?? ""}${address.street ?? ""}`]
+    .some((value) => { const v = plain(value); return Boolean(v) && (own === v || own.includes(v)); });
+  const building = name && !/^\d+[a-z]?$/i.test(name) && !repeats ? name.slice(0, 80) : null;
+  return { district, area, line: [area, street || null].filter(Boolean).join(", ") || null, building };
 }
 
 type Store = { location: SavedLocation | null; locating: boolean; error: LocateError | null };
@@ -116,11 +125,11 @@ export async function locate(ask = true): Promise<SavedLocation | LocateError> {
     if (!fix) return fail("unavailable");
     const point = { lat: Number(fix.coords.latitude.toFixed(5)), lng: Number(fix.coords.longitude.toFixed(5)) };
     if (!inIstanbul(point)) return fail("outside");
-    let place = { district: null as string | null, area: null as string | null, line: null as string | null };
+    let place: ReturnType<typeof placeOf> = { district: null, area: null, line: null, building: null };
     if (Platform.OS !== "web") {
       try { place = placeOf((await Location.reverseGeocodeAsync({ latitude: point.lat, longitude: point.lng }))[0]); } catch { /* ilçe merkezden bulunur */ }
     }
-    const value: SavedLocation = { ...point, accuracy: Math.round(fix.coords.accuracy ?? 50), district: place.district ?? nearestDistrict(point), area: place.area, line: place.line, source: "gps", at: Date.now() };
+    const value: SavedLocation = { ...point, accuracy: Math.round(fix.coords.accuracy ?? 50), district: place.district ?? nearestDistrict(point), area: place.area, line: place.line, building: place.building, source: "gps", at: Date.now() };
     save(value);
     useCustomerLocation.setState({ locating: false });
     return value;

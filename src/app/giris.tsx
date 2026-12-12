@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, IconButton, Message, Notice, Row, Txt } from "@/components/ui";
 import { API_URL } from "@/lib/config";
 import { readPref, writePref } from "@/lib/prefs";
-import { authErrorText, cleanFullName, completeProfile, displayPhone, fetchProfileState, formatTrMobileInput, normalizeTrMobile } from "@/lib/profile";
+import { authErrorText, smsSignInReady, cleanFullName, completeProfile, displayPhone, fetchProfileState, formatTrMobileInput, normalizeTrMobile } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, shadow } from "@/theme";
 
@@ -84,6 +84,19 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [smsDown, setSmsDown] = useState(false);
+  // SMS sağlayıcısı bağlı değilken telefon kodu hiç gitmez: ekran doğrudan e-postayla açılır.
+  const [smsReady, setSmsReady] = useState(true);
+  useEffect(() => {
+    if (linking) return;
+    let alive = true;
+    void smsSignInReady().then((ready) => {
+      if (!alive || ready) return;
+      setSmsReady(false);
+      setStep((current) => (current === "phone" ? "email" : current));
+      setVia((current) => (current === "phone" ? "email" : current));
+    });
+    return () => { alive = false; };
+  }, [linking]);
   const [name, setName] = useState("");
   const [marketing, setMarketingChoice] = useState(false);
   const [pro, setPro] = useState(() => readPref<string>("role", "") === "pro");
@@ -215,7 +228,7 @@ export default function Login() {
   const back = () => {
     setError("");
     if (step === "code") { setStep(via === "email" ? "email" : "phone"); setCode(""); return; }
-    if (step === "email") { setStep("phone"); setVia("phone"); return; }
+    if (step === "email" && smsReady) { setStep("phone"); setVia("phone"); return; }
     if (router.canGoBack()) router.back(); else router.replace("/");
   };
 
@@ -232,8 +245,8 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Row style={{ justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6, minHeight: 52 }}>
-          {step === "name" ? <View /> : <IconButton name={step === "phone" ? "x" : "chevron-left"} label={step === "phone" ? "Kapat" : "Geri"} onPress={back} />}
-          {first && step === "phone" ? (
+          {step === "name" ? <View /> : <IconButton name={step === "phone" || (step === "email" && !smsReady) ? "x" : "chevron-left"} label={step === "phone" || (step === "email" && !smsReady) ? "Kapat" : "Geri"} onPress={back} />}
+          {first && (step === "phone" || (step === "email" && !smsReady)) ? (
             <Pressable accessibilityRole="button" onPress={() => leave()} hitSlop={10} style={{ paddingVertical: 8, paddingHorizontal: 4 }}>
               <Txt size={15} w={600} color={colors.muted}>Şimdilik göz at</Txt>
             </Pressable>
@@ -357,7 +370,7 @@ export default function Login() {
                 <Txt size={15} w={smsDown ? 800 : 600} color={smsDown ? colors.orangeText : colors.navy}>E-posta ile devam et</Txt>
               </Pressable>
             ) : null}
-            {step === "phone" || step === "name" ? (
+            {step === "phone" || step === "name" || (step === "email" && !smsReady) ? (
               <Txt size={12} color={colors.muted} center style={{ lineHeight: 18 }}>
                 {"Devam ederek "}
                 <Text accessibilityRole="link" style={link} onPress={() => void openDoc("/kullanim-sartlari")}>Kullanım Şartları</Text>

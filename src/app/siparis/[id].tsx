@@ -18,7 +18,7 @@ import { distanceText, usePresence } from "@/lib/presence";
 import { useCatalog } from "@/store/catalog";
 import { MapCard } from "@/components/MapCard";
 import { registerForPush } from "@/lib/push";
-import { DEMO_HOME, orderCrew, orderGuide, startCall, trackingPoints, type OrderCrew, type OrderGuide, type Position } from "@/lib/contact";
+import { DEMO_HOME, callAvailable, orderCrew, orderGuide, startCall, trackingPoints, type OrderCrew, type OrderGuide, type Position } from "@/lib/contact";
 import { meters, stageAlert, stageFor, type TrackStage } from "@/lib/track";
 import { colors, fonts, shadow } from "@/theme";
 
@@ -35,6 +35,7 @@ export default function OrderScreen() {
   const demoOrder = useDemoOrders((s) => s.orders.find((o) => o.id === id));
   const order = demo ? demoOrder ?? null : remoteOrder;
   const [photo, setPhoto] = useState<string | null>(null);
+  const [canCall, setCanCall] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Kapı kodu sunucuda saklanmaz (yalnızca özeti); ekran kapanıp açılınca kaybolmasın diye süresi bitene kadar cihazda tutulur.
@@ -61,6 +62,7 @@ export default function OrderScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     getOrderProvider(id).then((p) => setPhoto(p?.profile_image_url ?? null)).catch(() => {});
+    callAvailable(id).then(setCanCall).catch(() => {});
   }, [id, load]);
 
   // Nakit ya da IBAN: iş başlayınca ustanın IBAN'ı (eklediyse) gösterilir.
@@ -242,9 +244,9 @@ export default function OrderScreen() {
             <>
               <Row gap={10}>
                 <Button label="Mesaj" icon="message-circle" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => router.push({ pathname: "/mesaj/[id]", params: { id: order.id, name: order.provider_name } })} />
-                {CALLABLE.includes(order.status) ? <Button label="Ara" icon="phone" variant="secondary" size="md" style={{ flex: 1 }} loading={calling} onPress={call} /> : null}
+                {canCall && CALLABLE.includes(order.status) ? <Button label="Ara" icon="phone" variant="secondary" size="md" style={{ flex: 1 }} loading={calling} onPress={call} /> : null}
               </Row>
-              <Row gap={6}><Icon name="shield" size={13} color={colors.muted} /><Txt size={12} color={colors.muted} style={{ flex: 1 }}>Arama ve mesajlar FUWU numarası üzerinden; numaranız birbirinize görünmez.</Txt></Row>
+              <Row gap={6}><Icon name="shield" size={13} color={colors.muted} /><Txt size={12} color={colors.muted} style={{ flex: 1 }}>{canCall ? "Arama ve mesajlar FUWU numarası üzerinden; numaranız birbirinize görünmez." : "Numaralarınız gizli; uygulamadan yazışırsınız."}</Txt></Row>
             </>
           ) : null}
         </Card>

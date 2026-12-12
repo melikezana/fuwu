@@ -1,3 +1,4 @@
+import { api } from "@/lib/api";
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 
@@ -88,4 +89,10 @@ export function authErrorText(error: AuthError, stage: "send" | "verify" | "link
     return { text: "SMS şu anda gönderilemiyor. E-postayla devam edebilir ya da biraz sonra tekrar deneyebilirsin.", smsDown: true };
   }
   return { text: stage === "verify" ? "Kod doğrulanamadı. Tekrar dene." : "Kod gönderilemedi. İnternet bağlantını kontrol edip tekrar dene." };
+}
+
+/** SMS sağlayıcısı bağlı mı? Değilse giriş e-postayla açılır, telefon seçeneği gizlenir. Okunamazsa açık sayılır. */
+export async function smsSignInReady(): Promise<boolean> {
+  const r = await api<{ sms?: unknown }>("/api/auth/methods").catch(() => null);
+  return r ? r.sms !== false : true;
 }
