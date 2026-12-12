@@ -177,6 +177,12 @@ export default async function ProviderDashboardProfilePage({
       title="Profil Bilgileri"
     >
       {providerAccess.ok ? (
+        <>
+        <nav className="premium-card provider-account-links mb-4 p-2" aria-label="Hesap">
+          {[["/provider-dashboard/payment-info", "Ödeme bilgileri (IBAN)"], ["/provider-dashboard/documents", "Belgelerim"], ["/provider-dashboard/reviews", "Değerlendirmeler"], ["/provider-dashboard/earnings", "Kazançlar"], ["/provider-dashboard/notifications", "Bildirimler"]].map(([href, label]) => (
+            <Link key={href} href={href} className="flex min-h-12 items-center justify-between rounded-md px-3 text-sm font-semibold text-[var(--brand-navy)] hover:bg-[var(--brand-orange-soft)]">{label}<span aria-hidden>→</span></Link>
+          ))}
+        </nav>
         <section className="premium-card p-5 sm:p-6">
           <div className="flex flex-col gap-5 border-b border-[var(--border)] pb-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -279,6 +285,7 @@ export default async function ProviderDashboardProfilePage({
             </p>
           </div>
         </section>
+        </>
       ) : (
         <ProviderDashboardApplicationPlaceholder
           application={providerAccess.application}

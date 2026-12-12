@@ -67,6 +67,38 @@ export function providerEventPush(event: ProviderEvent, order: { service_name: s
   }
 }
 
+export type ArrivalPresence = { distance_m?: number | null; site_distance_m?: number | null; near?: boolean; provider_at_site?: boolean } | null | undefined;
+export type ArrivalStage = { stage: "near" | "door"; minutes: number | null };
+
+/**
+ * Ustanın konumuna göre varış aşaması (Trendyol Go / Martı gibi): kapıya ~200 m → "kapında"; adrese 3 km'den
+ * yakın → "yaklaştı, ~X dk". Şehir içi ortalama ~21 km/sa (350 m/dk) ile kaba süre; en az 2 dk gösterilir.
+ */
+export function arrivalStage(presence: ArrivalPresence): ArrivalStage | null {
+  if (!presence) return null;
+  if (presence.provider_at_site || presence.near) return { stage: "door", minutes: null };
+  // Önce sipariş adresine uzaklık (müşteri uygulamayı kapatmış olabilir), yoksa müşterinin canlı konumuna.
+  const distance = presence.site_distance_m ?? presence.distance_m;
+  if (typeof distance === "number" && Number.isFinite(distance) && distance > 0 && distance <= 3000) return { stage: "near", minutes: Math.max(2, Math.round(distance / 350)) };
+  return null;
+}
+
+export function arrivalPush(stage: ArrivalStage, serviceName: string, orderId: string): PushMessage {
+  const data = { orderId, path: `/siparis/${orderId}` };
+  return stage.stage === "door"
+    ? { title: "Ustan kapında", body: "Ustan geldi. Kimliğini doğrulayınca kapı kodunu ona söyle.", data }
+    : { title: "Ustan yaklaştı", body: `${shortService(serviceName)} için ustan yaklaşık ${stage.minutes} dakika uzakta. Canlı konumunu uygulamadan izleyebilirsin.`, data };
+}
+
+/** Usta konum paylaşınca müşteriye varış bildirimi (aşama başına bir kez; çağıran taraf tekrarı engeller). */
+export function notifyArrival(orderId: string, stage: ArrivalStage, actorId: string) {
+  runLater(async () => {
+    const order = await orderParties(orderId);
+    if (!order || order.customer_id === actorId) return;
+    await sendToUser(order.customer_id, arrivalPush(stage, order.service_name, orderId));
+  });
+}
+
 export function chatPush(serviceName: string, orderId: string): PushMessage {
   return { title: "Ustandan yeni mesaj", body: `${shortService(serviceName)} siparişinle ilgili yeni bir mesajın var.`, data: { orderId, path: `/mesaj/${orderId}` } };
 }

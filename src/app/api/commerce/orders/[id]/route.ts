@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
-import { notifyOrderStatus, notifyProvider, providerEventForStatus } from "@/services/notifications/push";
+import { arrivalStage, notifyArrival, notifyOrderStatus, notifyProvider, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
+import { checkRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { notifyProviderOfCancellation } from "@/services/commerce/provider-order-sms";
 import { notifyAdminOfTrustCase } from "@/services/notifications/partner-sms";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
@@ -70,6 +71,12 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     if (![b.lat, b.lng, b.accuracy].every(value => typeof value === "number" && Number.isFinite(value))) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     const { data, error } = await db.rpc("trust_share_location", { p_order_id: id, p_lat: b.lat, p_lng: b.lng, p_accuracy: b.accuracy });
     const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
+    // Usta yaklaşınca ve kapıya gelince müşteriye bildirim: aşama başına bir kez (12 saatlik tekil sayaç).
+    const stage = !error && !failure ? arrivalStage(data as ArrivalPresence) : null;
+    if (stage) {
+      const once = await checkRateLimitWithRedis({ action: `push:${stage.stage}:${id}`, limit: 1, windowMs: 12 * 3_600_000, supabase: db, userId: user.id }).catch(() => ({ allowed: false }));
+      if (once.allowed) notifyArrival(id, stage, user.id);
+    }
     return NextResponse.json(error || failure ? { error: error ? commerceDatabaseError(error) : failure } : { presence: data }, { status: error || failure ? 409 : 200 });
   }
   if (b.action === "destination") {
