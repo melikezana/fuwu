@@ -100,7 +100,7 @@ export function ProviderApplicationForm({ authenticatedUserId, categories, distr
   } catch { setMessage("Başvuru gönderilemedi. Bilgilerini kontrol edip tekrar dene."); } finally { setBusy(false); }
  }}>
  <h2>FUWU Partner başvurusu</h2><p>Dört bilgi, iki dakika.</p>
- {!authenticatedUserId && <p className="prelaunch-text" data-testid="provider-application-guest-note">Formu şimdi doldur. Gönderirken cep telefonunla giriş yapacaksın; yazdıkların kaybolmaz.</p>}
+ {!authenticatedUserId && <p className="prelaunch-text" data-testid="provider-application-guest-note">{smsAvailable ? "Formu şimdi doldur. Gönderirken cep telefonunla giriş yapacaksın; yazdıkların kaybolmaz." : "Formu şimdi doldur. Gönderirken e-postanla giriş yapacaksın; yazdıkların kaybolmaz."}</p>}
  {lookupError && <p className="commerce-error" role="alert">{lookupError}</p>}
  <label className="commerce-field">Ad soyad<input autoComplete="name" name="fullName" minLength={2} maxLength={120} required value={name} onChange={e => setName(e.target.value)} disabled={busy || done} /></label>
  <label className="commerce-field">Cep telefonu<input autoComplete="tel" inputMode="tel" name="phone" placeholder="05XX XXX XX XX" type="tel" required value={phone} onChange={e => { setPhone(e.target.value); setVerified(false); setSent(false); }} disabled={busy || done} /></label>

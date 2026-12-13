@@ -1,4 +1,5 @@
-import { ArrowRight, CalendarClock, MapPinned, ReceiptText, Search, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, CalendarClock, KeyRound, MapPinned, ReceiptText, Search, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { onlineCardLive, paymentCopy } from "@/lib/commerce/payment-copy";
 import Link from "next/link";
 import { appRoutes } from "@/lib/constants/navigation";
 import { OpenAssistantButton } from "@/components/home/OpenAssistantButton";
@@ -23,14 +24,16 @@ export function AppPromises() {
   );
 }
 
-const steps = [
-  { icon: Search, title: "Hizmetini seç", text: "Paketler ve fiyatlar baştan belli; teklif beklemek yok." },
-  { icon: CalendarClock, title: "Saatini al", text: "Ustanın takvimindeki boş saatten randevun anında kesinleşir." },
-  { icon: ShieldCheck, title: "Güvenle öde", text: "Paran, iş bitip sen onaylayana kadar FUWU güvencesinde kalır." },
-] as const;
-
-/** Nasıl çalışır: üç adım, numaralı ve sade. */
+/** Nasıl çalışır: dört adım, numaralı ve sade. Ödeme adımı gerçek duruma göre (şimdilik kapıda nakit/IBAN). */
 export function AppHowItWorks() {
+  const pay = paymentCopy();
+  const card = onlineCardLive();
+  const steps = [
+    { icon: Search, title: "Hizmetini seç", text: "Fiyat baştan belli; teklif beklemek yok." },
+    { icon: CalendarClock, title: "Saatini al", text: "Ustanın gerçek takviminden; randevun anında kesinleşir." },
+    { icon: KeyRound, title: "Kapıda kodla başlar", text: "Usta yanına gelince kapı kodun açılır; doğru kişi olduğunu bilirsin." },
+    { icon: ShieldCheck, title: pay.journeyTitle, text: card ? "Paran iş bitip sen onaylayana kadar güvencede." : "Nakit ya da IBAN; iş bitmeden ödeme yok." },
+  ];
   return (
     <section aria-labelledby="app-how-title" className="app-section" id="how-it-works">
       <div className="app-section-head"><h2 id="app-how-title">Nasıl çalışır?</h2></div>

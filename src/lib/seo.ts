@@ -11,7 +11,8 @@ export const seoConfig = {
   titleTemplate: "%s | FUWU",
   defaultTitle: "FUWU | Ev Hizmetleri Platformu",
   defaultDescription: STOREFRONT_COPY.seoDescription,
-  ogImagePath: "/og/fuwu-og-placeholder.svg",
+  // WhatsApp, iMessage ve Instagram SVG önizleme göstermez: paylaşım görseli PNG.
+  ogImagePath: "/og/fuwu-og.png",
   locale: "tr_TR",
 } as const;
 
@@ -32,7 +33,7 @@ export const defaultOpenGraphImage = {
   url: seoConfig.ogImagePath,
   width: 1200,
   height: 630,
-  alt: "FUWU - FUWU Hizmet",
+  alt: "FUWU — Evinin işi, FUWU’nun işi.",
 } as const;
 
 export const indexableRobots = {

@@ -7,10 +7,10 @@
 .fuwi-mic:focus-visible, .fuwi-chips button:focus-visible, .fuwi-send:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 4px; }
 .fuwi-mic[data-listening] { animation: fuwi-pulse 1.4s ease-in-out infinite; }
 .fuwi-hint { margin: 0; color: var(--fuwu-muted); font-size: 15px; }
-.fuwi-dock { display: grid; gap: 14px; width: 100%; }
-.fuwi-composer { display: flex; align-items: center; gap: 8px; height: 58px; padding-block: 0; padding-inline: 20px 6px; border: 1px solid var(--fuwu-border); border-radius: 29px; background: #fff; box-shadow: 0 8px 24px rgba(10, 37, 64, 0.08); }
+.fuwi-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; }
+.fuwi-composer { display: flex; align-items: center; gap: 8px; min-width: 0; height: 58px; padding-block: 0; padding-inline: 20px 6px; border: 1px solid var(--fuwu-border); border-radius: 29px; background: #fff; box-shadow: 0 8px 24px rgba(10, 37, 64, 0.08); }
 .fuwi-composer:focus-within { border-color: var(--fuwu-orange); }
-.fuwi-composer input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font-size: 16px; }
+.fuwi-composer input { flex: 1; width: 0; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font-size: 16px; }
 .fuwi-composer input::placeholder { color: var(--fuwu-muted); }
 .fuwi-send, .fuwi-mini-mic { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer; }
 .fuwi-send { background: var(--fuwu-navy); color: #fff; }

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AppCategoryTiles } from "@/components/app/AppCategoryTiles";
 import { FuwiEntry } from "@/components/fuwi/FuwiEntry";
 import { AppProviderRail } from "@/components/app/AppProviderRail";
+import { AppHowItWorks } from "@/components/app/AppHomeSections";
 import { AppServiceRail } from "@/components/app/AppServiceRail";
 import { railServices } from "@/lib/app/rail-services";
 import { featuredCategories, getCatalogNavigation } from "@/lib/commerce/catalog-navigation";
@@ -38,6 +39,7 @@ export async function AppHome() {
         <Suspense fallback={null}>
           <HomeProviders directoryPromise={directory} />
         </Suspense>
+        <AppHowItWorks />
       </div>
     </div>
   );

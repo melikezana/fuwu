@@ -1,6 +1,6 @@
 /* FUWU service worker: uygulama kabuğu hızı ve çevrimdışı sayfa.
  * Kişisel veri, API yanıtı veya HTML sayfası önbelleğe alınmaz; yalnızca sürümlü statik dosyalar. */
-const VERSION = "fuwu-sw-v3"; // v3: FUWU logolu yeni ikonlar (eski FL ikonları önbellekten silinir)
+const VERSION = "fuwu-sw-v4"; // v4: FUWU logolu ikonlar ve paylaşım görseli (eski FL önbelleği tamamen silinir)
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/fuwu-logo-192.png", "/icons/fuwu-logo-512.png"];

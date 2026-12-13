@@ -20,6 +20,7 @@ import {
 } from "@/services/providers/dashboard";
 import { getProviderApplicationFormOptions } from "@/services/providers/applications";
 import { isAuthSmsConfigured } from "@/lib/sms/availability";
+import { getProviderCommissionPercent } from "@/services/commerce/platform-rates";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +134,7 @@ export default async function ProviderApplicationPage() {
   ]);
   const application = providerAccess.application;
   const smsAvailable = isAuthSmsConfigured();
+  const commissionPercent = await getProviderCommissionPercent();
   const shouldShowExistingApplication =
     application?.status === PROVIDER_APPLICATION_STATUSES.pending ||
     application?.status === PROVIDER_APPLICATION_STATUSES.approved ||
@@ -140,7 +142,7 @@ export default async function ProviderApplicationPage() {
 
   return (
     <div className="market-join-page">
-      <ProviderJoinIntro />
+      <ProviderJoinIntro commissionPercent={commissionPercent} />
       <section className="market-application-section" id="provider-application-form">
         <Container className="market-application-grid max-w-7xl">
           <div className="market-application-intro"><p className="market-eyebrow">BAŞVURU</p><h2>İşini tanıyalım.</h2><p>Bilgilerin, belgelerin, Face ID. Hepsi bu kadar.</p></div>
@@ -180,7 +182,7 @@ export default async function ProviderApplicationPage() {
         )}
         </Container>
       </section>
-      <ProviderJoinDetails categories={formOptions.categories} />
+      <ProviderJoinDetails categories={formOptions.categories} commissionPercent={commissionPercent} />
     </div>
   );
 }
