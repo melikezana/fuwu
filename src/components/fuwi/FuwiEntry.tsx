@@ -23,6 +23,7 @@ import { isPlatformQuestion } from "@/lib/ai/fuwu-knowledge";
 import { resizeImage } from "@/components/ai/ImageUploader";
 import { useSpeaker } from "@/lib/hooks/useSpeaker";
 import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
+import { FuwiDot, RevealText } from "@/components/fuwi/FuwiDot";
 import { PROVIDER_APPLICATION_NOTICE } from "@/lib/legal/notices";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { addThisDevice, faceSupported } from "@/lib/trust/passkey-client";
@@ -486,6 +487,13 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     setTurns([]); setPending(null); setDraft(""); setExpect(null); setExpanded(null); setOrder(null); usta.current = {};
   }
 
+  /** Fuwi konuşurken noktaya dokununca (ChatGPT'deki gibi) susar ve hemen seni dinler. */
+  function interrupt() {
+    handsFree.current = true;
+    speaker.stop();
+    dictation.start();
+  }
+
   /** Mikrofon: dokununca eller serbest sesli sohbet başlar; yeniden dokununca durur. */
   function toggleMic() {
     if (dictation.listening) { handsFree.current = false; dictation.stop(); return; }
@@ -566,8 +574,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         <div className="fuwi-stage">
           <h1 id="fuwi-title">{t.title}</h1>
           {dictation.supported ? (
-            <button type="button" className="fuwi-mic" data-listening={listening || undefined} aria-label={micLabel} aria-pressed={listening} onClick={toggleMic} disabled={dictation.transcribing}>
-              {dictation.transcribing ? <Loader2 className="fuwi-spin" size={52} aria-hidden /> : listening ? <Square size={44} aria-hidden /> : <Mic size={56} strokeWidth={1.8} aria-hidden />}
+            <button type="button" className="fuwi-dot-button" aria-label={micLabel} aria-pressed={listening} onClick={toggleMic} disabled={dictation.transcribing}>
+              <FuwiDot state={dictation.transcribing ? "thinking" : listening ? "listening" : "idle"} />
             </button>
           ) : null}
           <p className="fuwi-hint" aria-live="polite">{listening && draft ? `“${draft}”` : dictation.supported ? hint : t.noVoice}</p>
@@ -610,8 +618,13 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
             onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }}
             onBook={startOrder} order={order} onOrderChange={patch => setOrder(current => current && { ...current, ...patch })} onOrderGo={finishOrder} onOrderLocate={() => void fillAddressFromLocation()} payOptions={payOptions} />
         ))}
-        {busy && <p className="fuwi-typing"><Loader2 className="fuwi-spin" size={16} aria-hidden /> {t.thinking}</p>}
-        {listening && <p className="fuwi-typing"><Mic size={16} aria-hidden /> {draft ? `“${draft}”` : t.listeningShort}</p>}
+        {busy || dictation.transcribing ? (
+          <div className="fuwi-presence" role="status"><FuwiDot state="thinking" size="inline" /><span className="sr-only">{dictation.transcribing ? t.transcribing : t.thinking}</span></div>
+        ) : listening ? (
+          <button type="button" className="fuwi-presence is-live" onClick={toggleMic} aria-label={t.micStop}><FuwiDot state="listening" size="inline" /><span dir="auto">{draft ? `“${draft}”` : t.listeningShort}</span></button>
+        ) : speaker.speaking ? (
+          <button type="button" className="fuwi-presence is-live" onClick={interrupt} aria-label={t.voice.interrupt}><FuwiDot state="speaking" size="inline" /><span>{t.voice.interrupt}</span></button>
+        ) : null}
       </div>
       {composer}
     </section>
@@ -690,7 +703,7 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
     case "user":
       return <p className="fuwi-bubble is-user" dir="auto">{turn.text}</p>;
     case "text":
-      return <div className="fuwi-line"><p dir="auto">{turn.text}</p>{turn.link && <Link className="fuwi-link" href={turn.link.href}>{turn.link.label} <ArrowRight size={16} aria-hidden /></Link>}</div>;
+      return <div className="fuwi-line"><p dir="auto"><RevealText text={turn.text} /></p>{turn.link && <Link className="fuwi-link" href={turn.link.href}>{turn.link.label} <ArrowRight size={16} aria-hidden /></Link>}</div>;
     case "emergency":
       return <div className="fuwi-emergency" role="alert"><p>{turn.text}</p><a href="tel:112"><Phone size={18} aria-hidden /> {t.call112}</a></div>;
     case "usta-login":

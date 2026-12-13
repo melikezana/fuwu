@@ -2,10 +2,7 @@
 .fuwi-entry { display: flex; flex-direction: column; gap: 20px; min-height: calc(100svh - 72px); padding: 28px max(20px, calc((100% - 560px) / 2)) 32px; background: var(--fuwu-background); color: var(--fuwu-text); }
 .fuwi-stage { flex: 1; display: grid; place-items: center; align-content: center; gap: 32px; text-align: center; }
 .fuwi-entry h1 { margin: 0; color: var(--fuwu-navy); font-size: clamp(42px, 9vw, 68px); font-weight: 800; line-height: 1.02; letter-spacing: -0.035em; }
-.fuwi-mic { display: grid; place-items: center; width: 148px; height: 148px; border: 0; border-radius: 50%; background: var(--fuwu-orange); color: var(--fuwu-navy); box-shadow: 0 0 0 14px rgba(255, 101, 0, 0.1), 0 0 0 28px rgba(255, 101, 0, 0.05), 0 18px 36px rgba(255, 101, 0, 0.22); cursor: pointer; transition: transform 0.2s ease; }
-.fuwi-mic:hover { transform: scale(1.03); }
-.fuwi-mic:focus-visible, .fuwi-chips button:focus-visible, .fuwi-send:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 4px; }
-.fuwi-mic[data-listening] { animation: fuwi-pulse 1.4s ease-in-out infinite; }
+.fuwi-chips button:focus-visible, .fuwi-send:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 4px; }
 .fuwi-hint { margin: 0; color: var(--fuwu-muted); font-size: 15px; }
 .fuwi-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; }
 .fuwi-composer { display: flex; align-items: center; gap: 8px; min-width: 0; height: 58px; padding-block: 0; padding-inline: 20px 6px; border: 1px solid var(--fuwu-border); border-radius: 29px; background: #fff; box-shadow: 0 8px 24px rgba(10, 37, 64, 0.08); }
@@ -96,12 +93,11 @@
 .fuwi-consent .legal-block { margin: 0; }
 .fuwi-spin { animation: fuwi-spin 1s linear infinite; }
 @keyframes fuwi-spin { to { transform: rotate(360deg); } }
-@keyframes fuwi-pulse { 0%, 100% { box-shadow: 0 0 0 14px rgba(255, 101, 0, 0.24), 0 0 0 28px rgba(255, 101, 0, 0.1); } 50% { box-shadow: 0 0 0 22px rgba(255, 101, 0, 0.16), 0 0 0 44px rgba(255, 101, 0, 0.05); } }
 @media (max-width: 1023px) {
   .fuwi-entry { min-height: calc(100svh - 64px - var(--mobile-bottom-nav-height, 4.75rem)); }
   .is-chat .fuwi-composer { bottom: calc(var(--mobile-bottom-nav-height, 4.75rem) + var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 10px); }
 }
-@media (prefers-reduced-motion: reduce) { .fuwi-mic, .fuwi-mic[data-listening], .fuwi-spin { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fuwi-spin { animation: none; transition: none; } }
 
 /* Dil seçimi (TR · EN · AR · RU) ve sağdan sola yazım */
 .fuwi-langs { display: flex; justify-content: center; gap: 4px; align-self: center; padding: 3px; border: 1px solid var(--fuwu-border); border-radius: 999px; background: #fff; }
@@ -140,3 +136,24 @@
 .fuwi-order fieldset label:has(input:checked) { border-color: var(--fuwu-orange); }
 .fuwi-order input[type="radio"] { width: 20px; height: 20px; accent-color: var(--fuwu-orange); }
 .fuwi-order-locate { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 40px; padding: 0 12px; border: 1px solid var(--fuwu-border); border-radius: 20px; background: #fff; font-weight: 700; cursor: pointer; }
+
+/* Fuwi noktası (ChatGPT'deki ses noktası gibi): tek turuncu nokta. Durur: nefes alır · dinler: sesinle büyür ·
+   düşünür: atar · konuşur: sesiyle titreşir. --fuwi-level (0–1) her karede FuwiDot tarafından yazılır. */
+.fuwi-dot { --fuwi-level: 0; display: block; flex: none; border-radius: 50%; background: var(--fuwu-orange); transform: scale(calc(1 + var(--fuwi-level) * 0.3)); transition: transform 0.08s linear; will-change: transform; }
+.fuwi-dot.is-hero { width: 148px; height: 148px; box-shadow: 0 0 0 calc(10px + var(--fuwi-level) * 30px) rgba(255, 101, 0, 0.1), 0 18px 36px rgba(255, 101, 0, 0.22); }
+.fuwi-dot.is-inline { width: 30px; height: 30px; box-shadow: 0 0 0 calc(var(--fuwi-level) * 10px) rgba(255, 101, 0, 0.14); }
+.fuwi-dot.is-cursor { display: inline-block; width: 0.62em; height: 0.62em; margin-inline-start: 0.2em; vertical-align: -0.04em; }
+.fuwi-dot[data-state="idle"] { animation: fuwi-dot-breathe 3.6s ease-in-out infinite; }
+.fuwi-dot[data-state="thinking"] { animation: fuwi-dot-think 1.1s ease-in-out infinite; }
+.fuwi-dot.is-hero[data-state="listening"] { transform: scale(calc(0.9 + var(--fuwi-level) * 0.4)); }
+@keyframes fuwi-dot-breathe { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.03); } }
+@keyframes fuwi-dot-think { 0%, 100% { transform: scale(0.72); opacity: 0.75; } 50% { transform: scale(1); opacity: 1; } }
+.fuwi-dot-button { display: grid; place-items: center; width: 200px; height: 200px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fuwi-dot-button:hover .fuwi-dot[data-state="idle"] { animation-duration: 1.8s; }
+.fuwi-dot-button:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 2px; }
+.fuwi-dot-button:disabled { cursor: progress; }
+.fuwi-presence { display: flex; align-items: center; gap: 14px; align-self: flex-start; min-height: 48px; margin: 0; padding: 0 14px 0 9px; border: 0; border-radius: 24px; background: transparent; color: var(--fuwu-muted); font: inherit; font-size: 15px; text-align: start; }
+.fuwi-presence.is-live { border: 1px solid var(--fuwu-border); background: #fff; color: var(--fuwu-text); cursor: pointer; }
+.fuwi-presence.is-live:hover { border-color: var(--fuwu-orange); }
+.fuwi-presence.is-live:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fuwi-dot, .fuwi-dot[data-state] { animation: none; transition: none; transform: none; } .fuwi-dot[data-state="thinking"] { opacity: 0.8; } }
