@@ -31,10 +31,18 @@ describe("Fuwi · FUWU bilgi tabanı", () => {
     expect(ask("Hangi belgeler gerekli?")?.analysis.summary).toMatch(/adli sicil/);
     expect(ask("ustalık şartları neler")?.analysis.likelyIssue).toBe("Usta başvurusunda istenen belgeler");
     expect(ask("ustaya ne kadar ücret ödeyeceğim")?.analysis.likelyIssue).not.toBe("Usta başvurusunda istenen belgeler");
-    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: false })?.analysis.summary).not.toMatch(/telefonuna/);
-    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: true })?.analysis.summary).toMatch(/telefonuna/);
+    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: false, commission: 10, customerFee: 5 })?.analysis.summary).not.toMatch(/telefonuna/);
+    expect(answerPlatformQuestion("Giriş yapamıyorum", false, { sms: true, commission: 10, customerFee: 5 })?.analysis.summary).toMatch(/telefonuna/);
     expect(ask("Ustamı arayabilir miyim?")?.analysis.summary).toMatch(/görünmez/);
-    expect(fuwuKnowledgePrompt(false, { sms: false })).toMatch(/VİZYONU/);
+    expect(fuwuKnowledgePrompt(false, { sms: false, commission: 10, customerFee: 5 })).toMatch(/VİZYONU/);
+  });
+
+  it("pilot dönemde komisyon ve hizmet bedeli 0 ise Fuwi bunu söyler, oran uydurmaz", () => {
+    const pilot = { sms: false, commission: 0, customerFee: 0 };
+    expect(answerPlatformQuestion("Hangi belgeler gerekli?", false, pilot)?.analysis.summary).toMatch(/pilot dönemde komisyon da yok/);
+    expect(answerPlatformQuestion("Hangi belgeler gerekli?", false, pilot)?.analysis.summary).not.toMatch(/%10/);
+    expect(answerPlatformQuestion("Ek ücret çıkar mı?", false, pilot)?.analysis.summary).toMatch(/hizmet bedeli yok/);
+    expect(answerPlatformQuestion("Hangi belgeler gerekli?", false, { ...pilot, commission: 12 })?.analysis.summary).toMatch(/%12 komisyon/);
   });
 
   it("kart ödemesi açılınca cevap kendiliğinden değişir", () => {

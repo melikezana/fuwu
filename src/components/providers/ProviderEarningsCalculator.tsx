@@ -3,10 +3,10 @@
 import { useId, useState } from "react";
 import { Calculator } from "lucide-react";
 
-const COMMISSION_PERCENT = 10;
 const money = (value: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(value);
 
-export function ProviderEarningsCalculator() {
+export function ProviderEarningsCalculator({ commissionPercent = 10 }: { commissionPercent?: number }) {
+  const COMMISSION_PERCENT = commissionPercent;
   const priceId = useId();
   const jobsId = useId();
   const [price, setPrice] = useState(1500);
@@ -35,10 +35,10 @@ export function ProviderEarningsCalculator() {
       </div>
       <dl className="provider-calc-result" aria-live="polite">
         <div><dt>Aylık satışın</dt><dd>{money(monthlySales)}</dd></div>
-        <div><dt>FUWU komisyonu (%{COMMISSION_PERCENT})</dt><dd>−{money(commission)}</dd></div>
+        <div><dt>{COMMISSION_PERCENT > 0 ? `FUWU komisyonu (%${COMMISSION_PERCENT})` : "FUWU komisyonu (pilot dönem)"}</dt><dd>−{money(commission)}</dd></div>
         <div className="is-total"><dt>Sana kalan (brüt)</dt><dd>{money(monthlySales - commission)}</dd></div>
       </dl>
-      <p className="provider-calc-note">Teklif, bakiye veya üyelik ücreti yok. Komisyon yalnızca tamamlanan işten kesilir. Ödeme kuruluşu kesintisi panelinde ayrıca gösterilir. Bu bir tahmindir; iş ve kazanç garantisi değildir.</p>
+      <p className="provider-calc-note">{COMMISSION_PERCENT > 0 ? "Teklif, bakiye veya üyelik ücreti yok; komisyon yalnızca tamamlanan işten. " : "Teklif, bakiye, üyelik ücreti ve pilot dönemde komisyon yok. "}Bu bir tahmindir; iş ve kazanç garantisi değildir.</p>
     </section>
   );
 }

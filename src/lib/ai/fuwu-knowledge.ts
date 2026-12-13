@@ -13,7 +13,10 @@ import { isAuthSmsConfigured } from "@/lib/sms/availability";
  * açılınca cevaplar kendiliğinden değişir.
  */
 /** Canlı ortamın durumu: cevaplar yalnızca gerçekten açık olan özellikleri anlatır. */
-type KnowledgeContext = { sms: boolean };
+export type KnowledgeContext = { sms: boolean; commission: number; customerFee: number };
+
+/** Sunucu bağlamı bilinmiyorsa (ör. birim testi): uzun vadeli varsayılanlar. Canlıda analyze rotası Admin ayarlarını geçirir. */
+const defaultContext = (): KnowledgeContext => ({ sms: isAuthSmsConfigured(), commission: 10, customerFee: 5 });
 
 type Fact = {
   id: string;
@@ -44,7 +47,7 @@ export const fuwuFacts: Fact[] = [
   {
     id: "how-it-works",
     topic: "FUWU nasıl çalışır",
-    answer: pay => `Hizmetini seçersin, kapsamını ve sabit fiyatını baştan görürsün; ilçende çalışan ustalardan birini ve boş saatini seçip adresini yazarsın. Usta yola çıkınca canlı konumunu görürsün; kapıda kimliğini Face ID ile doğrular, sen kapı kodunu verince iş başlar. ${pay.journey}`,
+    answer: pay => `Hizmetini seçersin, kapsamını ve sabit fiyatını baştan görürsün; ilçende çalışan ustalardan birini ve boş saatini seçip adresini yazarsın. Usta yola çıkınca canlı konumunu görürsün; kapıda kayıtlı telefonunda Face ID ile onay verir, sen kapı kodunu verince iş başlar. ${pay.journey}`,
     steps: ["Bana sorununu anlat ya da Hizmetler'den seç.", "Ustanı ve saatini seç, adresini yaz.", "Usta gelince kapı kodunu ver; iş bitince öde ve onayla."],
     patterns: [/(fuwu|fuwi|uygulama|site|sistem)\w*.{0,25}(nasil (calis|isli|kullan)|ne ise yarar|nedir\b)/, /nasil (siparis|randevu|rezervasyon) (ver|olustur|al|yap)/, /nasil (hizmet|usta) (al|bul|cagir|ayarla)/, /nasil calisiyor(sunuz|nuz)?\b/],
   },
@@ -63,13 +66,13 @@ export const fuwuFacts: Fact[] = [
   {
     id: "price",
     topic: "Fiyat ve ek ücret",
-    answer: pay => `Fiyatlar hizmet sayfasında sabit paket olarak baştan yazar; seçtiğin ekstraların fiyatı da önceden bellidir. Kapsam dışı bir iş gerekirse usta önce sana sorar, onayın olmadan ek ücret çıkmaz. Hizmet bedeli: ${pay.fee} Sorununu yazarsan uygun hizmeti ve başlangıç fiyatını göstereyim.`,
+    answer: (pay, ctx) => `Fiyatlar hizmet sayfasında sabit paket olarak baştan yazar; seçtiğin ekstraların fiyatı da önceden bellidir. Kapsam dışı bir iş gerekirse usta önce sana sorar, onayın olmadan ek ücret çıkmaz. ${ctx.customerFee > 0 ? `Hizmet bedeli: ${pay.fee}` : "Pilot dönemde ayrıca hizmet bedeli yok; gördüğün fiyat ödediğin fiyattır."} Sorununu yazarsan uygun hizmeti ve başlangıç fiyatını göstereyim.`,
     patterns: [/\b(fiyat|ucret)(lar|ler|i)?\b.{0,25}(nasil belirle|sabit mi|degisir mi|neden|ne kadar|nereden)/, /(ek|ekstra|fazla) (ucret|para)|sonradan (para|ucret)|hizmet bedeli|komisyon|kdv|fatura/],
   },
   {
     id: "door-code",
     topic: "Kapı kodu",
-    answer: () => "Kapı kodu, ustanın gerçekten yanında olduğunu doğrular. Usta kapıya gelip Face ID ile kimliğini onaylar; ikinizin konumu yan yana görününce 6 haneli kod sipariş ekranında kendiliğinden çıkar. Konum çalışmıyorsa sipariş ekranında “Konum çalışmıyor mu?” → “Usta yanımda, kodu göster”e dokun. Kodu yalnızca usta yanındayken söyle; hizmet bu kodla başlar.",
+    answer: () => "Kapı kodu, ustanın gerçekten yanında olduğunu doğrular. Usta kapıya gelip kayıtlı telefonunda Face ID ile onay verir; ikinizin konumu yan yana görününce 6 haneli kod sipariş ekranında kendiliğinden çıkar. Konum çalışmıyorsa sipariş ekranında “Konum çalışmıyor mu?” → “Usta yanımda, kodu göster”e dokun. Kodu yalnızca usta yanındayken söyle; hizmet bu kodla başlar.",
     action: ordersAction,
     patterns: [/kapi kod|teslim kod|baslama kod|(6|alti) haneli/, /\bkod(u)?\b.{0,20}(gelmedi|cikmadi|nerede|gorunmuyor|nedir|ne ise|neden|niye|kime|soyle)/],
   },
@@ -89,7 +92,7 @@ export const fuwuFacts: Fact[] = [
   {
     id: "face-id",
     topic: "Face ID doğrulaması",
-    answer: () => "Usta işe başlamadan önce kayıtlı telefonunda Face ID ya da parmak iziyle onay verir. Böylece kapına gelen kişinin siparişi kabul eden usta (ya da onun kayıtlı ekip üyesi) olduğu doğrulanır. Doğrulama ustanın telefonunda yapılır; yüz verisi FUWU'ya gelmez.",
+    answer: () => "Usta işe başlamadan önce kayıtlı telefonunda Face ID ya da parmak iziyle onay verir. Böylece işi, siparişi kabul eden ustanın (ya da kayıtlı ekip üyesinin) kendi telefonuyla başlattığı doğrulanır. Bu bir cihaz onayıdır; ustanın kimliği ayrıca başvuruda belgelerle incelenir. Yüz verisi telefondan çıkmaz, FUWU'ya gelmez.",
     patterns: [/face ?id|yuz tanima|parmak izi|biyometri/, /(gelen (kisi|adam)|kapidaki).{0,25}(usta mi|gercek|dogru kisi)/, /usta(nin)? kimli\w*.{0,20}(dogrula|kontrol|nasil)/],
   },
   {
@@ -102,13 +105,13 @@ export const fuwuFacts: Fact[] = [
   {
     id: "provider-docs",
     topic: "Usta başvurusunda istenen belgeler",
-    answer: () => "Usta başvurusunda kimlik kartının ön ve arka yüzü, e-Devlet'ten barkodlu adli sicil kaydı (son 3 ay) ve mesleki belge istenir; elektrik, doğal gaz ve klimada MYK ya da ustalık belgesi gerekir. Belgeleri telefonla fotoğraflayıp sohbette yüklersin, onaydan sonra Face ID'ni eklersin. Başvuru, teklif ve üyelik ücretsiz; yalnızca tamamlanan işten %10 komisyon alınır. Başlamak için “usta olmak istiyorum” yaz.",
+    answer: (_, ctx) => `Usta başvurusunda kimlik kartının ön ve arka yüzü, e-Devlet'ten barkodlu adli sicil kaydı (son 3 ay) ve mesleki belge istenir; elektrik, doğal gaz ve klimada MYK ya da ustalık belgesi gerekir. Belgeleri telefonla fotoğraflayıp sohbette yüklersin, onaydan sonra Face ID'ni eklersin. Başvuru, teklif ve üyelik ücretsiz; ${ctx.commission > 0 ? `yalnızca tamamlanan işten %${ctx.commission} komisyon alınır` : "pilot dönemde komisyon da yok"}. Başlamak için “usta olmak istiyorum” yaz.`,
     patterns: [/(hangi|ne|neler|gerekli|lazim)\w*.{0,15}belge|belge\w*.{0,20}(gerek|lazim|neler|hangi|istiyor)/, /adli sicil|\bmyk\b|mesleki yeterlilik|ustalik belgesi|vergi levha/, /usta(lik)?\w*.{0,20}(sart|kosul)/],
   },
   {
     id: "trust",
     topic: "Ustaların güvenilirliği",
-    answer: () => "Ustalar başvuruda kimlik ve telefonla doğrulanır; mesleki belgeler gerektiğinde ekibimizce incelenir ve ancak onaylanan usta yayına alınır. Kapıda Face ID ve kapı kodu ile doğru kişinin geldiği doğrulanır. Yorumları yalnızca o işi yaptırmış müşteriler yazabilir.",
+    answer: () => "Ustalar başvuruda kimlik ve telefonla doğrulanır; mesleki belgeler gerektiğinde ekibimizce incelenir ve ancak onaylanan usta yayına alınır. Kapıda ustanın kayıtlı telefonunda Face ID onayı ve kapı kodu istenir. Yorumları yalnızca o işi yaptırmış müşteriler yazabilir.",
     patterns: [/(usta(lar)?|kisi(ler)?|calisan(lar)?)\w*.{0,20}(guvenilir|guvenli mi|kontrol ediliyor|dogrulan|sabika|belge)/, /guvenilir mi|guvenebilir miyim|dolandir/],
   },
   {
@@ -167,7 +170,7 @@ export function isPlatformQuestion(message: string) {
  * Platform sorusunu yerel bilgiyle yanıtlar. Mesaj bir arıza ya da iş anlatıyorsa (kategori bulunuyorsa) veya acil
  * işaret varsa null döner: o mesaj yapay zekâya / arıza değerlendirmesine gider.
  */
-export function answerPlatformQuestion(message: string, card = onlineCardLive(), ctx: KnowledgeContext = { sms: isAuthSmsConfigured() }): { analysis: AssistantAnalysis; action?: AssistantAction } | null {
+export function answerPlatformQuestion(message: string, card = onlineCardLive(), ctx: KnowledgeContext = defaultContext()): { analysis: AssistantAnalysis; action?: AssistantAction } | null {
   if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return null;
   const folded = foldText(message);
   const fact = fuwuFacts.find(item => item.patterns.some(pattern => pattern.test(folded)));
@@ -196,7 +199,7 @@ const categoryGuide = [
 /**
  * Sistem talimatına eklenen bilgi bölümü. Sabit metindir (önbelleğe alınır); yalnızca ödeme durumu değişince değişir.
  */
-export function fuwuKnowledgePrompt(card = onlineCardLive(), ctx: KnowledgeContext = { sms: isAuthSmsConfigured() }) {
+export function fuwuKnowledgePrompt(card = onlineCardLive(), ctx: KnowledgeContext = defaultContext()) {
   const pay = paymentCopy(card);
   const facts = fuwuFacts.map(fact => `- ${fact.topic}: ${fact.answer(pay, ctx)}`).join("\n");
   return `

@@ -27,7 +27,9 @@ import {
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
-import { answerPlatformQuestion, fuwuKnowledgePrompt } from "@/lib/ai/fuwu-knowledge";
+import { answerPlatformQuestion, fuwuKnowledgePrompt, type KnowledgeContext } from "@/lib/ai/fuwu-knowledge";
+import { isAuthSmsConfigured } from "@/lib/sms/availability";
+import { getPlatformRates } from "@/services/commerce/platform-rates";
 import { availableProviders } from "@/lib/ai/circuit";
 import { recordAiOutcome } from "@/lib/ai/health";
 import { recommendServices } from "@/lib/ai/service-recommendations";
@@ -833,8 +835,8 @@ async function persistAssistantExchange(
 }
 
 /** Fuwi'nin talimatı: güvenlik kuralları + FUWU bilgi tabanı ve uzman notları + yanıt dili. */
-function fuwiInstructions(locale: FuwiLocale) {
-  return fuwuAssistantSystemPrompt + fuwuKnowledgePrompt() + localeInstruction(locale);
+function fuwiInstructions(locale: FuwiLocale, ctx: KnowledgeContext) {
+  return fuwuAssistantSystemPrompt + fuwuKnowledgePrompt(undefined, ctx) + localeInstruction(locale);
 }
 
 const assistantSchemaName = "fuwu_ai_assistant_analysis";
@@ -845,7 +847,7 @@ const assistantSchemaDescription = "FUWU ev hizmeti ilk değerlendirme sonucu.";
  * ayrıntılı hata kaydını korur; diğer sağlayıcılar ortak kapıdan geçer. Hepsi düşerse son hata
  * fırlatılır ve çağıran taraf kural tabanlı değerlendirmeye geçer.
  */
-async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest): Promise<AssistantAnalysis> {
+async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest, knowledge: KnowledgeContext): Promise<AssistantAnalysis> {
   const configured = resolveAiProviders();
   const deadline = createDeadline(modelBudgetMs);
 
@@ -871,7 +873,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
         const effort = openAiReasoningEffort(config.model);
         const openAiResult = await callOpenAi({
           input,
-          instructions: fuwiInstructions(parsedRequest.locale),
+          instructions: fuwiInstructions(parsedRequest.locale, knowledge),
           max_output_tokens: openAiOutputBudget(config.model, 1200),
           model: config.model,
           ...(effort ? { reasoning: { effort } } : {}),
@@ -894,7 +896,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
       const result = await requestStructuredJson(
         {
           imageDataUrl: parsedRequest.imageDataUrl,
-          instructions: fuwiInstructions(parsedRequest.locale),
+          instructions: fuwiInstructions(parsedRequest.locale, knowledge),
           maxOutputTokens: 1200,
           schema: assistantAnalysisJsonSchema as unknown as Record<string, unknown>,
           schemaDescription: assistantSchemaDescription,
@@ -968,7 +970,10 @@ export async function POST(request: NextRequest) {
 
   // FUWU'nun işleyişiyle ilgili sorular (ödeme, iptal, kapı kodu, Face ID…) bilgi tabanından anında ve doğru yanıtlanır:
   // yapay zekâ kredisi harcanmaz, uydurma riski olmaz. Arıza anlatan ya da fotoğraflı mesajlar yapay zekâya gider.
-  const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message) : null;
+  // Komisyon ve hizmet bedeli Admin › Ayarlar'dan: Fuwi pilot dönemde "yok" der, oran uydurmaz.
+  const rates = await getPlatformRates();
+  const knowledge: KnowledgeContext = { sms: isAuthSmsConfigured(), commission: rates.commission, customerFee: rates.customerFee };
+  const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message, undefined, knowledge) : null;
   if (platform) {
     return assistantJson({ analysis: platform.analysis, ...(platform.action ? { action: platform.action } : {}), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
@@ -1007,7 +1012,7 @@ export async function POST(request: NextRequest) {
       throw new Error("ai-hourly-budget-exhausted");
     }
 
-    const parsedAnalysis = await analyzeWithConfiguredModels(parsedRequest);
+    const parsedAnalysis = await analyzeWithConfiguredModels(parsedRequest, knowledge);
 
     const analysis = applySafetyOverrides(parsedAnalysis, parsedRequest);
     const providers =
