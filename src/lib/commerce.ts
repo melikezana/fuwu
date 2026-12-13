@@ -107,6 +107,18 @@ export async function getOrderTransfer(id: string): Promise<PayTransfer | null> 
   return data.transfer && /^TR\d{24}$/.test(data.transfer.iban) ? data.transfer : null;
 }
 
+/** İş sırasında ek iş (Martı TAG'deki "ek durak" gibi): usta önerir, müşteri onaylamadan tutara eklenmez. */
+export type OrderExtra = { id: string; scope: string; title: string | null; quantity: number | null; extra_minor: number; status: "proposed" | "accepted" | "declined" };
+export async function getOrderExtras(id: string): Promise<{ changes: OrderExtra[]; extrasMinor: number }> {
+  if (!supabase) return { changes: [], extrasMinor: 0 };
+  const data = await api<{ changes?: OrderExtra[]; extrasMinor?: number }>(`/api/commerce/orders/${id}`, { auth: true });
+  const changes = Array.isArray(data.changes) ? data.changes : [];
+  return { changes, extrasMinor: Number(data.extrasMinor) || changes.filter((c) => c.status === "accepted").reduce((sum, c) => sum + c.extra_minor, 0) };
+}
+export async function decideExtra(id: string, changeId: string, accept: boolean) {
+  return api<{ ok: true }>(`/api/commerce/orders/${id}`, { method: "POST", auth: true, body: { action: "scope_change", changeId, accept } });
+}
+
 export async function issueDoorCode(id: string) {
   if (!supabase) return { code: String(100000 + Math.floor(Math.random() * 900000)), expires_at: new Date(Date.now() + 15 * 60000).toISOString() };
   return api<{ code: string; expires_at: string }>(`/api/commerce/orders/${id}`, { method: "POST", auth: true, body: { action: "service_code" } });

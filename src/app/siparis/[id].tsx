@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Divider, Header, Icon, Loading, Message, Notice, Row, Txt } from "@/components/ui";
 import { ApiError, errorText } from "@/lib/api";
 import { readPref, writePref } from "@/lib/prefs";
-import { attestArrival, getOrder, getOrderProvider, getOrderTransfer, issueDoorCode, type PayTransfer, progressStep, sendReview, setOrderStatus, startCardPayment, statusText } from "@/lib/commerce";
+import { attestArrival, decideExtra, getOrder, getOrderExtras, getOrderProvider, getOrderTransfer, issueDoorCode, type OrderExtra, type PayTransfer, progressStep, sendReview, setOrderStatus, startCardPayment, statusText } from "@/lib/commerce";
 import { appointment, clock, money } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { advanceDemo, demoNextLabel, useDemoOrders } from "@/store/demoOrders";
@@ -48,10 +48,16 @@ export default function OrderScreen() {
   const [comment, setComment] = useState("");
   const [reviewed, setReviewed] = useState(false);
 
+  const [extras, setExtras] = useState<OrderExtra[]>([]);
+  const [extrasMinor, setExtrasMinor] = useState(0);
   const load = useCallback(async () => {
     try {
       const fresh = await getOrder(id);
       setOrder(fresh);
+      // İş sırasında usta ek iş önerebilir; onaylananlar kapıda ödenecek toplama eklenir.
+      if (fresh && ["IN_PROGRESS", "COMPLETED", "DISPUTED"].includes(fresh.status)) {
+        getOrderExtras(id).then((x) => { setExtras(x.changes); setExtrasMinor(x.extrasMinor); }).catch(() => {});
+      }
       // İş başladıysa ya da sipariş kapandıysa cihazdaki kapı kodu silinir.
       if (fresh && !["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(fresh.status)) writePref(`doorCode:${id}`, null);
     } catch (e) { setError(errorText(e)); }
@@ -321,10 +327,38 @@ export default function OrderScreen() {
           </View>
         ) : null}
 
+        {extras.length > 0 ? (
+          <Card style={{ gap: 10 }}>
+            <Row gap={8}><Icon name="plus-circle" size={18} color={colors.navy} /><Txt w={800}>Ek işler</Txt></Row>
+            <Txt size={13} color={colors.muted}>Usta işte çıkan ek işi burada önerir. Onaylamadan tutara eklenmez.</Txt>
+            {extras.map((x) => (
+              <View key={x.id} style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: x.status === "proposed" ? colors.orange : colors.line, backgroundColor: x.status === "proposed" ? colors.peach : colors.card, opacity: x.status === "declined" ? 0.6 : 1 }}>
+                <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt w={700}>{`${x.title || x.scope}${(x.quantity ?? 1) > 1 ? ` × ${x.quantity}` : ""}`}</Txt>
+                    <Txt size={12} color={colors.muted}>{x.status === "accepted" ? "Onaylandı" : x.status === "declined" ? "Onaylanmadı" : "Onayını bekliyor"}</Txt>
+                  </View>
+                  <Txt w={800}>{`+${money(x.extra_minor)}`}</Txt>
+                </Row>
+                {x.status === "proposed" ? (
+                  <Row gap={8}>
+                    <View style={{ flex: 1 }}><Button label={`Onayla · +${money(x.extra_minor)}`} icon="check" size="md" loading={busy} onPress={() => run(async () => { await decideExtra(order.id, x.id, true); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); })} /></View>
+                    <Button label="Reddet" variant="secondary" size="md" disabled={busy} onPress={() => run(() => decideExtra(order.id, x.id, false))} />
+                  </Row>
+                ) : null}
+              </View>
+            ))}
+            <Divider />
+            <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Hizmet</Txt><Txt size={14} w={600}>{money(order.total_minor)}</Txt></Row>
+            {extrasMinor > 0 ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Ek işler</Txt><Txt size={14} w={600}>{`+${money(extrasMinor)}`}</Txt></Row> : null}
+            <Row style={{ justifyContent: "space-between" }}><Txt w={800}>{order.payment_method === "PAY_AT_DOOR" ? "Kapıda ödenecek" : "Toplam"}</Txt><Txt w={800}>{money(order.total_minor + extrasMinor)}</Txt></Row>
+          </Card>
+        ) : null}
+
         {payStage ? (
           <Card style={{ gap: 10 }}>
             <Row gap={8}><Icon name="credit-card" size={18} color={colors.navy} /><Txt w={800}>Ödeme: nakit ya da IBAN</Txt></Row>
-            <Txt size={14} color={colors.muted}>{`İş bitince ${money(order.total_minor)} tutarı ustana nakit verebilir ya da IBAN'ına gönderebilirsin. İş bitmeden ödeme yapma.`}</Txt>
+            <Txt size={14} color={colors.muted}>{`İş bitince ${money(order.total_minor + extrasMinor)} tutarı${extrasMinor > 0 ? " (onayladığın ek işler dahil)" : ""} ustana nakit verebilir ya da IBAN'ına gönderebilirsin. İş bitmeden ödeme yapma.`}</Txt>
             {transfer ? (
               <View style={{ gap: 6 }}>
                 <Txt size={13} color={colors.muted}>Alıcı</Txt>
@@ -342,7 +376,7 @@ export default function OrderScreen() {
           <Card style={{ gap: 10 }}>
             <Txt w={700}>Usta işi bitirdiğini bildirdi</Txt>
             <Txt size={14} color={colors.muted}>{order.payment_method === "PAY_AT_DOOR"
-              ? `İş tamamsa ${money(order.total_minor)} tutarı ustana öde ve hizmeti onayla. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa ödemeden destek iste.`
+              ? `İş tamamsa ${money(order.total_minor + extrasMinor)} tutarı ustana öde ve hizmeti onayla. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa ödemeden destek iste.`
               : "Hizmet senin onayınla kapanır ve ödeme ustaya o zaman geçer. Onay, iş adresindeyken ve konumun açıkken verilir. Bir sorun varsa onaylamadan destek iste."}</Txt>
             <Button label="Hizmeti onayla" icon="check" loading={busy} onPress={() => run(async () => { await sendNow(); await setOrderStatus(order.id, "COMPLETED"); })} />
           </Card>
@@ -359,7 +393,8 @@ export default function OrderScreen() {
           {order.base_price_minor ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{order.service_name}</Txt><Txt size={14} w={600}>{money(order.base_price_minor)}</Txt></Row> : null}
           {(order.addons ?? []).map((l) => <Row key={l.id} style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</Txt><Txt size={14} w={600}>{money(l.total_minor)}</Txt></Row>)}
           {order.customer_fee_minor ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Hizmet bedeli</Txt><Txt size={14} w={600}>{money(order.customer_fee_minor)}</Txt></Row> : null}
-          <Row style={{ justifyContent: "space-between" }}><Txt w={800}>Toplam</Txt><Txt w={800}>{money(order.total_minor)}</Txt></Row>
+          {extrasMinor > 0 ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Onaylanan ek işler</Txt><Txt size={14} w={600}>{`+${money(extrasMinor)}`}</Txt></Row> : null}
+          <Row style={{ justifyContent: "space-between" }}><Txt w={800}>Toplam</Txt><Txt w={800}>{money(order.total_minor + extrasMinor)}</Txt></Row>
         </Card>
 
         {order.status === "COMPLETED" ? (
