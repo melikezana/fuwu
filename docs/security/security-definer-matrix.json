@@ -244,6 +244,14 @@
    "note": "Gövdede auth.uid() ile siparişin müşterisi veya (yalnızca onaylı/yolda/işte iken) ustası kontrolü; yalnızca o siparişin varış noktasını döndürür."
   },
   {
+   "function": "commerce_order_extras_minor(uuid)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca siparişin müşterisi, ustası ya da admin için onaylı ek iş toplamını döner; diğerlerine 0."
+  },
+  {
    "function": "commerce_order_finance(uuid)",
    "anon": false,
    "authenticated": true,
@@ -266,6 +274,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid(); fiyat ve ekstralar sunucuda hesaplanır (commerce_quote_basket), slot commerce_slots ile doğrulanır, usta satırı kilitlenir, kullanıcı başına saatlik hız sınırı ve açık kapıda ödeme sınırı vardır. Ön bilgilendirme sürümü, taraf kimliklerinin tamlığı ve 14 gün içindeki randevuda erken ifa onayı zorunludur; taraf bilgileri siparişe değiştirilemez olarak yazılır."
+  },
+  {
+   "function": "commerce_propose_extra(uuid,uuid,integer,text,integer,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Gövdede auth.uid() siparişin ustası olmalı; yalnızca IN_PROGRESS, tek bekleyen öneri; katalog ekstrasında fiyat sunucudan."
   },
   {
    "function": "commerce_provider_capacity(uuid)",

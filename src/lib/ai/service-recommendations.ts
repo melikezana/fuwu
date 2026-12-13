@@ -1,6 +1,7 @@
 import type { AssistantCategory } from "@/lib/ai/assistant-schema";
 import type { CatalogService, PublicOffer } from "@/lib/commerce/types";
 import type { CatalogCategory } from "@/lib/commerce/catalog-navigation";
+import { foldText } from "@/lib/ai/home-playbooks";
 
 /** Karşılaştırma satırı: aynı hizmeti sunan yayındaki bir ustanın paketi. Yalnızca katalogdaki gerçek veriden gelir. */
 export type RecommendedOffer = {
@@ -45,17 +46,31 @@ export const assistantCategorySlugs: Record<Exclude<AssistantCategory, "unknown"
   renovation: ["ev-tadilati", "tadilat", "renovation"],
 };
 
-/** Asistanın bulduğu kategoriye karşılık gelen, katalogda aktif sabit kapsamlı hizmetler (en fazla 3). */
+// Türkçe ekler için kelime kökü yerine ilk 4 harf ("gider/giderden", "tıkalı/tıkanıklık" eşleşir).
+const stems = (value: string) => new Set(foldText(value).split(/[^a-z0-9]+/).filter(word => word.length >= 4).map(word => word.slice(0, 4)));
+
+/** Müşterinin anlattığı sorunla hizmetin adı (güçlü) ve kapsamı (zayıf) ne kadar örtüşüyor. */
+function relevance(query: Set<string>, service: CatalogService) {
+  if (!query.size) return 0;
+  const name = stems(service.name), text = stems(`${service.description ?? ""} ${service.scope ?? ""}`);
+  let score = 0;
+  for (const stem of query) score += name.has(stem) ? 3 : text.has(stem) ? 1 : 0;
+  return score;
+}
+
+/** Asistanın bulduğu kategoriye karşılık gelen, katalogda aktif sabit kapsamlı hizmetler (en fazla 3); anlatılan soruna en yakın olan önce. */
 export function recommendServices(
   category: AssistantCategory,
   catalog: { categories: CatalogCategory[]; services: CatalogService[]; offers: PublicOffer[] },
   limit = 3,
+  query = "",
 ): RecommendedService[] {
   if (category === "unknown") return [];
   const slugs = new Set(assistantCategorySlugs[category]);
   const categoryIds = new Set(catalog.categories.filter(item => slugs.has(item.slug)).map(item => item.id));
   if (!categoryIds.size) return [];
 
+  const asked = stems(query.slice(0, 600));
   return catalog.services
     .filter(service => service.is_active && categoryIds.has(service.category_id))
     .map(service => {
@@ -64,6 +79,7 @@ export function recommendServices(
       const href = `/services/${encodeURIComponent(service.slug)}`;
       const price = (offer: PublicOffer) => offer.customer_price_minor ?? offer.price_minor;
       return {
+        relevance: relevance(asked, service),
         id: service.id,
         name: service.name,
         description: service.description,
@@ -92,6 +108,7 @@ export function recommendServices(
           }),
       };
     })
-    .sort((a, b) => b.offerCount - a.offerCount || a.name.localeCompare(b.name, "tr"))
-    .slice(0, limit);
+    .sort((a, b) => b.relevance - a.relevance || b.offerCount - a.offerCount || a.name.localeCompare(b.name, "tr"))
+    .slice(0, limit)
+    .map(service => { const result: RecommendedService & { relevance?: number } = { ...service }; delete result.relevance; return result; });
 }

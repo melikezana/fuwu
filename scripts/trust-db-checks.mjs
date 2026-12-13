@@ -156,6 +156,28 @@ export async function trustChecks(db, checks) {
  await as('postgres');const change=await scalar('select id from order_scope_changes where order_id=$1',[id]);
  await as('authenticated',owner);await fails('select trust_scope_change($1,null,null,$2,true)',[id,change],/forbidden/);
  await as('authenticated',customer);await scalar('select trust_scope_change($1,null,null,$2,true)',[id,change]);
+ // İş sırasında ek iş (Martı TAG'deki "ek durak" gibi): katalog ekstrasında fiyat sunucudan, serbest kalemde ustanın fiyatı; tek bekleyen öneri; kararı yalnızca müşteri verir.
+ await as('postgres');const addon=await scalar("insert into service_addons(service_id,slug,name,price_minor,max_quantity) values($1,'test-trust-sifon','TEST Sifon değişimi',4500,3) returning id",[service]);
+ const otherService=await scalar("insert into service_catalog(category_id,slug,name,description,scope,image_url,pricing_type) values($1,'test-trust-x-'||gen_random_uuid(),'TEST Other','TEST d','TEST other scope','/t.png','FIXED_PRICE') returning id",[cat]);
+ const foreignAddon=await scalar("insert into service_addons(service_id,slug,name,price_minor) values($1,'test-foreign','TEST yabancı',100000) returning id",[otherService]);
+ await as('authenticated',customer);await fails('select commerce_propose_extra($1,$2,1)',[id,addon],/forbidden/);
+ await as('authenticated',other);await fails('select commerce_propose_extra($1,$2,1)',[id,addon],/forbidden/);
+ await as('authenticated',owner);
+ await fails('select commerce_propose_extra($1,$2,1)',[id,foreignAddon],/invalid_selection/);
+ await fails('select commerce_propose_extra($1,$2,4)',[id,addon],/invalid_selection/);
+ await fails("select commerce_propose_extra($1,null,1,'TEST bedava',50)",[id],/invalid_selection/);
+ const extra=await scalar("select commerce_propose_extra($1,$2,2,'İstemci adı',1)",[id,addon]);
+ await fails("select commerce_propose_extra($1,null,1,'TEST ek boru',2000)",[id],/extra_pending/);
+ await fails("select commerce_transition_order($1,'COMPLETED')",[id],/scope_approval_required/);
+ await as('postgres');assert.deepEqual((await db.query('select extra_minor,unit_price_minor,quantity,title from order_scope_changes where id=$1',[extra])).rows[0],{extra_minor:9000,unit_price_minor:4500,quantity:2,title:'TEST Sifon değişimi'});
+ await as('authenticated',owner);await fails('select trust_scope_change($1,null,null,$2,true)',[id,extra],/forbidden/);
+ await as('authenticated',customer);await scalar('select trust_scope_change($1,null,null,$2,true)',[id,extra]);
+ await as('authenticated',owner);const custom=await scalar("select commerce_propose_extra($1,null,1,'TEST ek boru',2000,'Duvar içi')",[id]);
+ await as('authenticated',customer);await scalar('select trust_scope_change($1,null,null,$2,false)',[id,custom]);
+ assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),11500);
+ await as('authenticated',other);assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),0);
+ checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
+ await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);
  await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'COMPLETED')",[id])).awaiting_customer,true);
  await as('postgres');assert.equal(await scalar('select status from commerce_orders where id=$1',[id]),'IN_PROGRESS');assert.equal(await scalar('select customer_confirmed_at from commerce_orders where id=$1',[id]),null);
