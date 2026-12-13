@@ -2,15 +2,16 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon, Row, Sparkle, Txt } from "@/components/ui";
+import { Icon, Row, Txt } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { money } from "@/lib/format";
 import { askFuwi, type FuwiTurn } from "@/lib/fuwi";
 import { localFuwi, providerIntent, type FuwiAction, type FuwiReply } from "@/lib/fuwi-local";
 import { HOME_TEXT, emergencyIntentIntl, proIntentIntl, rtl, turkishHint, useLang } from "@/lib/lang";
-import { speak, stopSpeaking } from "@/lib/speaker";
+import { speak, stopSpeaking, useSpeaking } from "@/lib/speaker";
+import { FuwiDot } from "@/components/FuwiDot";
 import { useVoice } from "@/lib/voice";
 import { VoiceButton } from "@/components/VoiceButton";
 import { useCatalog } from "@/store/catalog";
@@ -43,6 +44,7 @@ export default function Fuwi() {
   const [history, setHistory] = useState<FuwiTurn[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const speaking = useSpeaking((s) => s.speaking);
   const { q, voice: voiceParam } = useLocalSearchParams<{ q?: string; voice?: string }>();
   // Sesli komut: konuşurken metin kutuya yazılır, cümle bitince Fuwi'ye gönderilir.
   const voice = useVoice((spoken, final) => { if (final) void send(spoken, true); else setText(spoken); }, lang);
@@ -112,7 +114,10 @@ export default function Fuwi() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
       <Row gap={12} style={{ paddingHorizontal: 20, paddingVertical: 12, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.lineSoft }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.navy, alignItems: "center", justifyContent: "center" }}><Sparkle size={18} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={speaking ? home.voice.interrupt : voice.listening ? home.micStop : home.micStart} onPress={() => { if (voice.listening) voice.stop(); else { stopSpeaking(); void voice.start(); } }} hitSlop={6}
+          style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+          <FuwiDot size={26} state={busy || voice.transcribing ? "thinking" : voice.listening ? "listening" : speaking ? "speaking" : "idle"} />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Txt size={16} w={700}>Fuwi AI</Txt>
           <Txt size={12} color={colors.muted} style={dir}>{t.sub}</Txt>
@@ -167,11 +172,11 @@ export default function Fuwi() {
               </View>
             ),
           )}
-          {busy ? <Row gap={8} style={{ alignSelf: "flex-start", padding: 12 }}><ActivityIndicator color={colors.muted} /><Txt size={14} color={colors.muted}>{t.thinking}</Txt></Row> : null}
+          {busy ? <View accessibilityRole="progressbar" accessibilityLabel={t.thinking} style={{ alignSelf: "flex-start", padding: 10 }}><FuwiDot state="thinking" size={30} /></View> : null}
         </ScrollView>
 
         <View style={{ padding: 12, paddingHorizontal: 16, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.lineSoft, gap: 8 }}>
-          {voice.listening ? <Txt size={12} w={600} color={colors.orangeText} style={dir}>{t.listening}</Txt> : null}
+          {voice.listening ? <Row gap={10}><FuwiDot state="listening" size={22} /><Txt size={13} w={600} color={colors.orangeText} style={[{ flexShrink: 1 }, dir]}>{text ? `“${text}”` : t.listening}</Txt></Row> : null}
           {voice.error ? <Txt size={12} color={colors.muted}>{voice.error}</Txt> : null}
           {image ? (
             <Row gap={8}>

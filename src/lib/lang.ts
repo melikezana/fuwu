@@ -55,7 +55,7 @@ const tr = {
   voice: {
     mute: "Sesli yanıtı kapat", unmute: "Sesli yanıtı aç", confirmHint: "Onaylamak için “onayla”, başka saat için “değiştir” de.",
     locationHint: "Konumunu kullanmam için “evet” de ya da ilçeni söyle.", currency: "lira", windowMissed: "İstediğin saatte boş usta yok; en yakın saat bu.",
-    opening: "Ödeme adımını açıyorum.", stopped: "Tamam, buradayım.",
+    opening: "Ödeme adımını açıyorum.", stopped: "Tamam, buradayım.", interrupt: "Sözünü kes ve konuş",
   },
   tabs: { index: "Ana Sayfa", kesfet: "Keşfet", fuwi: "Fuwi AI", siparisler: "Siparişler", hesabim: "Hesabım", assistant: "Fuwi asistanı" },
   chat: {
@@ -97,7 +97,7 @@ const en: HomeText = {
   voice: {
     mute: "Turn voice replies off", unmute: "Turn voice replies on", confirmHint: "Say “confirm” to book, or “change” for another time.",
     locationHint: "Say “yes” to use your location, or tell me your district.", currency: "lira", windowMissed: "No pro is free at the time you asked; this is the nearest time.",
-    opening: "Opening the payment step.", stopped: "Okay, I'm here.",
+    opening: "Opening the payment step.", stopped: "Okay, I'm here.", interrupt: "Interrupt and speak",
   },
   tabs: { index: "Home", kesfet: "Explore", fuwi: "Fuwi AI", siparisler: "Orders", hesabim: "Account", assistant: "Fuwi assistant" },
   chat: {
@@ -137,7 +137,7 @@ const ar: HomeText = {
   voice: {
     mute: "إيقاف الرد الصوتي", unmute: "تشغيل الرد الصوتي", confirmHint: "قل «تأكيد» للحجز أو «تغيير» لوقت آخر.",
     locationHint: "قل «نعم» لأستخدم موقعك أو أخبرني بمنطقتك.", currency: "ليرة", windowMissed: "لا يوجد فني متاح في الوقت الذي طلبته؛ هذا أقرب وقت.",
-    opening: "أفتح خطوة الدفع.", stopped: "حسنًا، أنا هنا.",
+    opening: "أفتح خطوة الدفع.", stopped: "حسنًا، أنا هنا.", interrupt: "قاطِع وتحدّث",
   },
   tabs: { index: "الرئيسية", kesfet: "استكشف", fuwi: "Fuwi AI", siparisler: "الطلبات", hesabim: "حسابي", assistant: "مساعد فوي" },
   chat: {
@@ -177,7 +177,7 @@ const ru: HomeText = {
   voice: {
     mute: "Выключить голосовые ответы", unmute: "Включить голосовые ответы", confirmHint: "Скажите «подтвердить» для записи или «изменить» для другого времени.",
     locationHint: "Скажите «да», чтобы использовать местоположение, или назовите район.", currency: "лир", windowMissed: "В нужное время свободных мастеров нет; это ближайшее время.",
-    opening: "Открываю оплату.", stopped: "Хорошо, я здесь.",
+    opening: "Открываю оплату.", stopped: "Хорошо, я здесь.", interrupt: "Перебить и сказать",
   },
   tabs: { index: "Главная", kesfet: "Поиск", fuwi: "Fuwi AI", siparisler: "Заказы", hesabim: "Профиль", assistant: "Ассистент Fuwi" },
   chat: {

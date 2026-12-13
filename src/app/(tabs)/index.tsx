@@ -14,7 +14,8 @@ import { providerIntent } from "@/lib/fuwi-local";
 import { HOME_TEXT, intlCode, LANGS, proIntentIntl, rating, rtl, useLang, voiceCommand, type FuwiLang, type HomeText } from "@/lib/lang";
 import { distanceText, foldPlace, locate, locationAlreadyAllowed, pointOf, setManualDistrict, useCustomerLocation, type GeoPoint } from "@/lib/location";
 import { askMatch, slotLabel, type Match, type MatchReply } from "@/lib/match";
-import { speak, stopSpeaking, useSpeakerPref } from "@/lib/speaker";
+import { speak, stopSpeaking, useSpeakerPref, useSpeaking } from "@/lib/speaker";
+import { FuwiDot } from "@/components/FuwiDot";
 import type { Order } from "@/lib/types";
 import { useVoice } from "@/lib/voice";
 import { useAuth } from "@/store/auth";
@@ -66,6 +67,7 @@ export default function Home() {
   const { location, locating, error: locError } = useCustomerLocation();
   const voiceOn = useSpeakerPref((s) => s.enabled);
   const setVoiceOn = useSpeakerPref((s) => s.setEnabled);
+  const speaking = useSpeaking((s) => s.speaking);
   const [expanded, setExpanded] = useState<number | null>(null);
   /** Mikrofonla başlayan sohbet: Fuwi sesli cevaplar ve gerektiğinde yeniden dinler. Yazmaya geçilince kapanır. */
   const handsFree = useRef(false);
@@ -204,6 +206,13 @@ export default function Home() {
   }
 
   /** Mikrofon: dokununca eller serbest sesli sohbet başlar; yeniden dokununca durur. */
+  /** Fuwi konuşurken noktaya dokununca (ChatGPT'deki gibi) susar ve hemen seni dinler. */
+  function interrupt() {
+    handsFree.current = true;
+    stopSpeaking();
+    voice.start();
+  }
+
   function toggleMic() {
     if (voice.listening) { handsFree.current = false; voice.stop(); return; }
     handsFree.current = true;
@@ -269,6 +278,7 @@ export default function Home() {
   }
 
   const micLabel = voice.listening ? t.micStop : t.micStart;
+  const presence = { alignSelf: "flex-start" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 12, minHeight: 48, paddingVertical: 8, paddingLeft: 9, paddingRight: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card };
   const picker2 = (
     <DistrictPicker visible={picker} districts={catalog?.districts ?? []} selectedId={booking.districtId} onSelect={(d) => pickDistrict(d.id)} onClose={() => setPicker(false)}
       title={t.district} searchLabel={t.pickDistrict}
@@ -337,10 +347,9 @@ export default function Home() {
               <LangSwitch lang={lang} onChange={setLang} label={t.language} />
               <Txt size={lang === "tr" ? 44 : 38} w={800} color={colors.navy} center style={{ letterSpacing: lang === "ar" ? 0 : -1.4, lineHeight: lang === "tr" ? 48 : 44 }}>{t.title}</Txt>
               {voice.supported ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={micLabel} accessibilityState={{ busy: voice.transcribing }} onPress={toggleMic} disabled={voice.transcribing || !catalog}
-                  style={({ pressed }) => ({ width: 148, height: 148, borderRadius: 74, backgroundColor: colors.cta, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }],
-                    boxShadow: voice.listening ? "0px 0px 0px 18px rgba(255, 101, 0, 0.22), 0px 0px 0px 36px rgba(255, 101, 0, 0.08)" : "0px 0px 0px 14px rgba(255, 101, 0, 0.1), 0px 0px 0px 28px rgba(255, 101, 0, 0.05), 0px 16px 32px rgba(255, 101, 0, 0.22)" })}>
-                  {voice.transcribing ? <ActivityIndicator color="#FFFFFF" size="large" /> : <Icon name={voice.listening ? "square" : "mic"} size={voice.listening ? 44 : 56} color="#FFFFFF" />}
+                <Pressable accessibilityRole="button" accessibilityLabel={micLabel} accessibilityState={{ busy: voice.transcribing, selected: voice.listening }} onPress={toggleMic} disabled={voice.transcribing || !catalog}
+                  style={{ width: 200, height: 200, alignItems: "center", justifyContent: "center" }}>
+                  <FuwiDot state={voice.transcribing ? "thinking" : voice.listening ? "listening" : "idle"} />
                 </Pressable>
               ) : null}
               <Txt size={15} color={colors.muted} center>{voice.listening && draft ? `“${draft}”` : voice.supported ? hint : t.noVoice}</Txt>
@@ -391,7 +400,13 @@ export default function Home() {
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
           {turns.map((turn) => <TurnView key={turn.id} turn={turn} t={t} lang={lang} expanded={expanded === turn.id} onToggleMore={() => setExpanded((v) => (v === turn.id ? null : turn.id))}
             locating={locating} locError={locError ? t.loc.errors[locError] : null} onLocate={() => void shareLocationNow()} onDistrict={() => setPicker(true)} onConfirm={confirm} onProfile={openProfile} onUsta={() => router.push("/usta-ol")} onService={(id) => router.push({ pathname: "/hizmet/[id]", params: { id } })} />)}
-          {busy ? <Row gap={8}><ActivityIndicator color={colors.muted} /><Txt size={14} color={colors.muted}>{t.searching}</Txt></Row> : null}
+          {busy || voice.transcribing ? (
+            <View accessibilityRole="progressbar" accessibilityLabel={t.searching} style={{ alignSelf: "flex-start", paddingVertical: 8 }}><FuwiDot state="thinking" size={30} /></View>
+          ) : voice.listening ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t.micStop} onPress={toggleMic} style={presence}><FuwiDot state="listening" size={30} /><Txt size={15} style={[{ flexShrink: 1 }, dir]}>{draft ? `“${draft}”` : t.listening}</Txt></Pressable>
+          ) : speaking ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t.voice.interrupt} onPress={interrupt} style={presence}><FuwiDot state="speaking" size={30} /><Txt size={15}>{t.voice.interrupt}</Txt></Pressable>
+          ) : null}
         </ScrollView>
         <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>{composer}</View>
       </KeyboardAvoidingView>

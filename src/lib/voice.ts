@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { api, ApiError } from "./api";
 import { speechCode, type FuwiLang } from "./lang";
+import { pushVoiceLevel } from "./voiceLevel";
 
 // Sesli komut (varsayılan Türkçe; English, العربية, Русский da seçilebilir), iki yoldan biriyle:
 // 1. Cihazın kendi konuşma tanıması (TestFlight / mağaza sürümü; web'de Chrome ve Safari): metin konuşurken canlı yazılır.
@@ -106,13 +107,15 @@ function watchSilence(level: () => number | undefined, done: (heard: boolean) =>
   return setInterval(() => {
     const value = level();
     const now = Date.now();
+    // Fuwi noktası sesinle büyür (desibel → 0–1; yalnızca anlık seviye).
+    if (typeof value === "number") pushVoiceLevel((value + 50) / 45);
     // Ölçüm yoksa (bazı tarayıcılar) kayıt 15 sn ya da dokunuşla biter.
     if (typeof value === "number") {
       if (value > -38) { heard = true; quietSince = now; }
       if ((heard && now - quietSince > SILENCE_MS) || (!heard && now - startedAt > NO_SPEECH_MS)) done(heard);
     } else heard = true;
     if (now - startedAt > MAX_RECORDING_MS) done(heard);
-  }, 150);
+  }, 80);
 }
 
 export type Voice = ReturnType<typeof useVoice>;
@@ -193,12 +196,14 @@ export function useVoice(onText: (text: string, final: boolean) => void, lang: F
           if (!t) return;
           if (e.isFinal) { delivered = true; cb.current(t, true); } else { last = t; cb.current(t, false); }
         }),
+        // Fuwi noktası sesinle büyür (cihaz seviyesi -2…10).
+        m.addListener("volumechange", (e) => { if (typeof e.value === "number") pushVoiceLevel((e.value + 1) / 9); }),
         m.addListener("end", () => { setListening(false); if (!delivered && last) { delivered = true; cb.current(last, true); } }),
         m.addListener("error", (e) => { setListening(false); const msg = voiceError(e.error, lang); if (msg) setError(msg); }),
       ];
       setListening(true);
       // Türkçe hizmet sözlüğü yalnızca Türkçede verilir; başka dili Türkçe sözcüklere çekmesin.
-      m.start({ lang: speechCode(lang), interimResults: true, continuous: false, addsPunctuation: true, maxAlternatives: 1, ...(lang === "tr" ? { contextualStrings: VOCABULARY } : {}), iosTaskHint: "search" });
+      m.start({ lang: speechCode(lang), interimResults: true, continuous: false, addsPunctuation: true, maxAlternatives: 1, volumeChangeEventOptions: { enabled: true, intervalMillis: 80 }, ...(lang === "tr" ? { contextualStrings: VOCABULARY } : {}), iosTaskHint: "search" });
       return;
     }
     const Ctor = webSpeech();
@@ -213,7 +218,7 @@ export function useVoice(onText: (text: string, final: boolean) => void, lang: F
           if (res.isFinal) finalText += res[0]?.transcript ?? ""; else interim += res[0]?.transcript ?? "";
         }
         const t = `${finalText}${interim}`.trim();
-        if (t) { lastInterim = t; cb.current(t, false); }
+        if (t) { lastInterim = t; pushVoiceLevel(0.5 + Math.random() * 0.4); cb.current(t, false); }
       };
       let lastInterim = "";
       r.onend = () => {
