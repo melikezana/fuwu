@@ -48,6 +48,14 @@ describe("hizmet ve usta paketi karşılaştırması", () => {
     expect(service.offers?.[0].href).toBe("/services/musluk-montaji?provider=p2&variant=v1");
   });
 
+  it("anlatılan soruna en yakın hizmeti önce önerir (gider kokusu → gider açma, musluk değil)", () => {
+    const withDrain = { ...catalog, services: [...catalog.services, { ...catalog.services[0], id: "s2", slug: "gider-tikaniklik-acma", name: "Gider ve tıkanıklık açma", scope: "Lavabo, duş ve mutfak giderinde tıkanıklığın açılması." }] };
+    expect(recommendServices("plumbing", withDrain, 3, "Banyodaki lavabo yavaş akıyor, gider kokuyor")[0].name).toBe("Gider ve tıkanıklık açma");
+    expect(recommendServices("plumbing", withDrain, 3, "Musluk damlatıyor")[0].name).toBe("Musluk montajı");
+    expect(recommendServices("plumbing", withDrain)[0].name).toBe("Musluk montajı");
+    expect(recommendServices("plumbing", withDrain)[0]).not.toHaveProperty("relevance");
+  });
+
   it("yorumu olmayan ustaya puan göstermez", () => {
     const [service] = recommendServices("plumbing", catalog);
     expect(service.offers?.[0]).toMatchObject({ rating: null, reviewCount: 0 });

@@ -17,7 +17,7 @@ Durum etiketleri:
 | Mod | Karar | Neden |
 |---|---|---|
 | PRELAUNCH (katalog, usta başvurusu, Fuwi, ön kayıt) | **GO** | Tüm testler geçti, canlıda çalışıyor. |
-| PILOT (Kozyatağı, kapıda nakit/IBAN) | **NO-GO**, 3 manuel adımla GO olur | Yayında usta yok (4 ustanın 4'ü de yayında değil). Admin › Ayarlar'daki aracı hizmet sağlayıcı bilgileri (vergi no/TCKN, adres, telefon) boş; bu yüzden ödeme adımındaki yasal ön bilgilendirme tamamlanamıyor ve kod bu durumda siparişi bilerek açmıyor. Komisyon kararı da verilmedi (bkz. §9). |
+| PILOT (Kozyatağı, kapıda nakit/IBAN) | **NO-GO**, 2 manuel adımla GO olur | Yayında usta yok (4 ustanın 4'ü de yayında değil). Admin › Ayarlar'daki aracı hizmet sağlayıcı bilgileri (vergi no/TCKN, adres, telefon) boş; bu yüzden ödeme adımındaki yasal ön bilgilendirme tamamlanamıyor ve kod bu durumda siparişi bilerek açmıyor. Komisyon ve hizmet bedeli 13 Aralık'ta kurucu onayıyla 0 yapıldı (denetim kaydı var). |
 | FULL PRODUCTION (online kart ödemesi) | **NO-GO** | Şirket, iyzico canlı hesabı, staging ortamı ve SMS sağlayıcısı yok. |
 | iOS RELEASE | **NO-GO** | Apple Developer hesabı yok. Kod ve izin metinleri hazır. |
 | ANDROID RELEASE (Google Play) | **NO-GO** | Google Play Console hesabı ve bildirimler için Firebase/FCM yok. APK derleniyor (EAS build `a70b919c`), ancak Play dışından kurulumda Android uyarı veriyor. |
@@ -29,6 +29,8 @@ Durum etiketleri:
 | P2 | Telefonlarda (≤430 px) "Ne lazım?" yazı kutusu ekrandan taşıyordu; gönder düğmesi kesik ve bölüm sağa kaymış görünüyordu. | `.fuwi-dock` ızgarası `minmax(0,1fr)`, `min-width:0`. 320–1920 px arasındaki 8 genişlikte sol ve sağ boşluk eşit ölçüldü. |
 | P2 | "Nasıl Çalışır?" menü bağlantısı ana sayfada karşılığı olmayan bir çapaya gidiyordu (ölü bağlantı). | Ana sayfaya 4 adımlık, ödeme moduna göre değişen kısa "Nasıl çalışır?" bölümü eklendi. "Paran güvencede" sözü yalnızca kart açıkken görünüyor. |
 | P2 | Paylaşım görseli SVG'ydi; WhatsApp ve iMessage önizleme göstermiyordu. Kök `/apple-touch-icon.png` 404 veriyordu. | 1200×630 PNG (FUWU logosu ve marka sloganı) eklendi, kök dokunma ikonları eklendi, service worker v4 (eski önbellek silinir). |
+| P1 | İşte ek bir şey çıkınca usta ekleyemiyordu (Martı TAG "ek durak" gibi). | Usta sipariş ekranında hazır ekstralardan (fiyat katalogda) ya da kendi kalemiyle (ad + fiyat) ek iş önerir; müşteri web ve uygulamada onaylar/reddeder, onaylanan tutar kapıda ödenecek toplama eklenir. Bekleyen öneri varken iş kapanamaz; ikinci öneri açılamaz. Her iki tarafa bildirim gider. `commerce_propose_extra`, `commerce_order_extras_minor`. |
+| P1 | Tesisatta yalnızca "Musluk montajı" vardı; Fuwi gider sorununda onu öneriyordu. | 11 hizmet kategorilere göre eklendi (fiyatsız; fiyatı usta paketiyle girer). Fuwi önerileri artık anlatılan soruna en yakın hizmeti önce gösteriyor. |
 | P1 | %10 komisyon usta sayfasına, kazanç hesaplayıcıya ve Fuwi'ye sabit yazılmıştı; pilotta komisyonsuz başlama kararıyla çelişiyordu. | Komisyon ve hizmet bedeli Admin › Ayarlar'dan okunuyor (`services/commerce/platform-rates.ts`). 0 yapılınca tüm metinler "pilot dönemde yok" diyor. |
 | P1 | Fuwi, Face ID'yi "kimliğini doğrular" diye anlatıyordu (aşırı iddia). | "Kayıtlı telefonunda Face ID ile cihaz onayı" olarak düzeltildi. Kimlik doğrulama belgelerle ayrıca yapılıyor. |
 | P1 | Usta başvuru formu SMS kapalıyken "cep telefonunla giriş yapacaksın" diyordu. | Giriş yöntemine göre doğru metin gösteriliyor. |
@@ -136,11 +138,12 @@ Mobil (EAS) tarafında FCM servis hesabı ve `google-services.json` gerekiyor (A
 
 ## 9. Kurucunun yapacakları (sırayla, en az adım)
 
-1. **Admin › Ayarlar:** Aracı hizmet sağlayıcı bilgilerini doldur (vergi no ya da TCKN, açık adres, telefon). Bunlar olmadan sipariş açılmıyor.
-2. **Komisyon kararı:** Pilotta komisyonsuz başlamak için Admin › Ayarlar'da "Usta komisyonu" ve "Müşteri hizmet bedeli" alanlarını 0 yap. Site ve Fuwi metinleri kendiliğinden "pilot dönemde yok" der.
-3. **İlk ustaları yayına al:** Admin › Başvurular'dan onayla. Usta belgelerini yükleyip Face ID eklesin, hizmetini ve takvimini açsın. Ardından Admin › Ustalar'dan yayına al.
-4. **Kataloğa tesisat hizmetlerini ekle:** "Gider ve tıkanıklık açma", "Su kaçağı tespiti" gibi. Şu an tesisatta yalnızca "Musluk montajı" var; Fuwi gider sorununda bu yüzden onu öneriyor.
-5. **Hesaplar (şirket kurulunca):**
+1. **Admin › Ayarlar:** Aracı hizmet sağlayıcı bilgilerini doldur (vergi no ya da TCKN, açık adres, telefon). Bunlar olmadan sipariş açılmıyor. Kimlik numarası sohbete yazılmaz; yalnızca bu ekrana girilir.
+2. **İlk ustaları yayına al:** Bekleyen başvuruların hiçbirinde yüklenmiş belge yok; belgesiz onay verilmedi. Ustalar QR ya da `/?fuwi=usta` ile başvurup belgelerini yüklesin, Face ID eklesin, hizmetini ve takvimini açsın. Sonra Admin › Başvurular'dan onayla, Admin › Ustalar'dan yayına al.
+
+Yapıldı (13 Aralık): komisyon ve hizmet bedeli 0; kataloğa 11 yeni hizmet (tesisat, elektrik, klima/beyaz eşya, montaj dalları); iş sırasında ek iş (usta önerir, müşteri onaylar, toplam güncellenir).
+
+3. **Hesaplar (şirket kurulunca):**
    - Netgsm: SMS ile giriş ve santral.
    - iyzico canlı: kartla ödeme.
    - Apple Developer: iOS.

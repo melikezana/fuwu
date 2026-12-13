@@ -64,9 +64,15 @@ export const fuwuFacts: Fact[] = [
     patterns: [/\bodeme(yi|ler)?\b/, /\bode(r|yecegim|yecek|nir|meli)\w*\b.{0,20}(nasil|ne zaman|kime|nereye)/, /(nasil|ne zaman|kime).{0,15}\bode/, /(kredi karti|kart(la|i)?|nakit|iban|havale|eft|taksit|pesin)\w*.{0,25}(gecer|kabul|olur|var mi|odeyebilir|ode|mi)/, /parayi (kime|ne zaman|nasil)/],
   },
   {
+    id: "extra-work",
+    topic: "İş sırasında ek iş",
+    answer: () => "İş sırasında ek bir şey çıkarsa (ör. sifon değişimi, ikinci priz) usta bunu uygulamada ek iş olarak ekler; ne yapılacağını ve tutarını sipariş ekranında görürsün. Sen onaylamadan tutara eklenmez; onaylarsan toplam anında güncellenir, reddedersen usta o işi yapmaz. Usta önce kalemi önerir, sonra yapar.",
+    patterns: [/\b(ek|ekstra|fazladan|ilave) (is|isler|durak|parca|kalem)\b/, /\b(is|tamir) (sirasinda|ortasinda).{0,30}(cikarsa|cikti|ekle)/, /\busta.{0,25}\b(ek|ekstra)\b.{0,20}(ekle|isterse|derse|cikarsa)/],
+  },
+  {
     id: "price",
     topic: "Fiyat ve ek ücret",
-    answer: (pay, ctx) => `Fiyatlar hizmet sayfasında sabit paket olarak baştan yazar; seçtiğin ekstraların fiyatı da önceden bellidir. Kapsam dışı bir iş gerekirse usta önce sana sorar, onayın olmadan ek ücret çıkmaz. ${ctx.customerFee > 0 ? `Hizmet bedeli: ${pay.fee}` : "Pilot dönemde ayrıca hizmet bedeli yok; gördüğün fiyat ödediğin fiyattır."} Sorununu yazarsan uygun hizmeti ve başlangıç fiyatını göstereyim.`,
+    answer: (pay, ctx) => `Fiyatlar hizmet sayfasında sabit paket olarak baştan yazar; seçtiğin ekstraların fiyatı da önceden bellidir. İş sırasında ek bir şey çıkarsa usta uygulamada ek iş olarak önerir; tutarı görürsün, onayın olmadan ek ücret çıkmaz. ${ctx.customerFee > 0 ? `Hizmet bedeli: ${pay.fee}` : "Pilot dönemde ayrıca hizmet bedeli yok; gördüğün fiyat ödediğin fiyattır."} Sorununu yazarsan uygun hizmeti ve başlangıç fiyatını göstereyim.`,
     patterns: [/\b(fiyat|ucret)(lar|ler|i)?\b.{0,25}(nasil belirle|sabit mi|degisir mi|neden|ne kadar|nereden)/, /(ek|ekstra|fazla) (ucret|para)|sonradan (para|ucret)|hizmet bedeli|komisyon|kdv|fatura/],
   },
   {

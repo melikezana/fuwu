@@ -37,6 +37,14 @@ describe("Fuwi · FUWU bilgi tabanı", () => {
     expect(fuwuKnowledgePrompt(false, { sms: false, commission: 10, customerFee: 5 })).toMatch(/VİZYONU/);
   });
 
+  it("iş sırasında ek işi (Martı TAG ek durak gibi) onaysız eklenmez diye anlatır", () => {
+    for (const q of ["Usta ek iş çıkarsa ne olur?", "tamir sırasında başka arıza çıkarsa ekleyebilir mi", "ekstra parça gerekirse fiyat değişir mi"]) {
+      expect(ask(q)?.analysis.likelyIssue).toBe("İş sırasında ek iş");
+      expect(ask(q)?.analysis.summary).toMatch(/onaylamadan tutara eklenmez/);
+    }
+    expect(ask("ek ücret var mı")?.analysis.likelyIssue).toBe("Fiyat ve ek ücret");
+  });
+
   it("pilot dönemde komisyon ve hizmet bedeli 0 ise Fuwi bunu söyler, oran uydurmaz", () => {
     const pilot = { sms: false, commission: 0, customerFee: 0 };
     expect(answerPlatformQuestion("Hangi belgeler gerekli?", false, pilot)?.analysis.summary).toMatch(/pilot dönemde komisyon da yok/);

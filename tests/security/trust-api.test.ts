@@ -17,6 +17,27 @@ describe("trust server boundaries", () => {
  it("keeps legacy payment confirmation closed by default", async () => { vi.stubEnv("FUWU_SANDBOX_CHECKOUT_ENABLED", "false"); expect(await confirmPaymentByCustomerAction(id, "123456")).toMatchObject({ ok: false }); expect(rpc).not.toHaveBeenCalled(); });
  it("rejects missing session and forged origin before service-code mutation", async () => { auth.mockResolvedValue({ user: null, supabase: null }); expect((await POST(request({ action: "service_code" }), params)).status).toBe(401); expect((await POST(request({ action: "service_code" }, "https://attacker.invalid"), params)).status).toBe(403); expect(rpc).not.toHaveBeenCalled(); });
  it("returns only safe denied and invalid-code messages", async () => { rpc.mockResolvedValueOnce({ error: { code: "42501", message: "private DB path/password" } }); const denied = await POST(request({ action: "service_code" }), params); expect(denied.status).toBe(403); expect(JSON.stringify(await denied.json())).not.toContain("password"); rpc.mockResolvedValueOnce({ data: { error: "invalid_service_code" } }); expect((await POST(request({ status: "IN_PROGRESS", code: "000000" }), params)).status).toBe(400); });
+ it("validates on-site extras before the database and never trusts a client price for catalog extras", async () => {
+  const addon = "fa000000-0000-4000-8000-0000000000ad";
+  for (const body of [
+   { action: "extra" },
+   { action: "extra", addonId: "not-a-uuid" },
+   { action: "extra", addonId: addon, quantity: 0 },
+   { action: "extra", addonId: addon, quantity: 21 },
+   { action: "extra", title: "ab", unitPriceMinor: 5000 },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 99 },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5_000_001 },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 12.5 },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, note: "x".repeat(201) },
+  ]) expect((await POST(request(body), params)).status).toBe(400);
+  expect(rpc).not.toHaveBeenCalled();
+  rpc.mockResolvedValueOnce({ data: "fa000000-0000-4000-8000-0000000000c1", error: null });
+  expect((await POST(request({ action: "extra", addonId: addon, quantity: 2, title: "ucuz", unitPriceMinor: 100 }), params)).status).toBe(200);
+  expect(rpc).toHaveBeenLastCalledWith("commerce_propose_extra", { p_order_id: id, p_addon_id: addon, p_quantity: 2, p_title: null, p_unit_price_minor: null, p_note: null });
+  rpc.mockResolvedValueOnce({ data: null, error: { code: "22023", message: "extra_pending" } });
+  const pending = await POST(request({ action: "extra", title: "Priz ekleme", unitPriceMinor: 25000 }), params);
+  expect(pending.status).toBe(409); expect(await pending.json()).toMatchObject({ error: "extra_pending" });
+ });
  it("cannot turn an unowned document into a signed URL", async () => { rpc.mockResolvedValue({ data: null, error: { code: "42501" } }); const response = await documentGET(new NextRequest(`https://fuwu.test/api/provider-documents/${id}`), params); expect(response.status).toBe(403); expect(sign).not.toHaveBeenCalled(); expect(response.headers.get("cache-control")).toBe("private, no-store"); });
  it("never grants file access when access audit fails", async () => { rpc.mockResolvedValue({ data: null, error: { code: "08006" } }); expect((await documentGET(new NextRequest(`https://fuwu.test/api/provider-documents/${id}`), params)).status).toBe(503); expect(sign).not.toHaveBeenCalled(); });
  it("fails closed when server-only Storage configuration is unavailable", async () => { server.mockReturnValue(null); expect((await documentGET(new NextRequest(`https://fuwu.test/api/provider-documents/${id}`), params)).status).toBe(503); expect(rpc).not.toHaveBeenCalled(); });

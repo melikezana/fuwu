@@ -10,7 +10,7 @@ export type DocumentRule = { id: string; provider_id?: string | null; category_i
 export type TrustApplication = { id: string; name: string; phone: string; status: string; bound: boolean; category_id: string; district_id: string; documents: TrustDocument[]; legacy_status: string; phone_verified: boolean; identity_verified: boolean; rules: DocumentRule[]; history: { actor_user_id: string | null; action: string; created_at: string; metadata: Record<string, Json> }[] };
 type Table<R> = { Row: R; Insert: Partial<R>; Update: Partial<R>; Relationships: [] };
 export type TrustTables = {
- order_scope_changes: Table<{ id: string; order_id: string; scope: string; extra_minor: number; status: "proposed" | "accepted" | "declined"; created_at: string }>;
+ order_scope_changes: Table<{ id: string; order_id: string; scope: string; extra_minor: number; status: "proposed" | "accepted" | "declined"; created_at: string; title: string | null; quantity: number; unit_price_minor: number | null; addon_id: string | null }>;
  provider_document_types: Table<{ code: string; label: string; purpose: string; retention_days: number; enabled: boolean }>;
  provider_document_rules: Table<DocumentRule>;
  provider_document_uploads: Table<{ path: string; owner_id: string; mime: string; size_bytes: number; sha256: string; scan_status: "unavailable" | "clean" | "blocked"; created_at: string }>;

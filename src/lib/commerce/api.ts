@@ -37,6 +37,7 @@ const errors: Record<string, [number, string]> = {
   rating_closed: [409, "Bu sipariş için puanlama süresi doldu."],
   already_rated: [409, "Bu siparişi zaten puanladın."],
   scope_approval_required: [409, "Ek iş önerisi müşteri tarafından yanıtlanmalı."],
+  extra_pending: [409, "Önceki ek iş için müşterinin yanıtını bekle."],
   completion_code_locked: [429, "Bir süre bekleyip tekrar dene."],
   code_locked: [429, "Bir süre bekleyip tekrar dene."],
   too_many_holds: [429, "Mevcut siparişini tamamlayıp tekrar dene."],

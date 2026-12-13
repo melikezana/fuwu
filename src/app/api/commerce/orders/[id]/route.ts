@@ -1,5 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
-import { arrivalStage, notifyArrival, notifyOrderStatus, notifyProvider, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
+import { arrivalStage, notifyArrival, notifyExtraProposed, notifyOrderStatus, notifyProvider, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
 import { checkRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { notifyProviderOfCancellation } from "@/services/commerce/provider-order-sms";
 import { notifyAdminOfTrustCase } from "@/services/notifications/partner-sms";
@@ -18,8 +18,8 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const { user, supabase: db } = await getServerAuthContext();
   if (!user || !db) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isUuid(id)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-  const { data: owned, error } = await db.from("commerce_orders").select("provider_id,customer_id,status,payment_method").eq("id", id).maybeSingle();
-  let order: { provider_id: string; customer_id: string | null; status?: string; payment_method?: string | null } | null = owned;
+  const { data: owned, error } = await db.from("commerce_orders").select("provider_id,customer_id,status,payment_method,offering_id").eq("id", id).maybeSingle();
+  let order: { provider_id: string; customer_id: string | null; status?: string; payment_method?: string | null; offering_id?: string | null } | null = owned;
   if (!error && !order) {
     // İşe atanmış ekip üyesi: siparişi RLS ile okuyamaz; yalnızca saha bilgileri (konum durumu, varış noktası) döner.
     const { data: crewView } = await db.rpc("crew_order_view" as never, { p_order_id: id } as never);
@@ -29,7 +29,7 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   if (error || !order) return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   const isCustomer = order.customer_id === user.id;
   const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating, destination, crew] = await Promise.all([
-    db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at").eq("order_id", id).order("created_at"),
+    db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at,title,quantity,unit_price_minor,addon_id").eq("order_id", id).order("created_at"),
     db.from("providers").select("name,profile_image_url").eq("id", order.provider_id).maybeSingle(),
     // İki taraflı konum durumu: yalnızca mesafe ve yakınlık; karşı tarafın koordinatı dönmez.
     db.rpc("trust_presence", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
@@ -45,7 +45,18 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   // Şirket kurulana kadar ödeme iş bitince ustaya: nakit ya da IBAN. IBAN yalnızca bu siparişin müşterisine ve iş
   // başladıktan sonra gösterilir (randevu öncesi ödeme istenemez).
   const transfer = isCustomer && order.payment_method === "PAY_AT_DOOR" && order.status === "IN_PROGRESS" ? await providerTransfer(order.provider_id) : null;
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], provider, presence, providerPosition, customerRating, destination, crew, transfer }, { status: changesError ? 503 : 200 });
+  // İş sırasında ek iş (Martı TAG'deki "ek durak" gibi): onaylanan ek işler kapıda ödenecek toplama eklenir.
+  const extrasMinor = (changes ?? []).filter(change => change.status === "accepted").reduce((sum, change) => sum + (Number(change.extra_minor) || 0), 0);
+  // Ustaya, iş sürerken bu hizmetin hazır ekstraları (fiyatı katalogda); serbest kalemde fiyatı kendisi girer.
+  const extraOptions = !isCustomer && order.status === "IN_PROGRESS" && order.offering_id ? await serviceExtras(db, order.offering_id) : [];
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], extrasMinor, extraOptions, provider, presence, providerPosition, customerRating, destination, crew, transfer }, { status: changesError ? 503 : 200 });
+}
+
+async function serviceExtras(db: NonNullable<Awaited<ReturnType<typeof getServerAuthContext>>["supabase"]>, offeringId: string) {
+  const { data: offering } = await db.from("provider_service_offerings").select("service_id").eq("id", offeringId).maybeSingle();
+  if (!offering?.service_id) return [];
+  const { data } = await db.from("service_addons").select("id,name,description,price_minor,max_quantity").eq("service_id", offering.service_id).eq("is_active", true).order("sort_order").limit(30);
+  return data ?? [];
 }
 
 async function providerTransfer(providerId: string) {
@@ -104,7 +115,24 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (b.action === "scope_change") {
     if (b.changeId ? (!isUuid(b.changeId) || typeof b.accept !== "boolean") : (typeof b.scope !== "string" || b.scope.length < 10 || b.scope.length > 2000 || !Number.isSafeInteger(b.extraMinor) || b.extraMinor < 0)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     const { error } = await db.rpc("trust_scope_change", { p_order_id: id, ...(b.changeId ? { p_change_id: b.changeId, p_accept: b.accept } : { p_scope: b.scope, p_extra_minor: b.extraMinor }) });
+    if (!error) {
+      if (b.changeId) notifyProvider(id, b.accept ? "extra_accepted" : "extra_declined", user.id);
+      else notifyExtraProposed(id, user.id);
+    }
     return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200 });
+  }
+  if (b.action === "extra") {
+    // Usta ek iş önerir: katalog ekstrası (fiyat sunucuda) ya da serbest kalem (ad + birim fiyat). Müşteri onaylamadan eklenmez.
+    const addonId = b.addonId == null ? null : b.addonId;
+    const quantity = b.quantity == null ? 1 : b.quantity;
+    const title = typeof b.title === "string" ? b.title.trim() : "";
+    const note = typeof b.note === "string" ? b.note.trim() : "";
+    const valid = (addonId === null || isUuid(addonId)) && Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= 20 && note.length <= 200
+      && (addonId !== null || (title.length >= 3 && title.length <= 80 && Number.isSafeInteger(b.unitPriceMinor) && b.unitPriceMinor >= 100 && b.unitPriceMinor <= 5_000_000));
+    if (!valid) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+    const { data, error } = await db.rpc("commerce_propose_extra" as never, { p_order_id: id, p_addon_id: addonId, p_quantity: quantity, p_title: addonId ? null : title, p_unit_price_minor: addonId ? null : b.unitPriceMinor, p_note: note || null } as never);
+    if (!error) notifyExtraProposed(id, user.id);
+    return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true, changeId: data }, { status: error ? 409 : 200 });
   }
   if (b.action === "report") {
     if (typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.length > 2000 || !["safety", "complaint", "appeal", "no_show", "unreachable"].includes(b.kind)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });

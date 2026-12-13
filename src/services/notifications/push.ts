@@ -17,7 +17,7 @@ export const PUSH_TOKEN_PATTERN = /^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{10,200
 export const MAX_TOKENS_PER_USER = 10;
 
 export type PushMessage = { title: string; body: string; data: { orderId: string; path: string } };
-export type ProviderEvent = "new_order" | "cancelled" | "disputed" | "confirmed" | "code_ready" | "customer_message";
+export type ProviderEvent = "new_order" | "cancelled" | "disputed" | "confirmed" | "code_ready" | "customer_message" | "extra_accepted" | "extra_declined";
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 const shortService = (name: string) => name.replace(/\s+/g, " ").trim().slice(0, 60) || "Siparişin";
@@ -64,7 +64,14 @@ export function providerEventPush(event: ProviderEvent, order: { service_name: s
     case "confirmed": return { title: "İş onaylandı", body: `${service} işini müşteri onayladı. Eline sağlık!`, data };
     case "code_ready": return { title: "Kapı kodu hazır", body: `Müşteri ${service} için kapı kodunu açtı. Kodu müşteriden iste.`, data };
     case "customer_message": return { title: "Müşteriden yeni mesaj", body: `${service} siparişinle ilgili yeni bir mesajın var.`, data };
+    case "extra_accepted": return { title: "Ek iş onaylandı", body: `Müşteri ${service} siparişindeki ek işi onayladı. Toplam güncellendi.`, data };
+    case "extra_declined": return { title: "Ek iş onaylanmadı", body: `Müşteri ${service} siparişindeki ek işi onaylamadı. İşe ekleme.`, data };
   }
+}
+
+/** Usta ek iş önerince müşteriye: tutar bildirimde yazmaz, onay sipariş ekranında verilir. */
+export function extraProposedPush(serviceName: string, orderId: string): PushMessage {
+  return { title: "Ustan ek iş önerdi", body: `${shortService(serviceName)} siparişinde ek iş ve tutarı onayını bekliyor. Onaylamadan eklenmez.`, data: { orderId, path: `/siparis/${orderId}` } };
 }
 
 export type ArrivalPresence = { distance_m?: number | null; site_distance_m?: number | null; near?: boolean; provider_at_site?: boolean } | null | undefined;
@@ -232,6 +239,14 @@ export function shouldSendChatPush(orderId: string, now = Date.now()) {
 }
 
 /** Mesaj yazılınca karşı tarafa bildirim: usta yazdıysa müşteriye, müşteri yazdıysa ustaya. İçerik bildirimde yer almaz. */
+export function notifyExtraProposed(orderId: string, actorId: string) {
+  runLater(async () => {
+    const order = await orderParties(orderId);
+    if (!order || order.customer_id === actorId) return;
+    await sendToUser(order.customer_id, extraProposedPush(order.service_name, orderId));
+  });
+}
+
 export function notifyChatMessage(orderId: string, senderId: string) {
   runLater(async () => {
     const order = await orderParties(orderId);

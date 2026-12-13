@@ -1165,7 +1165,7 @@ async function recommendCatalogServices(analysis: AssistantAnalysis, parsedReque
   try {
     const catalog = await getCommerceCatalog();
     if (catalog.unavailable) return { services: [], matches: [] };
-    const services = recommendServices(analysis.category, catalog);
+    const services = recommendServices(analysis.category, catalog, 3, parsedRequest.message);
     const deadline = AbortSignal.timeout(6000);
     const point = customerPoint(parsedRequest);
     // İlçe söylenmediyse konumdan (en yakın ilçe merkezi) bulunur.
