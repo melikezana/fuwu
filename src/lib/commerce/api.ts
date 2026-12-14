@@ -23,7 +23,7 @@ const errors: Record<string, [number, string]> = {
   presence_required: [409, "Konum yan yana görünmüyor. İki tarafın da konumu açık olmalı. Konum çalışmıyorsa müşteri sipariş sayfasındaki \"Usta yanımda, kodu göster\" ile kodu açabilir."],
   code_limit: [429, "Bu sipariş için çok sayıda kod istendi. Sipariş sayfasından destek iste."],
   presence_closed: [409, "Bu sipariş için konum paylaşımı kapalı."],
-  face_verification_required: [409, "İşe başlamadan önce Face ID / parmak izi ile doğrulama yapmalısın."],
+  face_verification_required: [409, "Yola çıkmadan ve işe başlamadan önce Face ID / parmak izi ile doğrulama yapmalısın."],
   passkey_missing: [409, "Profilinde kayıtlı Face ID cihazı yok. Usta Paneli > Profil'den bu telefonu ekle."],
   passkey_failed: [400, "Face ID doğrulanamadı. Tekrar dene."],
   passkey_expired: [409, "Doğrulamanın süresi doldu. Tekrar dene."],

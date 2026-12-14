@@ -11,7 +11,11 @@ test.describe("direct purchase entry", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Ne lazım?", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("search", { name: "Fuwi'ye sor" }).getByRole("button", { name: "Gönder", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Usta ol", exact: true }).click();
+    // Sayfa henüz hydrate olmadan yapılan tıklama boşa gider (paralel yükte görüldü): sohbet açılana kadar tıklama yinelenir.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Usta ol", exact: true }).click({ timeout: 2_000 });
+      await expect(page.getByRole("log")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     // Usta başvurusu aynı sohbette: giriş yapmamış kişi telefonla girişe yönlendirilir, dönünce sohbet kaldığı yerden sürer.
     await expect(page.getByRole("log")).toContainText("belgelerin, Face ID");
     await expect(page.getByRole("log").getByRole("link", { name: "Giriş yap", exact: true })).toHaveAttribute("href", /next=%2F%3Ffuwi%3Dusta/);

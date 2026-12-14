@@ -351,6 +351,27 @@ export async function confirmApplicationPhone(form: Locator) {
   await expect(verified).toBeVisible();
 }
 
+/**
+ * Usta başvurusunu gönderir ve veritabanında kaydın oluşmasını bekler. İki işçili koşuda geliştirme sunucusu
+ * formu yeniden bağlayabilir ve "telefon doğrulandı" durumu sıfırlanır; o yüzden doğrula → onay kutusu → gönder
+ * adımları, kayıt oluşana kadar yeniden çözülen formda tekrar denenir. Kayıt tam olarak bir kez oluşmalıdır.
+ */
+export async function submitProviderApplication(page: Page, form: Locator, userId: string) {
+  const admin = getTestAdminClient();
+  const applications = async () => (await admin.from("provider_applications").select("id").eq("user_id", userId)).data?.length ?? 0;
+  await expect(async () => {
+    if (await applications() === 0) {
+      await confirmApplicationPhone(form);
+      await setCheckboxReliably(form.getByRole("checkbox", { name: "Başvuru aydınlatma metnini okudum, bilgi edindim.", exact: true }), true);
+      await form.getByRole("button", { name: "Başvurumu gönder", exact: true }).click({ timeout: 5_000 });
+    }
+    await expect.poll(applications, { timeout: 15_000 }).toBe(1);
+  }).toPass({ timeout: 60_000 }).catch(async error => {
+    const alerts = await page.getByRole("alert").allTextContents().catch(() => []);
+    throw new Error(`Başvuru kaydı oluşmadı. Ekrandaki uyarı: ${alerts.join(" | ") || "yok"}\n${(error as Error).message}`);
+  });
+}
+
 // Paralel koşuda (2 işçi, `next dev`) onay kutusu tıklaması aralıklı olarak "did not change its state" ile düşüyor:
 // Playwright durumu, tıklamadan önce çözdüğü DOM düğümünde okur; geliştirme sunucusu o arada bileşeni yeniden
 // bağlarsa (diğer işçinin tetiklediği derleme / Fast Refresh) eski düğümün durumu değişmez. Seri koşuda görülmez.

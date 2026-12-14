@@ -24,6 +24,18 @@ describe("Fuwi · FUWU bilgi tabanı", () => {
     expect(ask("Kazancımı nasıl alırım?")?.analysis.summary).toMatch(/IBAN/);
   });
 
+  it("ustanın sorularını anahtar kelimeyle doğru konuya yönlendirir, müşteri sorusunu ustaya kaptırmaz", () => {
+    expect(ask("İşler nasıl gelir?")?.analysis.likelyIssue).toBe("Usta: işler nasıl gelir");
+    expect(ask("nasıl müşteri bulurum")?.analysis.likelyIssue).toBe("Usta: işler nasıl gelir");
+    expect(ask("teklif vermek zorunda mıyım")?.analysis.summary).toMatch(/Teklif vermezsin/);
+    expect(ask("Takvimimi nasıl ayarlarım?")?.analysis.likelyIssue).toBe("Usta: takvim ve çalışma saatleri");
+    expect(ask("çalışma saatlerimi değiştirmek istiyorum")?.analysis.likelyIssue).toBe("Usta: takvim ve çalışma saatleri");
+    expect(ask("randevumu unutursam hatırlatma gelir mi")?.analysis.likelyIssue).toBe("Randevu hatırlatması");
+    expect(ask("Face ID ne işe yarıyor?")?.analysis.summary).toMatch(/yola çıkmadan/);
+    expect(ask("usta istiyorum ne zaman gelir")?.analysis.likelyIssue).not.toBe("Usta: işler nasıl gelir");
+    expect(ask("Ustam ne zaman gelir")?.analysis.likelyIssue).not.toBe("Usta: işler nasıl gelir");
+  });
+
   it("FUWU'yu vizyonuyla anlatır, usta belgelerini sayar, olmayan özelliği vaat etmez", () => {
     expect(ask("FUWU nedir?")?.analysis.likelyIssue).toBe("FUWU nedir");
     expect(ask("Armut'tan farkı ne?")?.analysis.summary).toMatch(/pazarlık yok/);

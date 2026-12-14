@@ -31,6 +31,8 @@ try {
     ['GET','/api/auth/user',503],
     ['GET','/api/account/favorites',401],
     ['GET','/api/cron/commerce-expiry',401],
+    ['POST','/api/cron/order-reminders',503],
+    ['GET','/api/admin/orders/'+uuid+'/live',403],
     ['POST','/api/commerce/orders',403,{},'https://foreign.invalid'],
     ['POST','/api/auth/logout',403,{},'https://foreign.invalid'],
   ];

@@ -255,3 +255,34 @@ export function notifyChatMessage(orderId: string, senderId: string) {
     await sendToUser(order.customer_id, chatPush(order.service_name, orderId));
   });
 }
+
+export type DueReminder = { order_id: string; customer_id: string; provider_user_id: string | null; crew_user_id: string | null; service_name: string; district_name: string | null; starts_at: string };
+
+const clock = (startsAt: string) => {
+  const date = new Date(startsAt);
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(date) : "";
+};
+
+/** Randevudan ~1 saat önce müşteriye: saat ve canlı takip; adres/ad yazmaz. */
+export function customerReminderPush(reminder: Pick<DueReminder, "order_id" | "service_name" | "starts_at">): PushMessage {
+  const at = clock(reminder.starts_at);
+  return { title: "Randevuna 1 saat kaldı", body: `${shortService(reminder.service_name)}${at ? ` · ${at}` : ""}. Ustan yola çıkınca canlı konumunu buradan izlersin.`, data: { orderId: reminder.order_id, path: `/siparis/${reminder.order_id}` } };
+}
+
+/** Randevudan ~1 saat önce ustaya (ve atanan ekip üyesine): yola çıkmadan Face ID hatırlatması. */
+export function providerReminderPush(reminder: Pick<DueReminder, "order_id" | "service_name" | "starts_at" | "district_name">): PushMessage {
+  const slot = [clock(reminder.starts_at), reminder.district_name?.slice(0, 24)].filter(Boolean).join(" · ");
+  return { title: "1 saat sonra işin var", body: `${shortService(reminder.service_name)}${slot ? ` · ${slot}` : ""}. Yola çıkmadan Face ID ile doğrula.`, data: { orderId: reminder.order_id, path: `/usta-is/${reminder.order_id}` } };
+}
+
+/** Zamanlayıcıdan gelen hatırlatmalar: veritabanı her siparişi bir kez verir; burada iki tarafa gönderilir. */
+export async function sendAppointmentReminders(rows: DueReminder[]) {
+  let sent = 0;
+  for (const row of rows) {
+    await sendToUser(row.customer_id, customerReminderPush(row)).catch(() => undefined);
+    const message = providerReminderPush(row);
+    for (const userId of new Set([row.provider_user_id, row.crew_user_id].filter((id): id is string => Boolean(id)))) await sendToUser(userId, message).catch(() => undefined);
+    sent += 1;
+  }
+  return sent;
+}

@@ -296,6 +296,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         const services = body.services.slice(0, 3).map(service => ({ ...service, href: withDistrict(service.href, district) }));
         const anyPro = body.services.some(service => (service.offerCount ?? 1) > 0);
         push({ kind: "services", title: `${issue || t.services}. ${anyPro ? t.noSlot(district) : t.noProvider(district)}`, services });
+        // Usta yoksa çıkmaz sokak değil: talep destek ekibine hizmet ve ilçe dolu olarak gider, ekip usta bulup döner.
+        if (!anyPro && services[0]) push({ kind: "text", text: t.askUsText, link: { href: `/iletisim?konu=${encodeURIComponent(t.askUsTopic(services[0].name, district))}`, label: t.askUs } });
       }
       else say(analysis.followUpQuestions?.[0] || analysis.summary || t.followUp);
     } catch {
