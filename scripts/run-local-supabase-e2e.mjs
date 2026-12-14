@@ -66,11 +66,15 @@ try {
  }
  const backend=await run(process.execPath,['scripts/check-backend-db.mjs'],validated.env);
  if(backend.code!==0) throw new Error('Local backend contract check failed');
+ // İki işçili koşu geliştirme sunucusunda (Fast Refresh) bileşenleri yeniden bağlayıp dalgalanıyordu; e2e bu yüzden
+ // izole ortama karşı bir kez üretim derlemesi alır ve her iki koşu da `next start` ile çalışır (gerçek dağıtım davranışı).
+ const build=await run(process.execPath,['node_modules/next/dist/bin/next','build'],{...validated.env,NEXT_PUBLIC_SITE_URL:appUrl,E2E_LOCAL_PHONE_AUTH:'true'},{timeout:900_000});
+ if(build.code!==0) throw new Error('Isolated production build failed');
  for(const workers of [1,2]) {
   const reportFile=path.join(output,`e2e-workers-${workers}.json`);
   const artifactDirectory=path.resolve('artifacts/critical-backend-repair/mobile',project,`workers-${workers}`);
   await fs.rm(reportFile,{force:true}); // Never read evidence from an earlier run.
-  const result=await run(process.execPath,['node_modules/@playwright/test/cli.js','test',`--workers=${workers}`,'--retries=0'],{...validated.env,E2E_REPORT_PATH:reportFile,E2E_MOBILE_OUTPUT_DIR:artifactDirectory},{timeout:1_800_000});
+  const result=await run(process.execPath,['node_modules/@playwright/test/cli.js','test',`--workers=${workers}`,'--retries=0'],{...validated.env,E2E_SERVER:'start',E2E_LOCAL_PHONE_AUTH:'true',E2E_REPORT_PATH:reportFile,E2E_MOBILE_OUTPUT_DIR:artifactDirectory},{timeout:1_800_000});
   if(result.code!==0) report.status='FAIL';
   const data=JSON.parse(await fs.readFile(reportFile,'utf8'));
   await fs.mkdir(path.resolve('artifacts/security-testing'),{recursive:true});
