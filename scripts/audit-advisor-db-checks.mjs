@@ -34,7 +34,7 @@ export async function auditAdvisorChecks(db, checks) {
 
   // 2) Politikasız RLS tablosu kalmamalı; yalnızca-sunucu tabloları API rollerine kapalı.
   assert.deepEqual((await rows("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and (not c.relrowsecurity or not exists(select 1 from pg_policy p where p.polrelid=c.oid)) order by 1")).map(row => row.relname), []);
-  const serverOnly = ["admin_provider_action_receipts", "commerce_settlement_operations", "customer_ratings", "launch_interest_consent_events", "order_call_requests", "order_depart_verifications", "order_messages", "order_reminders", "order_presence", "order_sms_dispatches", "order_start_verifications", "provider_passkeys", "provider_document_uploads", "provider_document_versions", "provider_publication_reviews", "webauthn_challenges"];
+  const serverOnly = ["admin_provider_action_receipts", "commerce_settlement_operations", "customer_ratings", "launch_interest_consent_events", "order_call_requests", "order_depart_verifications", "order_messages", "order_reminders", "order_presence", "order_sms_dispatches", "order_start_verifications", "product_events", "provider_passkeys", "provider_document_uploads", "provider_document_versions", "provider_publication_reviews", "webauthn_challenges"];
   const user = "ad000000-0000-4000-8000-000000000001", admin = "ad000000-0000-4000-8000-000000000002";
   await db.query("insert into auth.users(id,email) values($1,'audit-user@fuwu.test'),($2,'audit-admin@fuwu.test')", [user, admin]);
   assert.equal(await scalar("select role from public.profiles where id=$1", [user]), "customer");
@@ -60,6 +60,25 @@ export async function auditAdvisorChecks(db, checks) {
     assert.equal((await scalar("select public.admin_weekly_launch_metrics(500)")).weeks.length, 26);
     assert.equal(metrics.applications.total, Number(metrics.applications.linked) + Object.values(metrics.applications.unlinked).reduce((sum, value) => sum + Number(value), 0));
     assert.ok(!JSON.stringify(metrics).includes("@"), "ölçümler e-posta döndürmemeli");
+
+    // 6) Ürün olayları: yalnızca sunucu yazar, olay adı allowlist; kurucu metrikleri yalnızca admin ve kişisel veri döndürmez.
+    await as("authenticated", user);
+    await assert.rejects(db.query("insert into public.product_events(event) values('category_viewed')"), /permission denied/);
+    await assert.rejects(db.query("select public.admin_founder_metrics(30)"), /forbidden/);
+    await as("anon");
+    await assert.rejects(db.query("select public.admin_founder_metrics(30)"), /permission denied/);
+    await as("service_role");
+    await assert.rejects(db.query("insert into public.product_events(event) values('password_typed')"), /check constraint/);
+    await db.query("insert into public.product_events(event,actor_role,category,district) values('category_viewed','anonymous','tesisat','Kadıköy'),('ai_diagnosis_completed','customer','plumbing','Kadıköy')");
+    await as("authenticated", admin);
+    const founder = await scalar("select public.admin_founder_metrics(30)");
+    assert.equal(founder.version, 1); assert.equal(founder.days, 30);
+    assert.equal(founder.funnel.events.category_viewed, 1);
+    assert.equal(founder.demand.ai_demand[0].category, "plumbing");
+    assert.equal(founder.money.ai_cost_minor, null, "ölçülmeyen kalem null kalır, uydurulmaz");
+    assert.equal((await scalar("select public.admin_founder_metrics(9999)")).days, 365);
+    assert.ok(!JSON.stringify(founder).includes("@"), "kurucu metrikleri e-posta döndürmemeli");
+    checks.push("Founder metrics: product_events is server-only with an allowlisted event name; admin_founder_metrics is admin-only, returns no personal data and keeps unmeasured items null");
     checks.push("Audit advisor: weekly launch metrics are admin-only, bounded to 26 weeks and return counts without personal data");
   } finally { await db.query("reset role"); await db.query("select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claim.role','',false)"); }
 

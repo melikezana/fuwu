@@ -1,5 +1,25 @@
 [
   {
+    "relname": "account_consent_events",
+    "definition": "CHECK ((kind = ANY (ARRAY['terms'::text, 'marketing'::text])))"
+  },
+  {
+    "relname": "account_consent_events",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "account_consent_events",
+    "definition": "CHECK ((source = ANY (ARRAY['web'::text, 'ios'::text, 'android'::text])))"
+  },
+  {
+    "relname": "account_consent_events",
+    "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "account_consent_events",
+    "definition": "CHECK ((version ~ '^[A-Za-z0-9._-]{1,40}$'::text))"
+  },
+  {
     "relname": "admin_provider_action_receipts",
     "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
   },
@@ -196,6 +216,34 @@
     "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
   },
   {
+    "relname": "customer_ratings",
+    "definition": "CHECK (((comment IS NULL) OR (char_length(comment) <= 500)))"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "FOREIGN KEY (customer_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "CHECK (((rating >= 1) AND (rating <= 5)))"
+  },
+  {
+    "relname": "customer_ratings",
+    "definition": "CHECK ((cardinality(tags) <= 5))"
+  },
+  {
     "relname": "districts",
     "definition": "UNIQUE (city, name)"
   },
@@ -305,11 +353,51 @@
   },
   {
     "relname": "operations_health_checks",
-    "definition": "CHECK ((name = ANY (ARRAY['supabase'::text, 'schema'::text, 'google'::text, 'iyzico'::text, 'cron'::text, 'audit'::text])))"
+    "definition": "CHECK ((name = ANY (ARRAY['supabase'::text, 'schema'::text, 'google'::text, 'iyzico'::text, 'cron'::text, 'audit'::text, 'ai_anthropic'::text, 'ai_openai'::text, 'sms'::text])))"
   },
   {
     "relname": "operations_health_checks",
     "definition": "PRIMARY KEY (name)"
+  },
+  {
+    "relname": "order_ai_briefs",
+    "definition": "CHECK (((jsonb_typeof(brief) = 'object'::text) AND (pg_column_size(brief) <= 8192)))"
+  },
+  {
+    "relname": "order_ai_briefs",
+    "definition": "CHECK ((input_hash ~ '^[0-9a-f]{64}$'::text))"
+  },
+  {
+    "relname": "order_ai_briefs",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_ai_briefs",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "FOREIGN KEY (caller_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "CHECK ((caller_side = ANY (ARRAY['customer'::text, 'provider'::text])))"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "CHECK (((provider_ref IS NULL) OR (char_length(provider_ref) <= 120)))"
+  },
+  {
+    "relname": "order_call_requests",
+    "definition": "CHECK ((status = ANY (ARRAY['requested'::text, 'connecting'::text, 'failed'::text, 'unavailable'::text])))"
   },
   {
     "relname": "order_completion_codes",
@@ -322,6 +410,122 @@
   {
     "relname": "order_completion_codes",
     "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_crew_assignments",
+    "definition": "FOREIGN KEY (assigned_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+  },
+  {
+    "relname": "order_crew_assignments",
+    "definition": "FOREIGN KEY (member_id) REFERENCES provider_team_members(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_crew_assignments",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_crew_assignments",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_customer_guides",
+    "definition": "CHECK (((jsonb_typeof(guide) = 'object'::text) AND (pg_column_size(guide) <= 8192)))"
+  },
+  {
+    "relname": "order_customer_guides",
+    "definition": "CHECK ((input_hash ~ '^[0-9a-f]{64}$'::text))"
+  },
+  {
+    "relname": "order_customer_guides",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_customer_guides",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_depart_verifications",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_depart_verifications",
+    "definition": "FOREIGN KEY (passkey_id) REFERENCES provider_passkeys(id)"
+  },
+  {
+    "relname": "order_depart_verifications",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_message_translations",
+    "definition": "CHECK (((char_length(body) >= 1) AND (char_length(body) <= 2000)))"
+  },
+  {
+    "relname": "order_message_translations",
+    "definition": "CHECK ((lang = ANY (ARRAY['tr'::text, 'en'::text, 'ar'::text, 'ru'::text])))"
+  },
+  {
+    "relname": "order_message_translations",
+    "definition": "FOREIGN KEY (message_id) REFERENCES order_messages(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_message_translations",
+    "definition": "PRIMARY KEY (message_id, lang)"
+  },
+  {
+    "relname": "order_messages",
+    "definition": "CHECK (((char_length(body) >= 1) AND (char_length(body) <= 1000)))"
+  },
+  {
+    "relname": "order_messages",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_messages",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "order_messages",
+    "definition": "FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_messages",
+    "definition": "CHECK ((sender_side = ANY (ARRAY['customer'::text, 'provider'::text])))"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "CHECK (((accuracy_m >= (0)::double precision) AND (accuracy_m <= (5000)::double precision)))"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "CHECK (((lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)))"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "CHECK (((lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)))"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "PRIMARY KEY (order_id, side)"
+  },
+  {
+    "relname": "order_presence",
+    "definition": "CHECK ((side = ANY (ARRAY['customer'::text, 'provider'::text])))"
+  },
+  {
+    "relname": "order_reminders",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_reminders",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "order_scope_changes",
+    "definition": "FOREIGN KEY (addon_id) REFERENCES service_addons(id)"
   },
   {
     "relname": "order_scope_changes",
@@ -345,6 +549,10 @@
   },
   {
     "relname": "order_scope_changes",
+    "definition": "CHECK (((quantity >= 1) AND (quantity <= 20)))"
+  },
+  {
+    "relname": "order_scope_changes",
     "definition": "CHECK (((length(scope) >= 10) AND (length(scope) <= 2000)))"
   },
   {
@@ -352,8 +560,16 @@
     "definition": "CHECK ((status = ANY (ARRAY['proposed'::text, 'accepted'::text, 'declined'::text])))"
   },
   {
+    "relname": "order_scope_changes",
+    "definition": "CHECK (((title IS NULL) OR ((length(btrim(title)) >= 3) AND (length(btrim(title)) <= 80))))"
+  },
+  {
+    "relname": "order_scope_changes",
+    "definition": "CHECK (((unit_price_minor IS NULL) OR ((unit_price_minor >= 100) AND (unit_price_minor <= 5000000))))"
+  },
+  {
     "relname": "order_sms_dispatches",
-    "definition": "CHECK ((event = 'provider_new_order'::text))"
+    "definition": "CHECK ((event = ANY (ARRAY['provider_new_order'::text, 'provider_cancelled'::text])))"
   },
   {
     "relname": "order_sms_dispatches",
@@ -362,6 +578,18 @@
   {
     "relname": "order_sms_dispatches",
     "definition": "PRIMARY KEY (order_id, event)"
+  },
+  {
+    "relname": "order_start_verifications",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_start_verifications",
+    "definition": "FOREIGN KEY (passkey_id) REFERENCES provider_passkeys(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "order_start_verifications",
+    "definition": "PRIMARY KEY (order_id)"
   },
   {
     "relname": "order_status_events",
@@ -466,6 +694,38 @@
   {
     "relname": "payments",
     "definition": "CHECK ((status = ANY (ARRAY['pending_confirmation'::text, 'confirmed'::text, 'escrow_held'::text, 'escrow_released'::text, 'escrow_failed'::text, 'escrow_refunded'::text])))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "CHECK ((actor_role = ANY (ARRAY['anonymous'::text, 'customer'::text, 'provider'::text, 'admin'::text])))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "CHECK (((category IS NULL) OR (char_length(category) <= 80)))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "CHECK (((district IS NULL) OR (char_length(district) <= 80)))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "CHECK ((event = ANY (ARRAY['signup_started'::text, 'signup_completed'::text, 'category_viewed'::text, 'ai_diagnosis_started'::text, 'ai_diagnosis_completed'::text, 'provider_viewed'::text, 'booking_started'::text, 'booking_confirmed'::text, 'booking_cancelled'::text, 'service_completed'::text, 'price_change_requested'::text, 'price_change_approved'::text, 'support_requested'::text, 'provider_onboarding_completed'::text])))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE SET NULL"
+  },
+  {
+    "relname": "product_events",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "product_events",
+    "definition": "CHECK (((source IS NULL) OR (char_length(source) <= 40)))"
+  },
+  {
+    "relname": "product_events",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
   },
   {
     "relname": "profiles",
@@ -684,6 +944,46 @@
     "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
   },
   {
+    "relname": "provider_passkeys",
+    "definition": "CHECK ((counter >= 0))"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "CHECK (((credential_id ~ '^[A-Za-z0-9_-]+$'::text) AND ((char_length(credential_id) >= 16) AND (char_length(credential_id) <= 1366))))"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "UNIQUE (credential_id)"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "CHECK ((device_type = ANY (ARRAY['singleDevice'::text, 'multiDevice'::text])))"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "CHECK (((char_length(btrim(label)) >= 2) AND (char_length(btrim(label)) <= 60)))"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "FOREIGN KEY (member_id) REFERENCES provider_team_members(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "provider_passkeys",
+    "definition": "CHECK (((public_key ~ '^[A-Za-z0-9_-]+$'::text) AND ((char_length(public_key) >= 16) AND (char_length(public_key) <= 4096))))"
+  },
+  {
     "relname": "provider_publication_reviews",
     "definition": "PRIMARY KEY (provider_id)"
   },
@@ -738,6 +1038,46 @@
   {
     "relname": "provider_service_offerings",
     "definition": "FOREIGN KEY (variant_id) REFERENCES service_variants(id)"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "CHECK (((status <> 'active'::text) OR (user_id IS NOT NULL)))"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "CHECK (((status <> 'invited'::text) OR ((invite_hash IS NOT NULL) AND (invite_expires_at IS NOT NULL))))"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "CHECK (((char_length(btrim(display_name)) >= 2) AND (char_length(btrim(display_name)) <= 60)))"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "CHECK (((invite_hash IS NULL) OR (invite_hash ~ '^[0-9a-f]{64}$'::text)))"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "UNIQUE (invite_hash)"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "CHECK ((status = ANY (ARRAY['invited'::text, 'active'::text, 'removed'::text])))"
+  },
+  {
+    "relname": "provider_team_members",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
   },
   {
     "relname": "provider_time_off",
@@ -822,6 +1162,22 @@
   {
     "relname": "providers",
     "definition": "CHECK ((working_hours = ANY (ARRAY['09:00-18:00'::text, '09:00-22:00'::text, '7/24'::text])))"
+  },
+  {
+    "relname": "push_tokens",
+    "definition": "PRIMARY KEY (token)"
+  },
+  {
+    "relname": "push_tokens",
+    "definition": "CHECK ((platform = ANY (ARRAY['ios'::text, 'android'::text])))"
+  },
+  {
+    "relname": "push_tokens",
+    "definition": "CHECK ((token ~ '^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,200}\\]$'::text))"
+  },
+  {
+    "relname": "push_tokens",
+    "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
   },
   {
     "relname": "rate_limits",
@@ -1170,5 +1526,57 @@
   {
     "relname": "trust_safety_cases",
     "definition": "CHECK ((status = ANY (ARRAY['open'::text, 'reviewing'::text, 'resolved'::text, 'reopened'::text])))"
+  },
+  {
+    "relname": "web_push_subscriptions",
+    "definition": "CHECK ((auth ~ '^[A-Za-z0-9_-]{10,100}$'::text))"
+  },
+  {
+    "relname": "web_push_subscriptions",
+    "definition": "CHECK (((endpoint ~ '^https://[a-z0-9.-]+/'::text) AND (char_length(endpoint) <= 1000)))"
+  },
+  {
+    "relname": "web_push_subscriptions",
+    "definition": "CHECK ((p256dh ~ '^[A-Za-z0-9_-]{40,200}$'::text))"
+  },
+  {
+    "relname": "web_push_subscriptions",
+    "definition": "PRIMARY KEY (endpoint)"
+  },
+  {
+    "relname": "web_push_subscriptions",
+    "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "CHECK ((challenge ~ '^[A-Za-z0-9_-]{32,128}$'::text))"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "UNIQUE (challenge)"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "CHECK (((purpose = ANY (ARRAY['start'::text, 'depart'::text])) = (order_id IS NOT NULL)))"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "CHECK ((purpose = ANY (ARRAY['register'::text, 'start'::text, 'depart'::text])))"
+  },
+  {
+    "relname": "webauthn_challenges",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
   }
 ]

@@ -1,4 +1,5 @@
 import { notifyProvider } from "@/services/notifications/push";
+import { trackProductEvent } from "@/services/analytics/product-events";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { getRequestOrigin } from "@/lib/security/safeRedirect";
@@ -47,6 +48,7 @@ async function handlePOST(request: NextRequest) {
   if (error) { const code = commerceDatabaseError(error); return NextResponse.json({ error: code }, { status: statusFor[code] ?? 409 }); }
   const order = data as { id?: string; status?: string } | null;
   // Kapıda ödemeli sipariş anında kesinleşir: ustaya yeni randevu SMS'i yanıttan sonra, siparişte bir kez gider.
+  if (order?.id) trackProductEvent({ event: "booking_confirmed", role: "customer", userId: user.id, orderId: order.id, source: paymentMethod });
   if (order?.id && order.status === "CONFIRMED") {
     const service = createSupabaseServiceRoleClient(); if (service) notifyProviderAfterResponse(service, order.id);
     // SMS'e ek olarak ustanın telefonundaki uygulamaya ve tarayıcı bildirimine de gider (SMS kapalıyken tek kanal).

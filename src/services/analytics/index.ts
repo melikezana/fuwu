@@ -279,3 +279,23 @@ export function trackMetaPurchase(payload: { currency?: string; value?: number |
     value: payload.value,
   });
 }
+
+/**
+ * Birinci taraf ürün olayı (kurucu paneli hunisi). Çerez onayı olmadan gönderilmez; kişisel veri taşımaz
+ * (yalnızca kategori, ilçe, kaynak). Sunucu allowlist uygular; sipariş/para olayları yalnızca sunucudan yazılır.
+ */
+export type ClientProductEvent = "signup_started" | "category_viewed" | "ai_diagnosis_started" | "provider_viewed" | "booking_started";
+const sentProductEvents = new Set<string>();
+export function trackProductFunnel(event: ClientProductEvent, payload: { category?: string | null; district?: string | null; source?: string | null } = {}) {
+  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
+  // Aynı sayfada aynı olay bir kez gider (yeniden çizimler sayılmaz).
+  const key = `${event}:${payload.category ?? ""}:${payload.district ?? ""}:${payload.source ?? ""}`;
+  if (sentProductEvents.has(key)) return;
+  sentProductEvents.add(key);
+  const body = JSON.stringify({ event, ...sanitizePayload(payload) });
+  try {
+    if (!navigator.sendBeacon?.("/api/analytics/event", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/analytics/event", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+    }
+  } catch { /* analitik yardımcıdır */ }
+}

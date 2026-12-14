@@ -1,3 +1,4 @@
+import { trackProductEvent } from "@/services/analytics/product-events";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
 import { arrivalStage, notifyArrival, notifyExtraProposed, notifyOrderStatus, notifyProvider, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
 import { checkRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
@@ -118,6 +119,8 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     if (!error) {
       if (b.changeId) notifyProvider(id, b.accept ? "extra_accepted" : "extra_declined", user.id);
       else notifyExtraProposed(id, user.id);
+      if (b.changeId) { if (b.accept) trackProductEvent({ event: "price_change_approved", role: "customer", userId: user.id, orderId: id, source: "scope_change" }); }
+      else trackProductEvent({ event: "price_change_requested", role: "provider", userId: user.id, orderId: id, source: "scope_change" });
     }
     return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200 });
   }
@@ -131,13 +134,13 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
       && (addonId !== null || (title.length >= 3 && title.length <= 80 && Number.isSafeInteger(b.unitPriceMinor) && b.unitPriceMinor >= 100 && b.unitPriceMinor <= 5_000_000));
     if (!valid) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     const { data, error } = await db.rpc("commerce_propose_extra" as never, { p_order_id: id, p_addon_id: addonId, p_quantity: quantity, p_title: addonId ? null : title, p_unit_price_minor: addonId ? null : b.unitPriceMinor, p_note: note || null } as never);
-    if (!error) notifyExtraProposed(id, user.id);
+    if (!error) { notifyExtraProposed(id, user.id); trackProductEvent({ event: "price_change_requested", role: "provider", userId: user.id, orderId: id, source: addonId ? "catalog" : "custom" }); }
     return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true, changeId: data }, { status: error ? 409 : 200 });
   }
   if (b.action === "report") {
     if (typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.length > 2000 || !["safety", "complaint", "appeal", "no_show", "unreachable"].includes(b.kind)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     const { error } = await db.rpc("trust_report_case", { p_order_id: id, p_kind: b.kind, p_reason: b.reason.trim() });
-    if (!error) notifyAdminOfTrustCase(b.kind);
+    if (!error) { notifyAdminOfTrustCase(b.kind); trackProductEvent({ event: "support_requested", userId: user.id, orderId: id, source: b.kind }); }
     return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200 });
   }
   if (b.action === "review") {
@@ -168,6 +171,9 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     const providerEvent = awaitingCustomer ? null : providerEventForStatus(String(result.data.status));
     if (providerEvent) notifyProvider(id, providerEvent, user.id);
     if (providerEvent === "cancelled") notifyProviderOfCancellation(id);
+    const status = String(result.data.status);
+    if (status === "CANCELLED" || status === "REFUND_PENDING") trackProductEvent({ event: "booking_cancelled", role: "customer", userId: user.id, orderId: id, source: "customer" });
+    else if (status === "COMPLETED") trackProductEvent({ event: "service_completed", role: "customer", userId: user.id, orderId: id });
   }
   return NextResponse.json(result.error || rpcError ? { error: result.error ? commerceDatabaseError(result.error) : rpcError } : { ok: true }, { status: result.error || rpcError ? 409 : 200 });
 }

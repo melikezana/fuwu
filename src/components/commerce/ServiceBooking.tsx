@@ -1,5 +1,6 @@
 "use client";
 
+import { trackProductFunnel } from "@/services/analytics";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -120,6 +121,10 @@ export function ServiceBooking({ service, offers, variants, districts, unavailab
     const timer = window.setTimeout(() => setForm(f => (f.districtId ? f : { ...f, districtId: locationDistrictId })), 0);
     return () => window.clearTimeout(timer);
   }, [form.districtId, locationDistrictId]);
+  // Huni: müşteri saat seçimine geçince "rezervasyon başladı" (yalnızca hizmet ve ilçe; adres gönderilmez).
+  useEffect(() => {
+    if (step >= 1) trackProductFunnel("booking_started", { category: service.slug, district: districts.find(d => d.id === form.districtId)?.name ?? null, source: "web" });
+  }, [step, service.slug, form.districtId, districts]);
   const autoFilled = useRef(false);
   const hereLine = herePrecise ? here?.line ?? "" : "";
   const hereBuilding = herePrecise ? here?.building ?? "" : "";

@@ -1,3 +1,4 @@
+import { trackProductEvent } from "@/services/analytics/product-events";
 import { NextRequest, NextResponse } from "next/server";
 import { logWarn } from "@/lib/logger";
 import { checkApiRateLimit, getApiRateLimitHeaders } from "@/lib/security";
@@ -96,6 +97,7 @@ export async function POST(request: NextRequest) {
       subject,
       user_id: user?.id ?? null,
     });
+    if (!error) trackProductEvent({ event: "support_requested", userId: user?.id ?? null, source: "contact_form" });
 
     if (error) {
       throw error;

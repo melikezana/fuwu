@@ -1,0 +1,45 @@
+import { getServerAuthContext } from "@/services/auth/server";
+import { hasAdminRole } from "@/services/auth/constants";
+
+/**
+ * Kurucu paneli: gerçek tablolardan hesaplanan metrikler (admin_founder_metrics). Veri yoksa 0, ölçülmeyen kalem null.
+ * Bozuk ya da bilinmeyen yanıt null döner; panel "okunamadı" der, asla uydurma sayı göstermez.
+ */
+export type NamedCount = { total: number } & Record<string, string | number>;
+export type FounderMetrics = {
+  version: 1;
+  days: number;
+  users: { customers_registered: number; providers_registered: number; providers_verified: number; customers_active: number; providers_active: number };
+  funnel: { visitors_daily: { day: string; visitors: number }[]; events: Record<string, number>; bookings_started: number; bookings_confirmed: number; services_completed: number; cancelled: number; disputed: number; repeat_customers: number; completed_customers: number };
+  demand: { by_district: { district: string; total: number }[]; by_service: { service: string; total: number }[]; ai_demand: { category: string; total: number }[] };
+  money: { gmv_minor: number; commission_minor: number; processor_fee_minor: number; pay_at_door_share: number; contribution_per_order_minor: number | null; ai_cost_minor: number | null; ad_spend_minor: number | null; cac_minor: number | null };
+  timing: { avg_minutes_to_confirm: number | null; avg_minutes_departure_to_start: number | null };
+};
+
+const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
+const count = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const countOrNull = (value: unknown) => value === null || count(value);
+
+export function parseFounderMetrics(data: unknown): FounderMetrics | null {
+  if (!record(data) || data.version !== 1 || !count(data.days) || !record(data.users) || !record(data.funnel) || !record(data.demand) || !record(data.money) || !record(data.timing)) return null;
+  const users = data.users, funnel = data.funnel, money = data.money, timing = data.timing, demand = data.demand;
+  if (!["customers_registered", "providers_registered", "providers_verified", "customers_active", "providers_active"].every(key => count(users[key]))) return null;
+  if (!["bookings_started", "bookings_confirmed", "services_completed", "cancelled", "disputed", "repeat_customers", "completed_customers"].every(key => count(funnel[key]))) return null;
+  if (!Array.isArray(funnel.visitors_daily) || !record(funnel.events)) return null;
+  if (!["gmv_minor", "commission_minor", "processor_fee_minor", "pay_at_door_share"].every(key => count(money[key]))) return null;
+  if (!["contribution_per_order_minor", "ai_cost_minor", "ad_spend_minor", "cac_minor"].every(key => countOrNull(money[key]))) return null;
+  if (!["avg_minutes_to_confirm", "avg_minutes_departure_to_start"].every(key => timing[key] === null || typeof timing[key] === "number")) return null;
+  if (!["by_district", "by_service", "ai_demand"].every(key => Array.isArray(demand[key]))) return null;
+  return data as unknown as FounderMetrics;
+}
+
+export async function getFounderMetrics(days = 30): Promise<FounderMetrics | null> {
+  const { supabase, user, profile } = await getServerAuthContext();
+  if (!supabase || !user || !hasAdminRole(profile)) return null;
+  try {
+    const { data, error } = await supabase.rpc("admin_founder_metrics" as never, { p_days: days } as never).abortSignal(AbortSignal.timeout(8000));
+    return error ? null : parseFounderMetrics(data);
+  } catch {
+    return null;
+  }
+}
