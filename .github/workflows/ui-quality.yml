@@ -1,0 +1,44 @@
+name: UI quality gate
+# Herkese açık sayfaların yerleşimi (14 genişlik × Chromium/Firefox/WebKit), konsol/hydration hatası,
+# CLS, kırık bağlantı/görsel, WCAG 2.1 AA ve görsel regresyon. Anahtarsız build: production verisine ulaşmaz.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ui-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ui-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Skip the unused Microsoft apt source (it intermittently returns 403)
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run build
+      - name: Layout, links, accessibility and visual regression (no retries, no baseline auto-accept)
+        run: npx playwright test -c playwright.quality.config.ts
+      - name: Upload evidence (screenshots, diffs, per-page reports)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-quality-evidence
+          path: |
+            artifacts/qa/
+          if-no-files-found: warn

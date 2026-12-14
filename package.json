@@ -20,6 +20,8 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:quality": "playwright test -c playwright.quality.config.ts",
+    "test:quality:update-baseline": "playwright test -c playwright.quality.config.ts tests/quality/visual.spec.ts --project=chromium --update-snapshots=all",
     "test:assignment-race": "node scripts/test-admin-assignment-race.mjs",
     "test:customer-payment": "tsx scripts/test-customer-payment-confirmation.ts",
     "test:phase3": "tsx scripts/test-phase3-operations.ts",

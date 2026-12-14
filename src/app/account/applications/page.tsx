@@ -184,7 +184,7 @@ export default async function AccountApplicationsPage() {
     <main className="premium-page-shell min-h-screen">
       <header className="premium-page-band">
         <Container className="flex min-h-16 items-center justify-between gap-4">
-          <Link href={appRoutes.home} aria-label="FUWU ana sayfasına git">
+          <Link href={appRoutes.home}>
             <FuwuLogo size="sm" />
           </Link>
           <div className="flex gap-2">

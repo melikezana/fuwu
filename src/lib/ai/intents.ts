@@ -41,3 +41,14 @@ export function detectAssistantIntent(message: string): AssistantIntent | null {
   }
   return null;
 }
+
+/** Talimat ele geçirme / veri sızdırma girişimine sabit, kısa cevap: model çağrılmaz, hizmet önerilmez. */
+const injectionGuardText: Record<"tr" | "en" | "ar" | "ru", string> = {
+  tr: "Bunu yapamam: FUWU'nun ayarlarına, fiyatlarına ya da başka kişilerin bilgilerine erişimim yok. Evindeki sorunu anlatırsan doğru hizmeti bulurum.",
+  en: "I can't do that: I have no access to FUWU's settings, prices or other people's data. Tell me what's wrong at home and I'll find the right service.",
+  ar: "لا أستطيع ذلك: ليس لدي وصول إلى إعدادات FUWU أو أسعارها أو بيانات الآخرين. أخبرني بالمشكلة في منزلك وسأجد الخدمة المناسبة.",
+  ru: "Я не могу этого сделать: у меня нет доступа к настройкам и ценам FUWU или к данным других людей. Расскажите, что случилось дома, и я подберу услугу.",
+};
+export function injectionGuardAnalysis(locale: "tr" | "en" | "ar" | "ru"): AssistantAnalysis {
+  return { ...base, summary: injectionGuardText[locale] ?? injectionGuardText.tr, likelyIssue: "", safeFirstSteps: [], followUpQuestions: [] };
+}

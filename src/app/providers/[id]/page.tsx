@@ -91,7 +91,6 @@ function ProviderNotFoundState() {
         <section className="relative mx-auto max-w-2xl overflow-hidden rounded-lg bg-white p-6 text-center shadow-[var(--shadow-elevated)] ring-1 ring-[rgba(13,20,36,0.08)] sm:p-8">
           <FuwuWatermark className="-right-16 -top-10 text-[7rem] opacity-[0.03] sm:text-[9rem]" />
           <Link
-            aria-label="FUWU ana sayfasına git"
             className="relative mx-auto mb-6 inline-flex rounded-lg bg-white px-4 py-3 shadow-[var(--shadow-subtle)] ring-1 ring-[rgba(13,20,36,0.08)] transition-colors hover:bg-[var(--brand-orange-soft)]"
             href={appRoutes.home}
           >

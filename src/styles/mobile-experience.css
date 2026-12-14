@@ -240,3 +240,9 @@ main :is(input,select,textarea) { font-size: 1rem; }
 .account-rating { font-size: 26px; font-weight: 800; color: var(--brand-navy); }
 .account-delete { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
 .account-delete summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #a3302b; }
+
+/* Sabit alt eylem çubuğu olan sayfalarda (satın alma çubuğu ≤767 px, usta profili çubuğu ≤1023 px) son içerik
+   (alt bilgi) çubuğun altında kalmasın: alt bilgiye çubuk yüksekliği kadar boşluk. */
+@media (max-width: 1023px) { body:has(.market-mobile-action) .app-footer { padding-bottom: calc(84px + var(--safe-bottom, 0px)); } }
+@media (max-width: 767px) { body:has(.commerce-sticky) .app-footer { padding-bottom: calc(92px + var(--safe-bottom, 0px)); } }
+

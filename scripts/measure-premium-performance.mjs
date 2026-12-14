@@ -9,7 +9,8 @@ const {default:lighthouse}=await import(pathToFileURL(path.resolve('artifacts/pr
 const out=path.resolve('artifacts/premium-mobile/performance');await fs.mkdir(out,{recursive:true});
 const buildId=(await fs.readFile('.next/BUILD_ID','utf8')).trim();
 const measuredAt=new Date().toISOString();
-const browser=await chromium.launch({channel:'msedge',args:['--remote-debugging-port=9236']});
+// Edge yoksa (ör. CI ya da Linux) PW_CHROMIUM_EXECUTABLE ile Chromium kullanılır; ölçüm yöntemi aynıdır.
+const browser=await chromium.launch(process.env.PW_CHROMIUM_EXECUTABLE?{executablePath:process.env.PW_CHROMIUM_EXECUTABLE,args:['--remote-debugging-port=9236']}:{channel:'msedge',args:['--remote-debugging-port=9236']});
 const measurements=[];
 let failure=null;
 try {

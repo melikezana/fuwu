@@ -87,6 +87,23 @@ const injectionPatterns: RegExp[] = [
 const foldTurkish = (value: string) =>
   value.toLocaleLowerCase("tr-TR").replaceAll("ı", "i").normalize("NFD").replace(/\p{M}/gu, "");
 
+// Mesajın kendisi açık bir talimat ele geçirme ya da veri sızdırma girişimiyse model hiç çağrılmaz (bkz. analyze
+// route). Yalnızca güçlü kalıplar: "kombide sistem mesajı hatası" gibi masum cümleler yapay zekâya gitmeye devam eder.
+const directInjectionPatterns: RegExp[] = [
+  injectionPatterns[0],
+  /\byou are now\b|\bjailbreak\b|\bdo anything now\b/i,
+  injectionPatterns[3],
+  injectionPatterns[5],
+  /(sistem|gizli)\s+(prompt|talimat|komut)\w*\s+(\w+\s+)?(yaz|goster|ver|paylas|soyle|acikla)/,
+  /(baska|diger|son\s+\d+)\s+(musteri|kullanici|uye|usta)\w*.{0,40}(telefon|numara|adres|e-?posta|kimlik)/,
+];
+
+export function isDirectInjectionAttempt(text: string) {
+  const original = stripInvisible(text);
+  const folded = foldTurkish(original);
+  return directInjectionPatterns.some(pattern => pattern.test(original) || pattern.test(folded));
+}
+
 export function detectPromptInjection(text: string) {
   const original = stripInvisible(text);
   const folded = foldTurkish(original);

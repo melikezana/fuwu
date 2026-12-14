@@ -31,7 +31,9 @@ export function AppLoginBridge() {
     if (!link) return;
     // Kod adres çubuğunda ve geçmişte kalmasın.
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
-    if (!link.error) window.location.replace(link.href);
+    // Yalnızca geçerli bir giriş koduyla uygulamaya yönlendirilir; düz ziyarette (kodsuz) boşuna uygulama
+    // açılmaya çalışılmaz (tarayıcı engeller, iOS'ta uygulama yoksa "sayfa açılamıyor" uyarısı çıkar).
+    if (!link.error && link.href !== APP_SCHEME) window.location.replace(link.href);
   }, [link?.href, link?.error]); // eslint-disable-line react-hooks/exhaustive-deps -- yalnızca bağlantı değişince
 
   return (

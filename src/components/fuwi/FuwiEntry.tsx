@@ -705,7 +705,8 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
     case "text":
       return <div className="fuwi-line"><p dir="auto"><RevealText text={turn.text} /></p>{turn.link && <Link className="fuwi-link" href={turn.link.href}>{turn.link.label} <ArrowRight size={16} aria-hidden /></Link>}</div>;
     case "emergency":
-      return <div className="fuwi-emergency" role="alert"><p>{turn.text}</p><a href="tel:112"><Phone size={18} aria-hidden /> {t.call112}</a></div>;
+      // Doğal gaz kokusunda doğru numara 187'dir (metin de onu söyler); 112 yine ikinci seçenek olarak durur.
+      return <div className="fuwi-emergency" role="alert"><p>{turn.text}</p>{/\b187\b/.test(turn.text) && <a href="tel:187"><Phone size={18} aria-hidden /> {t.call187}</a>}<a href="tel:112" className={/\b187\b/.test(turn.text) ? "is-secondary" : undefined}><Phone size={18} aria-hidden /> {t.call112}</a></div>;
     case "usta-login":
       return <Link className="fuwi-primary" href={turn.href}>{t.usta.login}</Link>;
     case "usta-consent":
