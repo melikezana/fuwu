@@ -41,8 +41,11 @@ test("FUWU Güvence: two-sided location, provider Face ID, door code, completion
   await c.reload();
   // İki taraf da konumunu açar (izin önceden verildiyse kendiliğinden açılır); yan yana gelince kapı kodu müşteride belirir.
   for (const page of [p, c]) {
+   // İki işçili koşuda konum paneli yeniden bağlanabilir: düğme görünür durumdayken yeniden çözülerek tıklanır.
    const open = page.getByRole("button", { name: "Konumumu aç", exact: true });
-   if (await open.isVisible()) await open.click({ timeout: 15_000 });
+   await expect(async () => {
+    if (await open.isVisible()) await open.click({ timeout: 3_000 });
+   }).toPass({ timeout: 30_000 });
   }
   const panel = (page: typeof c) => page.locator(".commerce-code").filter({ hasText: "Konum doğrulaması" });
   await explain("customer location panel", () => expect(panel(c)).toContainText("Usta yanında", { timeout: 40_000 }));
