@@ -13,11 +13,11 @@
 
 ## Görsel temel görüntüyü güncellemek (yalnızca bilinçli tasarım değişikliğinde)
 
-Temel görüntüler **kendiliğinden kabul edilmez** (`updateSnapshots: "none"`). Bir tasarım değişikliği
-bilerek yapıldıysa:
+Temel görüntüler **kendiliğinden kabul edilmez** (`updateSnapshots: "none"`) ve yalnızca CI'daki Chromium'da
+üretilir (yerel makinede yazı tipi işleme farkı sahte alarm üretir).
 
-1. CI'daki `ui-quality` işi başarısız olur ve `ui-quality-evidence` çıktısında beklenen/gerçek/fark görüntüleri bulunur.
-2. Fark görüntüleri gözle incelenir; değişiklik isteniyorsa yerelde (Linux, CI ile aynı Playwright sürümü)
-   `npm run build && npm run test:quality:update-baseline` çalıştırılır ya da CI'daki gerçek görüntüler
-   `tests/quality/__screenshots__/chromium/` altına kopyalanır.
-3. Yeni temel görüntüler ayrı bir commit'te, PR açıklamasında hangi tasarım değişikliği için güncellendikleri yazılarak gönderilir ve gözden geçirmeden sonra birleştirilir.
+1. Değişikliğin bulunduğu dalı `gorsel-temel/<ad>` adıyla ayrıca push et (`git push origin HEAD:gorsel-temel/<ad>`).
+2. `UI visual baseline` iş akışı build alır, temelleri üretir ve **yalnızca o dala** commit eder.
+3. O commit'teki görüntüleri gözle incele (GitHub'da dosya farkı görsel olarak gösterilir). Doğruysa commit'i
+   asıl dala al (`git merge origin/gorsel-temel/<ad>`); PR açıklamasına hangi tasarım değişikliği için olduğunu yaz.
+4. `ui-quality` işi yeni temellerle yeşile döner.

@@ -1,0 +1,41 @@
+name: UI visual baseline (manual, reviewed)
+# Görsel regresyon temelleri CI ile aynı Chromium'da üretilir. Yalnızca adı gorsel-temel/ ile başlayan bir dala
+# BİLEREK push edildiğinde çalışır ve yeni temelleri o dala commit eder. Temeller asıl PR'a ancak fark görüntüleri
+# gözden geçirildikten sonra alınır; ui-quality işi temelleri asla kendiliğinden kabul etmez.
+on:
+  push:
+    branches: ["gorsel-temel/**"]
+permissions:
+  contents: write
+concurrency:
+  group: ui-baseline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Skip the unused Microsoft apt source (it intermittently returns 403)
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:quality:update-baseline
+      - name: Commit regenerated baselines to this baseline branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/quality/__screenshots__
+          git diff --cached --quiet && { echo "Temeller değişmedi"; exit 0; }
+          git commit -m "Görsel temeller CI Chromium'unda yeniden üretildi (gözden geçirilecek)"
+          git push origin HEAD:${GITHUB_REF_NAME}

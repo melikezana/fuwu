@@ -8,7 +8,12 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     const origin = new URL(baseURL!).origin;
     await page.route(url => new URL(url.toString()).origin !== origin && !url.toString().startsWith("data:") && !url.toString().startsWith("blob:"), route => route.abort("blockedbyclient"));
     const errors: string[] = [];
-    page.on("pageerror", error => errors.push(`pageerror ${error.message}`));
+    page.on("pageerror", error => {
+      // WebKit, test bir sonraki sayfaya geçerken iptal edilen Next.js arka plan ön yüklemesini (aynı köken, `_rsc=`)
+      // "access control checks" hatası olarak bildirir. Bu gezinme iptalidir, uygulama hatası değildir; başka her hata sayılır.
+      if (/[?&]_rsc=/.test(error.message) && /due to access control checks/.test(error.message)) return;
+      errors.push(`pageerror ${error.message}`);
+    });
     page.on("console", message => {
       if (message.type() !== "error") return;
       const where = message.location().url || "";
