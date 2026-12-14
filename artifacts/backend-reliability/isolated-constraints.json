@@ -101,6 +101,10 @@
   },
   {
     "relname": "commerce_orders",
+    "definition": "CHECK (((cancelled_by IS NULL) OR (cancelled_by = ANY (ARRAY['customer'::text, 'provider'::text, 'admin'::text]))))"
+  },
+  {
+    "relname": "commerce_orders",
     "definition": "CHECK ((ends_at > starts_at))"
   },
   {

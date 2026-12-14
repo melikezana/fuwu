@@ -80,6 +80,23 @@ export async function distanceContractChecks(db, checks) {
   await as('authenticated',customer);
   await fails("select commerce_transition_order($1,'CANCELLED')",[started.id],/transition_forbidden/);
   checks.push('Distance contract: the customer can withdraw free of charge until the service starts (even while the usta is on the way), not after');
+  // FUWU Rescue: usta işe başlamadan iptal edebilir; iptal kaydı ve denetim izi tutulur; işe başladıktan sonra iptal edemez; yabancı iptal edemez.
+  const rescueSlots=(await db.query('select * from commerce_slots($1,$2,$3)',[offer,await day(25),district])).rows;
+  const rescue=await place(rescueSlots[0].starts_at,false);
+  await as('authenticated',customer);
+  assert.equal(await scalar("select cancelled_by from commerce_orders where id=$1",[rescue.id]),null);
+  await as('authenticated',owner);
+  assert.equal((await scalar("select commerce_transition_order($1,'CANCELLED')",[rescue.id])).status,'CANCELLED','provider cancels before the job starts');
+  await as('postgres');
+  assert.equal(await scalar("select cancelled_by from commerce_orders where id=$1",[rescue.id]),'provider');
+  assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='trust.provider.cancelled'",[rescue.id]),1);
+  await as('authenticated',customer);
+  assert.equal(await scalar("select cancelled_by from commerce_orders where id=$1",[rescue.id]),'provider','customer sees who cancelled');
+  await as('authenticated',owner);
+  await fails("select commerce_transition_order($1,'CANCELLED')",[started.id],/transition_forbidden/);
+  await as('authenticated',customer);
+  assert.deepEqual((await db.query("select * from admin_provider_cancellations(90)")).rows,[],'non-admin gets nothing from the cancellation report');
+  checks.push('FUWU Rescue: the provider can cancel a confirmed job before it starts; cancelled_by and an audit row are recorded, the customer can see who cancelled, and started jobs cannot be cancelled');
  } finally {
   await db.query('reset role');
   await db.query('rollback');

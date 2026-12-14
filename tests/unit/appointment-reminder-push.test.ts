@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerReminderPush, providerReminderPush } from "@/services/notifications/push";
+import { customerReminderPush, providerReminderPush, rescuePush } from "@/services/notifications/push";
 
 // Randevudan 1 saat önce: müşteri canlı takibi, usta yola çıkış Face ID'sini hatırlar.
 describe("randevu hatırlatması", () => {
@@ -17,5 +17,11 @@ describe("randevu hatırlatması", () => {
     expect(message).toMatchObject({ title: "1 saat sonra işin var", data: { orderId: "o1", path: "/usta-is/o1" } });
     expect(message.body).toContain("12:30 · Kadıköy");
     expect(message.body).toMatch(/Face ID/);
+  });
+
+  it("usta iptal edince müşteriye Rescue bildirimi gider: ücret alınmadı, başka usta bul", () => {
+    const message = rescuePush("Musluk Tamiri", "o1");
+    expect(message).toMatchObject({ title: "Ustan randevuyu iptal etti", data: { orderId: "o1", path: "/siparis/o1" } });
+    expect(message.body).toMatch(/ücret alınmadı/);
   });
 });

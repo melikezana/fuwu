@@ -1,6 +1,6 @@
 import { trackProductEvent } from "@/services/analytics/product-events";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
-import { arrivalStage, notifyArrival, notifyExtraProposed, notifyOrderStatus, notifyProvider, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
+import { arrivalStage, notifyArrival, notifyExtraProposed, notifyOrderStatus, notifyProvider, notifyRescue, providerEventForStatus, type ArrivalPresence } from "@/services/notifications/push";
 import { checkRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { notifyProviderOfCancellation } from "@/services/commerce/provider-order-sms";
 import { notifyAdminOfTrustCase } from "@/services/notifications/partner-sms";
@@ -166,13 +166,16 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     if (result.data.status === "REFUND_PENDING") await processOrderSettlement(id, "refund");
     // Müşteriye anlık bildirim (isteği bekletmez; müşterinin kendi işlemi için gönderilmez).
     const awaitingCustomer = "awaiting_customer" in result.data && result.data.awaiting_customer === true;
-    notifyOrderStatus(id, String(result.data.status), user.id, { awaitingCustomer });
+    const status = String(result.data.status);
+    const cancelling = status === "CANCELLED" || status === "REFUND_PENDING";
+    // İptali kim yaptı: usta iptal ettiyse müşteriye Rescue (başka usta bul) bildirimi gider; genel iptal bildirimi gönderilmez.
+    const byProvider = cancelling && (await db.from("commerce_orders").select("cancelled_by").eq("id", id).maybeSingle()).data?.cancelled_by === "provider";
+    if (byProvider) notifyRescue(id); else notifyOrderStatus(id, status, user.id, { awaitingCustomer });
     // Müşterinin işlemi (iptal, sorun, onay) ustaya da haber verilir; yakın randevu iptali SMS ile de gider.
-    const providerEvent = awaitingCustomer ? null : providerEventForStatus(String(result.data.status));
+    const providerEvent = awaitingCustomer || byProvider ? null : providerEventForStatus(status);
     if (providerEvent) notifyProvider(id, providerEvent, user.id);
     if (providerEvent === "cancelled") notifyProviderOfCancellation(id);
-    const status = String(result.data.status);
-    if (status === "CANCELLED" || status === "REFUND_PENDING") trackProductEvent({ event: "booking_cancelled", role: "customer", userId: user.id, orderId: id, source: "customer" });
+    if (cancelling) trackProductEvent({ event: "booking_cancelled", role: byProvider ? "provider" : "customer", userId: user.id, orderId: id, source: byProvider ? "provider" : "customer" });
     else if (status === "COMPLETED") trackProductEvent({ event: "service_completed", role: "customer", userId: user.id, orderId: id });
   }
   return NextResponse.json(result.error || rpcError ? { error: result.error ? commerceDatabaseError(result.error) : rpcError } : { ok: true }, { status: result.error || rpcError ? 409 : 200 });

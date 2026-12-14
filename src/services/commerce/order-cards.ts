@@ -21,6 +21,14 @@ export async function getRebookHref(db: SupabaseClient<Database>, order: Commerc
   return rebookHrefFor(order, offering, services.find(service => service.id === offering?.service_id)?.slug);
 }
 
+/** FUWU Rescue: aynı hizmet ve ilçe için başka usta seçme bağlantısı (usta iptal ettiğinde ya da gelmediğinde). */
+export async function getRescueHref(db: SupabaseClient<Database>, order: CommerceOrder): Promise<string> {
+  const { data: offering } = await db.from("provider_service_offerings").select("service_id").eq("id", order.offering_id).maybeSingle();
+  const { data: service } = offering ? await db.from("service_catalog").select("slug").eq("id", offering.service_id).maybeSingle() : { data: null };
+  const params = new URLSearchParams({ district: order.district_id, rescue: order.id });
+  return service?.slug ? `/services/${service.slug}?${params}` : `/services?${params}`;
+}
+
 /**
  * Sipariş kartlarının ek bilgileri: usta fotoğrafı, "Yeniden Satın Al" bağlantısı ve
  * değerlendirme hakkı. Yalnızca listedeki siparişler için gereken kayıtlar okunur;

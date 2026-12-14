@@ -92,6 +92,14 @@
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
   },
   {
+   "function": "admin_provider_cancellations(integer)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "WHERE koşulunda current_user_is_admin(); admin olmayana boş sonuç."
+  },
+  {
    "function": "admin_provider_detail(uuid)",
    "anon": false,
    "authenticated": true,

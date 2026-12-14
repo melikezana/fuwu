@@ -1,6 +1,6 @@
 {
-  "sourceHash": "c565a904ef3da4a65bfbc2b81d65f0406e33d445debef12edf868636481d61a0",
-  "startedAt": "2026-12-14T20:14:04.780Z",
+  "sourceHash": "dda581ecdd222bb8956111c050ead088657cba1eb6cb51d8fd6e9ec03d115f9a",
+  "startedAt": "2026-12-14T20:17:20.445Z",
   "scope": "Disposable PostgreSQL + platform DDL shim. Production-version replay excludes untracked schema drift unless explicitly overlaid; never hosted staging/Auth/Storage E2E",
   "scenario": "clean_install",
   "version": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
@@ -113,7 +113,8 @@
     "20261212000100_arrival_site_distance.sql",
     "20261213000100_catalog_branches_onsite_extras.sql",
     "20261214000100_depart_face_and_reminders.sql",
-    "20261215000100_product_events_founder_metrics.sql"
+    "20261215000100_product_events_founder_metrics.sql",
+    "20261215000200_provider_cancel_rescue.sql"
   ],
   "checks": [
     "Contract guard can be reapplied without rewriting data or migration ledger",
@@ -154,12 +155,12 @@
     "Service atomicity: two independent PostgreSQL connections consume same order/code concurrently; exactly one succeeds and one transition/audit persists under row locks",
     "Trust audit fail-closed: simulated audit INSERT outage rolls back code generation; every trust RPC denies anon and has explicit empty search_path and SECURITY DEFINER boundary",
     "Appointment reminders: only service_role can claim; orders 0-60 min away (booked >10 min earlier) are returned once with customer and provider ids",
-    "Audit advisor: 109 API-callable SECURITY DEFINER functions match the reviewed privilege matrix; 11 anonymous by design; all pin search_path",
+    "Audit advisor: 110 API-callable SECURITY DEFINER functions match the reviewed privilege matrix; 11 anonymous by design; all pin search_path",
     "Audit advisor: every public table has RLS and an explicit policy; fourteen server-only tables stay closed to anon and authenticated",
     "Founder metrics: product_events is server-only with an allowlisted event name; admin_founder_metrics is admin-only, returns no personal data and keeps unmeasured items null",
     "Audit advisor: weekly launch metrics are admin-only, bounded to 26 weeks and return counts without personal data",
     "Audit advisor: no unindexed foreign key, no duplicate index and no per-row auth call remains in public RLS policies",
-    "BOLA/IDOR: a foreign session probed 95 of 109 API-callable definer functions (all except intentionally public ones) with a victim's provider and application ids; 79 rejected, 16 returned only an empty or caller-scoped result, none returned victim data, victim rows unchanged; direct table update/delete blocked by RLS",
+    "BOLA/IDOR: a foreign session probed 96 of 110 API-callable definer functions (all except intentionally public ones) with a victim's provider and application ids; 79 rejected, 17 returned only an empty or caller-scoped result, none returned victim data, victim rows unchanged; direct table update/delete blocked by RLS",
     "Application source review: admin-only, reason required, reversible, audited without free text; application status and provider record untouched",
     "Direct purchase: published provider without iyzico sub-merchant is listed (card_payment=false) and exposes real slots",
     "Direct purchase: basket price computed server-side; inactive, foreign-service, duplicate, over-limit and malformed extras rejected",
@@ -182,6 +183,7 @@
     "Distance contract: the accepted text version, time, early-performance consent and both parties' identities are stored on the order; appointments after the 14-day period need no early consent",
     "Distance contract: the legal record on an order is immutable and keeps the identities shown at acceptance",
     "Distance contract: the customer can withdraw free of charge until the service starts (even while the usta is on the way), not after",
+    "FUWU Rescue: the provider can cancel a confirmed job before it starts; cancelled_by and an audit row are recorded, the customer can see who cancelled, and started jobs cannot be cancelled",
     "Location: provider base point only via own session and inside Turkey; public distance rounded to 100 m without coordinates and only for approved providers; order destination writable only by the customer, readable by customer and active provider, purged when the order leaves active states",
     "Account closure: refuses active orders for both sides, retains identity and order record when retention applies",
     "Account closure: session-only, admin refused, personal data erased, provider unpublished, no unconditional insert policies",
