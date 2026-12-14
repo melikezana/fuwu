@@ -16,6 +16,10 @@ Durum etiketleri: **PASS** (çalıştırıldı, geçti) · **FAIL** (çalıştı
 | 6 | P2 | 8 logo bağlantısında WCAG 2.5.3 ihlali (görünen "FUWU HİZMET", erişilebilir ad "FUWU ana sayfasına git") | Sabit `aria-label` | Ad logonun kendisinden gelir (ana menüyle aynı) | axe WCAG 2.1 AA: 22 sayfa × 2 genişlik, 0 ihlal |
 | 7 | P2 | `/uygulama-giris` kodsuz ziyarette `fuwu://` açmaya çalışıyordu (tarayıcı engeli; iOS'ta uygulama yoksa uyarı) | Koşulsuz yönlendirme | Yalnızca geçerli giriş koduyla yönlendirir | Konsol hatası 0 |
 | 8 | P3 | 24 px altı dokunma alanları (örnek profil adları, Hakkımızda bağlantısı) | Satır yüksekliği 23 px | 2 px dikey dolgu | WCAG 2.5.8 aralık istisnası uygulanarak 0 sorun |
+| 10 | P1 | Admin › Usta aktivasyonu: telefonda (320–430 px) satırdaki "bekliyor · kopyala · SMS · WhatsApp" grubu 446 px'e taşıyor, kesiliyordu | Eylem grubu sarmalanmıyordu | `flex-wrap` + `min-width:0` | CI'daki izole Supabase rol testi (gerçek veriyle) |
+| 11 | P2 | Satın alma (≤767 px) ve usta profili (≤1023 px) sayfalarında sabit alt çubuk, alt bilginin son satırını örtüyordu | Sayfa sabit çubuk için yer ayırmıyordu | Çubuk varken alt bilgiye çubuk kadar boşluk (`:has()`) | CI rol testi |
+| 12 | P3 | Katalog kartı başlık bağlantısı 19 px yüksekliğindeydi | Satır yüksekliği | ≥24 px | CI rol testi |
+| 13 | P3 | Uzun/boşluksuz usta adı kartta kesiliyordu (320 px) | Esnek bağlantı daralamıyordu | Kelime içinden kırılır | CI rol testi |
 | 9 | P3 | Depoda kişisel e-posta (`make-admin.mjs` örneği), kökte yanlışlıkla eklenmiş iki dosya | — | E-posta yer tutucuyla değiştirildi, betik `scripts/` altına alındı, dosyalar silindi | Not: e-posta git geçmişinde duruyor; geçmişi yeniden yazmak zorla push gerektirir (yapılmadı) |
 
 ## 2. Kalıcı otomatik kalite kontrolü (yeni)
@@ -26,6 +30,8 @@ Durum etiketleri: **PASS** (çalıştırıldı, geçti) · **FAIL** (çalıştı
 - Rol ekranları (misafir, müşteri, usta, admin; 20+ ekran) `e2e/responsive-accessibility.spec.ts` içinde 6 yerine **14 genişlikte** ve aynı yerleşim denetimiyle, izole yerel Supabase üzerinde.
 - `CLAUDE.md`: kalıcı proje kuralları (AGENTS.md korunarak).
 - Üçüncü taraf istekleri testte engellenir: sonuç her ortamda aynı.
+- Görsel temeller yalnızca CI'daki Chromium'da üretilir: adı `gorsel-temel/` ile başlayan dala bilerek push edilince `UI visual baseline` iş akışı temelleri o dala commit eder; asıl dala gözden geçirilerek alınır. Bu PR'ın 21 temeli bu yolla üretildi ve incelendi.
+- İlk CI turunda kapı işini yaptı: Firefox'ta 0 sorun; WebKit'te yalnızca test gezinmesinin iptal ettiği ön yüklemeler (ayrıştırıldı); rol ekranlarında #10–13 bulundu ve düzeltildi.
 
 ## 3. Gerçek test sonuçları
 
@@ -39,11 +45,11 @@ Durum etiketleri: **PASS** (çalıştırıldı, geçti) · **FAIL** (çalıştı
 | Production build | PASS | |
 | Pentest (yerel build, 79 kontrol) | PASS 79/0 | |
 | Kalite paketi — Chromium (yerel) | PASS 45/45 | 22 yerleşim + bağlantı + WCAG + 21 görsel |
-| Kalite paketi — Firefox, WebKit | CI'da | yerelde tarayıcı indirilemiyor |
+| Kalite paketi — Firefox, WebKit (CI) | Firefox PASS, WebKit PASS (önyükleme iptali ayrıştırıldıktan sonra son tur için PR #45 CI) | yerelde tarayıcı indirilemiyor |
 | Fuwi kural tabanlı değerlendirme | PASS kategori 62/62, acil 12/12, yanlış alarm 0 | mock/fallback |
 | Fuwi gerçek model (production, 4 canlı deneme) | PASS 4/4 | yazım hatası anlama, sahte fiyat/usta yok, gaz acili, enjeksiyonda veri sızmadı (cevap kalitesi #4'te düzeltildi) |
 | Fuwi gerçek model, tam değerlendirme seti | BLOCKED | model anahtarı bu ortamda yok (istenmedi) |
-| Rol akışları E2E (izole Supabase) | CI'da | yerelde Docker yok |
+| Rol akışları E2E (izole Supabase, CI) | 44/45 → #10–13 düzeltildi; son tur PR #45 CI | yerelde Docker yok |
 | Migration zinciri | N/A | bu turda migration yok |
 
 ## 4. Güvenlik raporu
