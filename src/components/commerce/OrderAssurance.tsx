@@ -48,7 +48,7 @@ export function OrderAssurance({ order, isProvider, readOnly }: { order: Commerc
      : data.message || "İşlem tamamlanamadı.");
     return;
    }
-   if (data.code && /^\d{6}$/.test(data.code)) { setCode(data.code); setExpires(data.expires_at); try { window.localStorage.setItem(codeKey(order.id), JSON.stringify({ code: data.code, expires: data.expires_at })); } catch { /* depolama kapalı */ } } else { setMessage("İşlemin kaydedildi."); await load(); router.refresh(); }
+   if (data.code && /^\d{6}$/.test(data.code)) { setCode(data.code); setExpires(data.expires_at); try { window.localStorage.setItem(codeKey(order.id), JSON.stringify({ code: data.code, expires: data.expires_at })); } catch { /* depolama kapalı */ } } else { setMessage(data.caseNo ? `Kaydın alındı. Vaka numaran: ${data.caseNo}. Ekibimiz 24 saat içinde döner; yazışırken bu numarayı belirt.` : "İşlemin kaydedildi."); await load(); router.refresh(); }
   } catch { setMessage("Bağlantı kurulamadı. Yeniden dene."); } finally { setBusy(false); }
  }
  // Müşteri: iki taraf yan yana gelince kapı kodu kendiliğinden belirir (Martı TAG kalıbı).

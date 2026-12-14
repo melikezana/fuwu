@@ -139,9 +139,10 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   }
   if (b.action === "report") {
     if (typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.length > 2000 || !["safety", "complaint", "appeal", "no_show", "unreachable"].includes(b.kind)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-    const { error } = await db.rpc("trust_report_case", { p_order_id: id, p_kind: b.kind, p_reason: b.reason.trim() });
+    const { data: caseId, error } = await db.rpc("trust_report_case", { p_order_id: id, p_kind: b.kind, p_reason: b.reason.trim() });
     if (!error) { notifyAdminOfTrustCase(b.kind); trackProductEvent({ event: "support_requested", userId: user.id, orderId: id, source: b.kind }); }
-    return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true }, { status: error ? 409 : 200 });
+    // Vaka numarası: müşteri destekle yazışırken kayda atıf yapabilsin (araştırma: "görüştük deyip çözmüyor" şikâyeti).
+    return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true, caseNo: typeof caseId === "string" ? caseId.slice(0, 8).toUpperCase() : null }, { status: error ? 409 : 200 });
   }
   if (b.action === "review") {
     if (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5 || typeof b.comment !== "string" || b.comment.length > 1000) return NextResponse.json({ error: "invalid_review" }, { status: 400 });

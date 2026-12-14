@@ -15,6 +15,7 @@ import { OrderContact } from "./OrderContact";
 import { CustomerRatingPanel } from "./CustomerRatingPanel";
 import { ProviderLiveMap } from "./ProviderLiveMap";
 import { LocationGate } from "./LocationGate";
+import { SafeVisitShare } from "./SafeVisitShare";
 import { shareLocationNow } from "./PresencePanel";
 import { currentFaceForOrder, verifyFaceForOrder } from "@/lib/trust/passkey-client";
 import { OrderTrust, type OrderTrustData } from "./OrderTrust";
@@ -134,6 +135,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       {isProvider && !readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <JobBrief orderId={order.id} />}
       {isCustomer && ["PENDING_PAYMENT", "CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <WebPushToggle />}
       {isCustomer && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && <CustomerGuide orderId={order.id} />}
+      {isCustomer && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <SafeVisitShare orderCode={order.id.slice(0, 8).toUpperCase()} service={order.service_name} providerName={order.provider_name} when={appointment(order.starts_at)} />}
       {isProvider && next && !order.service_completed_at && <section className="commerce-panel"><h2>Siparişi güncelle</h2>{next === "IN_PROGRESS" && <>
         {faceBlock}
         <label className="commerce-field">2. Müşterinin altı haneli kapı kodu<input ref={codeInput} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" maxLength={6} /></label>
