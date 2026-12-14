@@ -52,15 +52,15 @@ export function FounderMetrics({ metrics, cancellations = [] }: { metrics: Metri
       <div><dt>Müşteri edinme maliyeti</dt><dd>ölçülmüyor</dd></div>
     </dl>
     <h3>Talep</h3>
-    <div className="admin-order-columns">
-      <ul className="commerce-help"><li><strong>İlçeye göre sipariş</strong></li>{demand.by_district.length ? demand.by_district.map(row => <li key={row.district}>{row.district}: {row.total}</li>) : <li>{none}</li>}</ul>
-      <ul className="commerce-help"><li><strong>Hizmete göre sipariş</strong></li>{demand.by_service.length ? demand.by_service.map(row => <li key={row.service}>{row.service}: {row.total}</li>) : <li>{none}</li>}</ul>
-      <ul className="commerce-help"><li><strong>Fuwi&apos;de sorulan kategori</strong></li>{demand.ai_demand.length ? demand.ai_demand.map(row => <li key={row.category}>{row.category}: {row.total}</li>) : <li>{none}</li>}</ul>
-    </div>
+    <dl className="prelaunch-readiness">
+      <div><dt>İlçeye göre sipariş</dt><dd>{demand.by_district.length ? demand.by_district.map(row => `${row.district}: ${row.total}`).join(" · ") : none}</dd></div>
+      <div><dt>Hizmete göre sipariş</dt><dd>{demand.by_service.length ? demand.by_service.map(row => `${row.service}: ${row.total}`).join(" · ") : none}</dd></div>
+      <div><dt>Fuwi&apos;de sorulan kategori</dt><dd>{demand.ai_demand.length ? demand.ai_demand.map(row => `${row.category}: ${row.total}`).join(" · ") : none}</dd></div>
+    </dl>
     <h3>Usta iptalleri (son 90 gün)</h3>
     <p className="commerce-help">Sık iptal eden usta yayın incelemesine alınır (FUWU Rescue).</p>
-    {cancellations.length ? <table className="w-full text-left text-sm"><caption className="sr-only">Usta başına iptal ve tamamlanan iş</caption><thead><tr><th scope="col" className="py-2 pr-3">Usta</th><th scope="col" className="py-2 pr-3">İptal</th><th scope="col" className="py-2 pr-3">Tamamlanan</th></tr></thead><tbody>{cancellations.map(row => <tr key={row.provider_id}><th scope="row" className="py-2 pr-3 font-semibold"><Link className="commerce-text-link" href={`/admin/providers?id=${row.provider_id}`}>{row.provider_name}</Link></th><td className="py-2 pr-3 tabular-nums">{row.cancelled}</td><td className="py-2 pr-3 tabular-nums">{row.completed}</td></tr>)}</tbody></table> : <p className="commerce-help">{none}</p>}
+    {cancellations.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Usta iptal tablosu"><table className="w-full min-w-[320px] text-left text-sm"><caption className="sr-only">Usta başına iptal ve tamamlanan iş</caption><thead><tr><th scope="col" className="py-2 pr-3">Usta</th><th scope="col" className="py-2 pr-3">İptal</th><th scope="col" className="py-2 pr-3">Tamamlanan</th></tr></thead><tbody>{cancellations.map(row => <tr key={row.provider_id}><th scope="row" className="py-2 pr-3 font-semibold"><Link className="commerce-text-link" href={`/admin/providers?id=${row.provider_id}`}>{row.provider_name}</Link></th><td className="py-2 pr-3 tabular-nums">{row.cancelled}</td><td className="py-2 pr-3 tabular-nums">{row.completed}</td></tr>)}</tbody></table></div> : <p className="commerce-help">{none}</p>}
     <h3>Olaylar</h3>
-    <ul className="commerce-help">{Object.keys(funnel.events).length ? Object.entries(funnel.events).sort((a, b) => b[1] - a[1]).map(([event, total]) => <li key={event}>{eventLabels[event] ?? event}: {total}</li>) : <li>{none}</li>}</ul>
+    <dl className="prelaunch-readiness">{Object.keys(funnel.events).length ? Object.entries(funnel.events).sort((a, b) => b[1] - a[1]).map(([event, total]) => <div key={event}><dt>{eventLabels[event] ?? event}</dt><dd>{total}</dd></div>) : <div><dt>Olay</dt><dd>{none}</dd></div>}</dl>
   </details>;
 }
