@@ -7,8 +7,6 @@ const REQUIRED = ["NETGSM_USERCODE", "NETGSM_PASSWORD", "NETGSM_HEADER", "SUPABA
  */
 export function isAuthSmsConfigured(env: Record<string, string | undefined> = process.env): boolean {
   if (env.NODE_ENV !== "production") return true;
-  // İzole E2E koşucusu üretim derlemesiyle çalışır: yalnızca loopback (yerel) Supabase hedefinde telefon kodu açık sayılır.
-  if (env.E2E_LOCAL_PHONE_AUTH === "true" && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(env.NEXT_PUBLIC_SUPABASE_URL ?? "")) return true;
   if ((env.SMS_PROVIDER ?? "").trim().toLowerCase() !== "netgsm") return false;
   return REQUIRED.every(name => Boolean(env[name]?.trim()));
 }

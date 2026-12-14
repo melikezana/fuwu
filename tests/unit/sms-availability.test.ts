@@ -6,9 +6,6 @@ const full = { NODE_ENV: "production", SMS_PROVIDER: "netgsm", NETGSM_USERCODE: 
 describe("auth SMS availability", () => {
   it("is on in development and E2E, where local Supabase handles phone codes", () => {
     expect(isAuthSmsConfigured({ NODE_ENV: "development" })).toBe(true);
-    // İzole E2E bayrağı yalnızca loopback Supabase hedefinde geçer; canlı adreste etkisizdir.
-    expect(isAuthSmsConfigured({ NODE_ENV: "production", E2E_LOCAL_PHONE_AUTH: "true", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" })).toBe(true);
-    expect(isAuthSmsConfigured({ NODE_ENV: "production", E2E_LOCAL_PHONE_AUTH: "true", NEXT_PUBLIC_SUPABASE_URL: "https://bjhyisomjadirdchruix.supabase.co" })).toBe(false);
   });
   it("requires NetGSM and the Send SMS hook secret in production", () => {
     expect(isAuthSmsConfigured(full)).toBe(true);

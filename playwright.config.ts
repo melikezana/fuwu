@@ -17,8 +17,7 @@ export default defineConfig({
   reporter: [[process.env.CI ? "github" : "list"], ["html", { open: "never" }], ["json", { outputFile: process.env.E2E_REPORT_PATH || "artifacts/security-testing/e2e.json" }]],
   use: { baseURL, trace: "off", screenshot: "only-on-failure", video: "off" },
   webServer: {
-    // E2E_SERVER=start: izole koşucu önce `next build` alır; sunucu üretim modunda çalışır (Fast Refresh dalgalanması yok).
-    command: process.env.E2E_SERVER === "start" ? `npx next start --hostname 127.0.0.1 --port ${port}` : `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
+    command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
     // Validated values already live in process.env and are inherited by the
     // server. Listing them here would serialize test keys into JSON/HTML reports.
     env: { NEXT_PUBLIC_SITE_URL: baseURL, PORT: port },
