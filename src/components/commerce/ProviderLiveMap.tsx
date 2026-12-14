@@ -55,7 +55,8 @@ function secondsAgo(iso: string, now: number) {
   return s < 60 ? `${s} sn önce` : `${Math.round(s / 60)} dk önce`;
 }
 
-export function ProviderLiveMap({ orderId, providerName }: { orderId: string; providerName: string }) {
+// admin: aynı harita, admin ucundan (yalnızca ustanın konumu); müşterinin konumu istenmez.
+export function ProviderLiveMap({ orderId, providerName, viewer = "customer" }: { orderId: string; providerName: string; viewer?: "customer" | "admin" }) {
   const [position, setPosition] = useState<ProviderPosition | null>(null);
   const [serverDistance, setServerDistance] = useState<number | null>(null);
   const [home, setHome] = useState<Point | null>(null);
@@ -68,7 +69,7 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     let alive = true;
     const tick = () => {
       if (typeof document !== "undefined" && document.hidden) return;
-      fetch(`/api/commerce/orders/${orderId}`, { cache: "no-store" })
+      fetch(viewer === "admin" ? `/api/admin/orders/${orderId}/live` : `/api/commerce/orders/${orderId}`, { cache: "no-store" })
         .then(r => (r.ok ? r.json() : null))
         .then(d => {
           if (!alive || !d) return;
@@ -85,7 +86,7 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     tick();
     const timer = setInterval(tick, POLL_MS);
     // Müşterinin konumu: yalnızca izin zaten verilmişse; yeni izin istenmez.
-    if (typeof navigator !== "undefined" && navigator.geolocation && navigator.permissions?.query) {
+    if (viewer === "customer" && typeof navigator !== "undefined" && navigator.geolocation && navigator.permissions?.query) {
       navigator.permissions.query({ name: "geolocation" }).then(state => {
         if (state.state !== "granted") return;
         navigator.geolocation.getCurrentPosition(
@@ -98,7 +99,7 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
     const onVisible = () => { if (!document.hidden) tick(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
-  }, [orderId]);
+  }, [orderId, viewer]);
 
   const target = destination ?? home;
   const showMe = () => {
@@ -114,7 +115,7 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
   if (!position) {
     return <section className="commerce-panel live-map-panel" aria-live="polite">
       <h2><Navigation size={19} aria-hidden /> {headline}</h2>
-      <p className="commerce-help">{loaded ? "Ustanın konumu bekleniyor. Usta sipariş ekranında konumunu açınca burada haritada görünecek." : "Ustanın konumu yükleniyor…"}</p>
+      <p className="commerce-help">{loaded ? viewer === "admin" ? "Ustanın konumu henüz gelmedi." : "Ustanın konumu bekleniyor. Usta sipariş ekranında konumunu açınca burada haritada görünecek." : "Ustanın konumu yükleniyor…"}</p>
     </section>;
   }
 
@@ -146,6 +147,6 @@ export function ProviderLiveMap({ orderId, providerName }: { orderId: string; pr
       <a className="live-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap katkıcıları</a>
     </div>
     <p className="commerce-help">Konum {secondsAgo(position.recorded_at, now)} güncellendi · 5 saniyede bir yenilenir.</p>
-    {!target && <button type="button" className="commerce-secondary" onClick={showMe} disabled={asking}><Navigation size={16} aria-hidden /> {asking ? "Konumun bulunuyor…" : "Konumumu göster (tahmini varış için)"}</button>}
+    {!target && viewer === "customer" && <button type="button" className="commerce-secondary" onClick={showMe} disabled={asking}><Navigation size={16} aria-hidden /> {asking ? "Konumun bulunuyor…" : "Konumumu göster (tahmini varış için)"}</button>}
   </section>;
 }

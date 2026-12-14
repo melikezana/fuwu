@@ -71,7 +71,8 @@ export async function distanceContractChecks(db, checks) {
   checks.push('Distance contract: the legal record on an order is immutable and keeps the identities shown at acceptance');
 
   // Cayma: usta yoldayken de müşteri ücretsiz iptal eder; hizmete başlandıktan sonra edemez.
-  await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id]);
+  await as('postgres');await db.query("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'test-credential-dc-depart-01','pQECAyYgASFYIAAAAAAAAAAAAADC','Usta telefonu',$2)",[pid,owner]);
+  await db.query("insert into order_depart_verifications(order_id,passkey_id) select $1,k.id from provider_passkeys k join commerce_orders o on o.provider_id=k.provider_id where o.id=$1 and k.revoked_at is null and k.member_id is null limit 1 on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=now(),consumed_at=null",[order.id]);await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id]);
   await as('authenticated',customer);
   assert.equal((await scalar("select commerce_transition_order($1,'CANCELLED')",[order.id])).status,'CANCELLED');
   const started=await place(soon[3].starts_at,true);

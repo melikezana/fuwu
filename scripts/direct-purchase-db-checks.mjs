@@ -102,7 +102,22 @@ export async function directPurchaseChecks(db, checks) {
    // İki taraflı konum (Martı TAG kalıbı): ev (41.0000, 29.0000); ~1,1 km uzak nokta; ~55 m yakın nokta.
    const home=[41.0000,29.0000],far=[41.0100,29.0000],near=[41.0005,29.0000];
    const share=async(order_id,[lat,lng],acc=20)=>scalar('select trust_share_location($1,$2,$3,$4)',[order_id,lat,lng,acc]);
-   await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id]);
+   // Yola çıkış Face ID (Martı TAG kalıbı): usta yola çıkmadan önce kayıtlı cihazıyla son 10 dakikada onay vermeli.
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','departure needs a face check');
+   await fails('select * from order_depart_verifications',[],/permission denied/);
+   await fails("insert into order_depart_verifications(order_id,passkey_id) values($1,gen_random_uuid())",[order.id],/permission denied/);
+   await as('postgres');
+   const departKey=await scalar("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'test-credential-depart-0001','pQECAyYgASFYIAAAAAAAAAAAAADP','Usta telefonu',$2) returning id",[pid,owner]);
+   const departVerify=async(key,age='0 seconds')=>{await as('postgres');await db.query("insert into order_depart_verifications(order_id,passkey_id,verified_at) values($1,$2,now()-$3::interval) on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=excluded.verified_at,consumed_at=null",[order.id,key,age]);};
+   await departVerify(departKey,'11 minutes');
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','departure approval expires after 10 minutes');
+   await departVerify(departKey);await as('postgres');await db.query("update order_depart_verifications set consumed_at=now() where order_id=$1",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','used departure approval cannot be reused');
+   await departVerify(departKey);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).status,'PROVIDER_ON_THE_WAY');
+   await as('postgres');assert.ok(await scalar('select consumed_at from order_depart_verifications where order_id=$1',[order.id]),'departure approval is single use');
+   assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='trust.depart.verified'",[order.id]),1,'departure is on the admin audit trail');
+   checks.push('Departure Face ID: on-the-way needs a fresh (≤10 min), unused approval from an active provider device; stale or reused approvals are rejected, the table is server-only and departure is audited');
    await as('authenticated',customer);
    assert.equal((await scalar('select trust_issue_service_code($1)',[order.id])).error,'presence_required','code needs both locations');
    const mine=await share(order.id,home);assert.equal(mine.side,'customer');assert.equal(mine.provider_shared,false);

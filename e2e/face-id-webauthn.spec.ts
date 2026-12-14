@@ -18,7 +18,7 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
 
  // Her adımın kendi süresi var: takılırsa rapor hangi adımda takıldığını söyler. WebAuthn yalnızca odaktaki sayfada
  // çalışır; bu yüzden müşteri sayfası Face ID adımları bittikten sonra açılır ve usta sayfası her onaydan önce öne alınır.
- const providerContext = await browser.newContext({ baseURL: local });
+ const providerContext = await browser.newContext({ baseURL: local, permissions: ["geolocation"], geolocation: { latitude: 40.9875, longitude: 29.0286, accuracy: 10 } });
  const customerContext = await browser.newContext();
  const step = { timeout: 60_000 };
  try {
@@ -44,8 +44,13 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
    expect(devices.data?.map(d => d.label)).toContain("E2E iPhone");
   });
 
-  await test.step("yola çıkar ve kapıda Face ID onayı verir", async () => {
+  await test.step("yola çıkmadan Face ID verir, yola çıkar ve kapıda yeniden Face ID onayı verir", async () => {
    await p.goto(`/orders/${id}`, step);
+   await expect(p.getByRole("button", { name: "Yola Çıktım", exact: true })).toBeDisabled(step);
+   await p.bringToFront();
+   await p.getByRole("button", { name: "Face ID ile doğrula", exact: true }).click(step);
+   await expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E iPhone" })).toBeVisible(step);
+   expect((await db.from("order_depart_verifications" as never).select("order_id").eq("order_id" as never, id as never)).data?.length).toBe(1);
    await p.getByRole("button", { name: "Yola Çıktım", exact: true }).click(step);
    await expect.poll(status, step).toBe("PROVIDER_ON_THE_WAY");
    await p.bringToFront();

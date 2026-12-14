@@ -114,13 +114,19 @@ describe("provider Face ID before starting a job", () => {
     expect(tables.order_start_verifications ?? []).toEqual([]);
   });
 
-  it("refuses revoked devices, other providers' orders and orders not on the way", async () => {
+  it("refuses revoked devices, other providers' orders and orders not confirmed or on the way", async () => {
     tables.provider_passkeys[0].revoked_at = "2026-01-02";
     const none = await call({ step: "options" });
     expect(none.status).toBe(409); expect((await none.json()).error).toBe("passkey_missing");
     tables.provider_passkeys[0].revoked_at = null;
+    // Onaylı sipariş: yola çıkış onayı istenir (amaç sipariş durumundan çıkar, istemci seçemez).
     tables.commerce_orders[0].status = "CONFIRMED";
-    expect((await call({ step: "options" })).status).toBe(403);
+    expect((await call({ step: "options" })).status).toBe(200);
+    expect(tables.webauthn_challenges.at(-1)).toEqual(expect.objectContaining({ purpose: "depart", order_id: oid }));
+    for (const status of ["IN_PROGRESS", "COMPLETED", "PENDING_PAYMENT", "CANCELLED"]) {
+      tables.commerce_orders[0].status = status;
+      expect((await call({ step: "options" })).status).toBe(403);
+    }
     tables.commerce_orders[0].status = "PROVIDER_ON_THE_WAY"; tables.commerce_orders[0].provider_id = "50000000-0000-4000-8000-000000000099";
     expect((await call({ step: "options" })).status).toBe(403);
   });

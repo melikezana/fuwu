@@ -58,6 +58,25 @@ export const fuwuFacts: Fact[] = [
     patterns: [/(kazanc|hak edis|hakedis)\w*/, /usta(ya|lar)?\b.{0,20}(para|odeme)\w*.{0,15}(nasil|ne zaman|alir|gecer)/, /(parami|odememi) (nasil|ne zaman) al/],
   },
   {
+    id: "provider-jobs",
+    topic: "Usta: işler nasıl gelir",
+    answer: (_, ctx) => `Teklif vermezsin, teklif parası da ödemezsin: müşteri hizmetini sabit fiyatla, takviminden boş saatini seçip satın alır. Yeni randevu anında bildirim${ctx.sms ? " ve SMS" : ""} olarak gelir; Usta Paneli › Siparişler'de görürsün. Takviminde ne kadar boş saat açarsan o kadar iş gelir.`,
+    patterns: [/\b(is|isler|isleri|musteri|musteriler)\b.{0,15}(nasil|nereden|ne zaman) (gel|bul|dus)/, /nasil (is|musteri) (al|bul|gel)\w*/, /teklif (vermem|vermeli|vermek zorunda|veriyor mu(yum)?)\b/],
+  },
+  {
+    id: "provider-calendar",
+    topic: "Usta: takvim ve çalışma saatleri",
+    answer: () => "Çalışma günlerini ve saatlerini Usta Paneli › Takvim'den belirlersin; müşteri yalnızca açık saatlerine randevu alır. Gelemeyeceğin saati kapatırsan çakışma olmaz.",
+    patterns: [/(takvim|calisma (saat|gun)|musaitlik|izin gun)\w*.{0,25}(nasil|ayarla|degis|kapat|ac|belirle|guncelle)/],
+  },
+  {
+    id: "reminder",
+    topic: "Randevu hatırlatması",
+    answer: () => "Randevudan 1 saat önce sana ve ustana bildirim gider. Usta yola çıkmadan Face ID ile doğrular; yola çıkınca canlı konumunu sipariş ekranında izlersin.",
+    action: ordersAction,
+    patterns: [/hatirlat|(randevu|is)\w*.{0,20}(unut|haber ver|bildirim gel)/],
+  },
+  {
     id: "payment",
     topic: "Ödeme",
     answer: pay => pay.how,
@@ -66,7 +85,7 @@ export const fuwuFacts: Fact[] = [
   {
     id: "extra-work",
     topic: "İş sırasında ek iş",
-    answer: () => "İş sırasında ek bir şey çıkarsa (ör. sifon değişimi, ikinci priz) usta bunu uygulamada ek iş olarak ekler; ne yapılacağını ve tutarını sipariş ekranında görürsün. Sen onaylamadan tutara eklenmez; onaylarsan toplam anında güncellenir, reddedersen usta o işi yapmaz. Usta önce kalemi önerir, sonra yapar.",
+    answer: () => "İş sırasında ek bir şey çıkarsa (ör. sifon değişimi, ikinci priz) usta bunu uygulamada ek iş olarak ekler (listeden ya da “Diğer” ile tutar yazarak); ne yapılacağını ve tutarını sipariş ekranında görürsün. Sen onaylamadan tutara eklenmez; onaylarsan toplam anında güncellenir, reddedersen usta o işi yapmaz. Usta önce kalemi önerir, sonra yapar.",
     patterns: [/\b(ek|ekstra|fazladan|ilave) (is|isler|durak|parca|kalem)\b/, /\b(is|tamir) (sirasinda|ortasinda).{0,30}(cikarsa|cikti|ekle)/, /\busta.{0,25}\b(ek|ekstra)\b.{0,20}(ekle|isterse|derse|cikarsa)/],
   },
   {
@@ -98,13 +117,13 @@ export const fuwuFacts: Fact[] = [
   {
     id: "face-id",
     topic: "Face ID doğrulaması",
-    answer: () => "Usta işe başlamadan önce kayıtlı telefonunda Face ID ya da parmak iziyle onay verir. Böylece işi, siparişi kabul eden ustanın (ya da kayıtlı ekip üyesinin) kendi telefonuyla başlattığı doğrulanır. Bu bir cihaz onayıdır; ustanın kimliği ayrıca başvuruda belgelerle incelenir. Yüz verisi telefondan çıkmaz, FUWU'ya gelmez.",
+    answer: () => "Usta yola çıkmadan önce ve kapıda işe başlamadan önce kayıtlı telefonunda Face ID ya da parmak iziyle onay verir. Böylece işi, siparişi kabul eden ustanın (ya da kayıtlı ekip üyesinin) kendi telefonuyla başlattığı doğrulanır. Bu bir cihaz onayıdır; ustanın kimliği ayrıca başvuruda belgelerle incelenir. Yüz verisi telefondan çıkmaz, FUWU'ya gelmez.",
     patterns: [/face ?id|yuz tanima|parmak izi|biyometri/, /(gelen (kisi|adam)|kapidaki).{0,25}(usta mi|gercek|dogru kisi)/, /usta(nin)? kimli\w*.{0,20}(dogrula|kontrol|nasil)/],
   },
   {
     id: "location",
     topic: "Canlı konum",
-    answer: () => "Usta “Yola Çıktım” dediğinde haritada canlı konumunu ve tahmini varış süresini görürsün. Senin konumun yalnızca sipariş sürerken, kapı kodunun doğru anda çıkması için kullanılır; konum geçmişi tutulmaz.",
+    answer: () => "Usta “Yola Çıktım” dediğinde haritada canlı konumunu ve tahmini varış süresini görürsün. İş sürerken ustanın konumu açık olmak zorunda. Senin konumun yalnızca sipariş sürerken, kapı kodunun doğru anda çıkması için kullanılır; konum geçmişi tutulmaz.",
     action: ordersAction,
     patterns: [/canli konum|haritada (gor|takip)/, /\bkonum(um|umu|u)?\b.{0,25}(neden|niye|paylas|izin|aciliyor|kim gor|guvenli|istiyor)/],
   },

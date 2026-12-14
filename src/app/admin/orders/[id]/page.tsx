@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CalendarClock, MessageCircle, PhoneCall, ShieldCheck, Star, UserRound, Wrench } from "lucide-react";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { AdminPageShell } from "@/components/admin/AdminUI";
+import { ProviderLiveMap } from "@/components/commerce/ProviderLiveMap";
 import { appointment, money, orderLabels } from "@/lib/commerce/display";
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { isUuid } from "@/lib/utils/validation";
@@ -34,6 +35,8 @@ function describe(event: Event) {
     case "trust.code.issued": return "Kapı kodu oluşturuldu (iki taraf yan yana)";
     case "trust.code.failed": return "Hatalı kapı kodu denemesi";
     case "trust.presence.verified": return m.step === "arrival" ? `Konum doğrulandı: varış${typeof m.distance_m === "number" ? ` (${m.distance_m} m)` : ""}` : m.step === "customer_confirmation" ? "Müşteri onayını iş yerinde verdi" : `Konum doğrulandı${m.step ? `: ${String(m.step)}` : ""}`;
+    case "trust.face.depart": return `Usta yola çıkmadan Face ID ile doğrulandı${m.device ? ` (${String(m.device)})` : ""}`;
+    case "trust.depart.verified": return "Usta Face ID onayıyla yola çıktı";
     case "trust.face.verified": return `Usta Face ID ile doğrulandı${m.device ? ` (${String(m.device)})` : ""}`;
     case "trust.completion.requested": return "Usta işi tamamladığını bildirdi";
     case "trust.order.transition": return `Durum değişti${m.status ? `: ${label(m.status)}` : ""}`;
@@ -69,6 +72,7 @@ export default async function AdminOrderFilePage({ params }: { params: Promise<{
     </section>
     <div className="admin-order-columns">
       <div className="admin-order-main">
+        {(o.status === "PROVIDER_ON_THE_WAY" || o.status === "IN_PROGRESS") && <ProviderLiveMap orderId={o.id} providerName={o.provider_name || "Usta"} viewer="admin" />}
         <section className="commerce-panel" aria-labelledby="order-timeline-title">
           <h2 id="order-timeline-title"><CalendarClock aria-hidden size={20} /> Zaman çizelgesi</h2>
           {events.length ? <ol className="admin-timeline">{events.map((event, index) => <li key={`${event.created_at}-${index}`} className={`is-${event.actor}`}><time dateTime={event.created_at}>{when(event.created_at)}</time><span className="admin-timeline-actor">{actors[event.actor] ?? event.actor}</span><span>{describe(event)}</span></li>)}</ol> : <p className="commerce-help">Bu sipariş için kayıtlı olay yok.</p>}

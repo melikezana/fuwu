@@ -46,7 +46,16 @@ export async function crewChecks(db, checks) {
  for(const key of ['commission_minor','provider_gross_minor','processor_fee_minor','idempotency_key','legal_parties']) assert.equal(key in view.order,false,`ekip üyesi ${key} görmez`);
  assert.equal(view.member_name,'TEST Çırak');
  assert.equal((await scalar('select crew_my_orders()'))[0].id,order);
- assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order])).status,'PROVIDER_ON_THE_WAY','atanan üye yola çıktım der');
+ await as('postgres');
+ const ownerDepartKey=await scalar("insert into provider_passkeys(provider_id,credential_id,public_key,label,created_by) values($1,'crew-owner-depart-0001','crew-owner-depart-public-01','Usta telefonu 2',$2) returning id",[pid,owner]);
+ const memberDepartKey=await scalar("insert into provider_passkeys(provider_id,member_id,credential_id,public_key,label,created_by) values($1,$2,'crew-member-depart-001','crew-member-depart-public-1','Çırak telefonu 2',$3) returning id",[pid,mid,member]);
+ await db.query("insert into order_depart_verifications(order_id,passkey_id) values($1,$2)",[order,ownerDepartKey]);
+ await as('authenticated',member);
+ assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order])).error,'face_verification_required','atama varken başka cihazın yola çıkış onayı geçmez');
+ await as('postgres');
+ await db.query("update order_depart_verifications set passkey_id=$2,verified_at=now(),consumed_at=null where order_id=$1",[order,memberDepartKey]);
+ await as('authenticated',member);
+ assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order])).status,'PROVIDER_ON_THE_WAY','atanan üye kendi Face ID onayıyla yola çıkar');
  assert.equal((await scalar('select trust_share_location($1,41.0,29.0,10)',[order])).side ?? 'provider','provider');
  await assert.rejects(db.query("select commerce_transition_order($1,'CANCELLED')",[order]),/transition_forbidden/,'ekip üyesi siparişi iptal edemez');
 

@@ -105,7 +105,7 @@ export async function trustChecks(db, checks) {
  const together=async(id)=>{await as('postgres');await db.query("insert into order_presence(order_id,side,lat,lng,accuracy_m) values($1,'customer',41,29,20),($1,'provider',41.0003,29,20) on conflict(order_id,side) do update set lat=excluded.lat,lng=excluded.lng,accuracy_m=excluded.accuracy_m,recorded_at=now()",[id]);
   await db.query("insert into order_start_verifications(order_id,passkey_id) select $1,k.id from provider_passkeys k join commerce_orders o on o.provider_id=k.provider_id where o.id=$1 and k.revoked_at is null limit 1 on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=now(),consumed_at=null",[id]);};
  const issue=async(id)=>{await together(id);await as('authenticated',customer);const r=await scalar('select trust_issue_service_code($1)',[id]);assert.match(r.code,/^\d{6}$/);return r.code;};
- const travel=async(id)=>{await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[id]);};
+ const travel=async(id)=>{await as('postgres');await db.query("insert into order_depart_verifications(order_id,passkey_id) select $1,k.id from provider_passkeys k join commerce_orders o on o.provider_id=k.provider_id where o.id=$1 and k.revoked_at is null and k.member_id is null limit 1 on conflict(order_id) do update set passkey_id=excluded.passkey_id,verified_at=now(),consumed_at=null",[id]);await as('authenticated',owner);await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[id]);};
  const start=async(id,code)=>scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[id,code]);
  // Müşteri doğrulama kapısı: doğrulanmış e-postası/telefonu olmayan veya anonim hesap sipariş açamaz.
  await as('postgres');
@@ -214,5 +214,20 @@ export async function trustChecks(db, checks) {
  await db.query('drop trigger test_trust_audit_failure on public.audit_logs');
  assert.equal(Number(await scalar("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'trust_%' and (has_function_privilege('anon',p.oid,'execute') or not p.prosecdef or not (p.proconfig @> array['search_path=\"\"']))")),0);
  checks.push('Trust audit fail-closed: simulated audit INSERT outage rolls back code generation; every trust RPC denies anon and has explicit empty search_path and SECURITY DEFINER boundary');
+ // Randevudan 1 saat önce hatırlatma: yalnızca sunucu (service_role) talep eder, her sipariş bir kez döner.
+ const remind=await createOrder();await as('postgres');
+ await db.query("update commerce_orders set starts_at=now()+interval '40 minutes',ends_at=now()+interval '100 minutes',created_at=now()-interval '2 hours' where id=$1",[remind]);
+ const fresh=await createOrder();await as('postgres');
+ await db.query("update commerce_orders set starts_at=now()+interval '40 minutes',ends_at=now()+interval '100 minutes',created_at=now() where id=$1",[fresh]);
+ await as('authenticated',owner);await fails('select * from commerce_claim_due_reminders(50)',[],/permission denied/);
+ await as('anon');await fails('select * from commerce_claim_due_reminders(50)',[],/permission denied/);
+ await as('service_role');
+ const firstClaim=(await db.query('select * from commerce_claim_due_reminders(200)')).rows;
+ const mine=firstClaim.find(r=>r.order_id===remind);
+ assert.ok(mine,'due order is claimed');assert.equal(mine.customer_id,customer);assert.equal(mine.provider_user_id,owner);
+ assert.equal(firstClaim.some(r=>r.order_id===fresh),false,'just-booked orders get no 1-hour reminder');
+ assert.equal((await db.query('select * from commerce_claim_due_reminders(200)')).rows.some(r=>r.order_id===remind),false,'reminder is sent once');
+ await as('postgres');
+ checks.push('Appointment reminders: only service_role can claim; orders 0-60 min away (booked >10 min earlier) are returned once with customer and provider ids');
  await as('postgres');
 }

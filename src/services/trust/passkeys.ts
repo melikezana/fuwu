@@ -24,6 +24,14 @@ export type PasskeyDevice = { id: string; label: string; created_at: string; las
 
 const CHALLENGE_TTL_MS = 5 * 60_000;
 
+type Purpose = "register" | "start" | "depart";
+// Yola çıkış (CONFIRMED → yolda) ve kapıda başlangıç (yolda → işte) aynı Face ID akışını kullanır; amaç sipariş durumundan çıkar.
+const ORDER_STEP = {
+  CONFIRMED: { purpose: "depart", table: "order_depart_verifications", action: "trust.face.depart" },
+  PROVIDER_ON_THE_WAY: { purpose: "start", table: "order_start_verifications", action: "trust.face.verified" },
+} as const;
+type OrderStep = (typeof ORDER_STEP)[keyof typeof ORDER_STEP];
+
 function db() {
   const client = createSupabaseServiceRoleClient();
   if (!client) throw new PasskeyError("service_unavailable");
@@ -76,7 +84,7 @@ async function memberNames(providerId: string) {
   return new Map(((data ?? []) as { id: string; display_name: string }[]).map(m => [m.id, m.display_name]));
 }
 
-async function saveChallenge(row: { user_id: string; provider_id: string; purpose: "register" | "start"; order_id: string | null; challenge: string }) {
+async function saveChallenge(row: { user_id: string; provider_id: string; purpose: Purpose; order_id: string | null; challenge: string }) {
   const client = db();
   // Süresi dolmuş sınamaları temizle; kullanıcı başına tek açık sınama yeterli.
   await client.from("webauthn_challenges").delete().eq("user_id", row.user_id).lt("expires_at", new Date().toISOString());
@@ -86,7 +94,7 @@ async function saveChallenge(row: { user_id: string; provider_id: string; purpos
 }
 
 /** En son açılan, süresi dolmamış sınamayı tek seferlik olarak tüketir (tekrar oynatmaya karşı koşullu güncelleme). */
-async function consumeChallenge(userId: string, purpose: "register" | "start", orderId: string | null) {
+async function consumeChallenge(userId: string, purpose: Purpose, orderId: string | null) {
   const client = db();
   let query = client.from("webauthn_challenges").select("id,challenge,provider_id,expires_at").eq("user_id", userId).eq("purpose", purpose).is("used_at", null).order("created_at", { ascending: false }).limit(1);
   query = orderId ? query.eq("order_id", orderId) : query.is("order_id", null);
@@ -178,7 +186,7 @@ export async function revokeDevice(userId: string, id: string) {
 }
 
 /**
- * İşe başlama onayını kim, hangi cihazla verebilir?
+ * Yola çıkış ve işe başlama onayını kim, hangi cihazla verebilir?
  * - Usta profili sahibi: iş kimseye atanmamışsa profildeki herhangi bir cihaz.
  * - İş bir ekip üyesine atanmışsa yalnızca o üye, yalnızca kendi cihazıyla (kapıdaki kişi = atanan kişi).
  */
@@ -186,7 +194,8 @@ async function startableOrder(userId: string, orderId: string) {
   const client = db();
   const { data: order, error } = await client.from("commerce_orders").select("id,provider_id,customer_id,status").eq("id", orderId).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
-  if (!order || order.customer_id === userId || order.status !== "PROVIDER_ON_THE_WAY") throw new PasskeyError("transition_forbidden");
+  const step = order ? ORDER_STEP[order.status as keyof typeof ORDER_STEP] : undefined;
+  if (!order || order.customer_id === userId || !step) throw new PasskeyError("transition_forbidden");
   const { data: assigned, error: assignError } = await client.from("order_crew_assignments" as never).select("member_id").eq("order_id" as never, orderId as never).maybeSingle();
   if (assignError) throw new PasskeyError("service_unavailable");
   const memberId = (assigned as { member_id: string } | null)?.member_id ?? null;
@@ -194,11 +203,11 @@ async function startableOrder(userId: string, orderId: string) {
   if (!actor || actor.providerId !== order.provider_id) throw new PasskeyError("transition_forbidden");
   if (actor.memberId && actor.memberId !== memberId) throw new PasskeyError("transition_forbidden");
   const keys = await activeKeys(order.provider_id, memberId ?? undefined);
-  return { providerId: order.provider_id as string, keys };
+  return { providerId: order.provider_id as string, keys, step: step as OrderStep };
 }
 
 export async function startOptions(request: Request, userId: string, orderId: string) {
-  const { providerId, keys } = await startableOrder(userId, orderId);
+  const { providerId, keys, step } = await startableOrder(userId, orderId);
   if (!keys.length) throw new PasskeyError("passkey_missing");
   const { rpID } = relyingParty(request);
   const options = await generateAuthenticationOptions({
@@ -207,14 +216,14 @@ export async function startOptions(request: Request, userId: string, orderId: st
     userVerification: "required",
     challenge: randomBytes(32),
   });
-  await saveChallenge({ user_id: userId, provider_id: providerId, purpose: "start", order_id: orderId, challenge: options.challenge });
+  await saveChallenge({ user_id: userId, provider_id: providerId, purpose: step.purpose, order_id: orderId, challenge: options.challenge });
   return options;
 }
 
-/** İzin verilen cihazlardan birinin imzası geçerliyse işe başlama onayı (10 dk) yazılır. */
+/** İzin verilen cihazlardan birinin imzası geçerliyse yola çıkış ya da işe başlama onayı (10 dk) yazılır. */
 export async function verifyStart(request: Request, userId: string, orderId: string, response: AuthenticationResponseJSON) {
-  const challenge = await consumeChallenge(userId, "start", orderId);
-  const { providerId, keys } = await startableOrder(userId, orderId);
+  const { providerId, keys, step } = await startableOrder(userId, orderId);
+  const challenge = await consumeChallenge(userId, step.purpose, orderId);
   if (providerId !== challenge.provider_id) throw new PasskeyError("passkey_expired");
   const key = keys.find(k => k.credential_id === response?.id);
   if (!key) throw new PasskeyError("passkey_failed");
@@ -234,10 +243,10 @@ export async function verifyStart(request: Request, userId: string, orderId: str
   const now = new Date().toISOString();
   const client = db();
   const { error: keyError } = await client.from("provider_passkeys").update({ counter: result.authenticationInfo.newCounter, last_used_at: now }).eq("id", key.id);
-  const { error } = await client.from("order_start_verifications").upsert({ order_id: orderId, passkey_id: key.id, verified_at: now, consumed_at: null }, { onConflict: "order_id" });
+  const { error } = await client.from(step.table as "order_start_verifications").upsert({ order_id: orderId, passkey_id: key.id, verified_at: now, consumed_at: null }, { onConflict: "order_id" });
   if (keyError || error) throw new PasskeyError("service_unavailable");
-  await audit(userId, "order", orderId, "trust.face.verified", { device: key.label });
-  return { verified: true as const, device: key.label, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
+  await audit(userId, "order", orderId, step.action, { device: key.label });
+  return { verified: true as const, purpose: step.purpose, device: key.label, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
 }
 
 /**
@@ -245,12 +254,12 @@ export async function verifyStart(request: Request, userId: string, orderId: str
  * Sayfa yenilense ya da onay az önce telefonda verilmiş olsa da usta yeniden doğrulamak zorunda kalmaz.
  */
 export async function currentStartVerification(userId: string, orderId: string) {
-  const { keys } = await startableOrder(userId, orderId);
+  const { keys, step } = await startableOrder(userId, orderId);
   const since = new Date(Date.now() - 10 * 60_000).toISOString();
-  const { data, error } = await db().from("order_start_verifications").select("verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
+  const { data, error } = await db().from(step.table as "order_start_verifications").select("verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
-  if (!data) return { verified: false as const };
+  if (!data) return { verified: false as const, purpose: step.purpose };
   const key = keys.find(k => k.id === data.passkey_id);
-  if (!key) return { verified: false as const };
-  return { verified: true as const, device: key.label, valid_until: new Date(Date.parse(data.verified_at) + 10 * 60_000).toISOString() };
+  if (!key) return { verified: false as const, purpose: step.purpose };
+  return { verified: true as const, purpose: step.purpose, device: key.label, valid_until: new Date(Date.parse(data.verified_at) + 10 * 60_000).toISOString() };
 }

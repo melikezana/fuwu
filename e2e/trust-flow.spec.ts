@@ -25,11 +25,16 @@ test("FUWU Güvence: two-sided location, provider Face ID, door code, completion
   const explain = async (step: string, check: () => Promise<void>) => { try { await check(); } catch (error) { const alerts = [...await p.getByRole("alert").allTextContents(), ...await c.getByRole("alert").allTextContents()].join(" | "); const order = await db.from("commerce_orders").select("status").eq("id", id!).single(); throw new Error(`${step}: ${(error as Error).message.split("\n")[0]} · status=${order.data?.status} · alerts=${alerts} · api=${apiFailures.slice(-8).join(" || ")}`); } };
   await loginWithEmailMagicLink(c, { email: customer!, existingUserId: fixture.data!.customer_id, nextPath: `/orders/${id}` });
   await loginWithEmailMagicLink(p, { email: provider!, existingUserId: providerUser.data!.user_id!, role: "provider", nextPath: `/orders/${id}` });
-  await explain("on the way", () => p.getByRole("button", { name: "Yola Çıktım", exact: true }).click({ timeout: 45_000 }));
   // Usta Face ID: profilde kayıtlı telefonla verilen onay (WebAuthn, 127.0.0.1'de çalışmadığı için kayıt doğrudan eklenir).
-  await explain("on the way status", () => expect.poll(async () => (await db.from("commerce_orders").select("status").eq("id", id!).single()).data?.status, { timeout: 30_000 }).toBe("PROVIDER_ON_THE_WAY"));
   const passkey = await db.from("provider_passkeys").insert({ provider_id: fixture.data!.provider_id, credential_id: `e2e-credential-${id.replaceAll("-", "")}`, public_key: "pQECAyYgASFYIAAAAAAAAAAAAAAA", label: "E2E Telefon", created_by: providerUser.data!.user_id }).select("id").single();
   expect(passkey.error).toBeNull();
+  // Yola çıkmadan önce de Face ID gerekir (Martı TAG kalıbı); onay yokken düğme kapalıdır.
+  await explain("departure needs face", () => expect(p.getByRole("button", { name: "Yola Çıktım", exact: true })).toBeDisabled({ timeout: 45_000 }));
+  const departOk = await db.from("order_depart_verifications" as never).insert({ order_id: id, passkey_id: passkey.data!.id } as never);
+  expect(departOk.error).toBeNull();
+  await p.reload(); await explain("departure face verified", () => expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible({ timeout: 30_000 }));
+  await explain("on the way", () => p.getByRole("button", { name: "Yola Çıktım", exact: true }).click({ timeout: 45_000 }));
+  await explain("on the way status", () => expect.poll(async () => (await db.from("commerce_orders").select("status").eq("id", id!).single()).data?.status, { timeout: 30_000 }).toBe("PROVIDER_ON_THE_WAY"));
   const faceOk = await db.from("order_start_verifications").insert({ order_id: id, passkey_id: passkey.data!.id });
   expect(faceOk.error).toBeNull();
   await p.reload(); await explain("face verified", () => expect(p.getByRole("status").filter({ hasText: "Doğrulandı: E2E Telefon" })).toBeVisible({ timeout: 30_000 }));
