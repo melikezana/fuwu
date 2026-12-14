@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/lib/useHydrated";
+import { pushVoiceLevel } from "@/lib/fuwi/voice-level";
 
 /**
  * Sesli komut: varsayılan Türkçe; Fuwi'de İngilizce, Arapça ve Rusça da seçilebilir.
@@ -127,10 +128,12 @@ export function useSpeechDictation(onFinalText: (text: string) => void, onInteri
       analyser.getByteTimeDomainData(samples);
       let peak = 0;
       for (const s of samples) peak = Math.max(peak, Math.abs(s - 128));
+      // Fuwi noktası sesinle büyür (yalnızca anlık seviye; ses kayda ek olarak hiçbir yere gitmez).
+      pushVoiceLevel(Math.min(1, Math.max(0, (peak - 6) / 48)));
       const now = Date.now();
       if (peak > 14) { heard = true; quietSince = now; }
       if ((heard && now - quietSince > SILENCE_MS) || (!heard && now - startedAt > NO_SPEECH_MS) || now - startedAt > MAX_RECORDING_MS) finish();
-    }, 120);
+    }, 60);
     function cleanup() {
       window.clearInterval(timer);
       stream.getTracks().forEach(track => track.stop());
@@ -189,6 +192,9 @@ export function useSpeechDictation(onFinalText: (text: string) => void, onInteri
         else interim += event.results[index][0].transcript;
       }
       interimText = interim;
+      // Tarayıcı tanımasında mikrofon seviyesi okunamaz (ikinci bir mikrofon akışı tanımayı bozar):
+      // her yeni sözcük noktaya bir vuruş olarak yansır.
+      pushVoiceLevel(0.5 + Math.random() * 0.4);
       onInterimRef.current?.(`${finalText}${interim}`.replace(/\s+/g, " ").trim());
       armSilence();
     };

@@ -58,7 +58,7 @@ const tr = {
   voice: {
     mute: "Sesli yanıtı kapat", unmute: "Sesli yanıtı aç", confirmHint: "Onaylamak için “onayla”, başka saat için “değiştir” de.",
     locationHint: "Konumunu kullanmam için “evet” de ya da ilçeni söyle.", currency: "lira", windowMissed: "İstediğin saatte boş usta yok; en yakın saat bu.",
-    opening: "Ödeme sayfasını açıyorum.", stopped: "Tamam, buradayım.",
+    opening: "Ödeme sayfasını açıyorum.", stopped: "Tamam, buradayım.", interrupt: "Sözünü kes ve konuş",
   },
   order: {
     title: "Siparişi burada tamamlayalım", ask: "Adresini yaz ya da söyle; ödeme şeklini seç. Son adımda sözleşmeyi onaylayıp siparişi verirsin.",
@@ -119,7 +119,7 @@ const en: FuwiText = {
   voice: {
     mute: "Turn voice replies off", unmute: "Turn voice replies on", confirmHint: "Say “confirm” to book, or “change” for another time.",
     locationHint: "Say “yes” to use your location, or tell me your district.", currency: "lira", windowMissed: "No pro is free at the time you asked; this is the nearest time.",
-    opening: "Opening the payment page.", stopped: "Okay, I'm here.",
+    opening: "Opening the payment page.", stopped: "Okay, I'm here.", interrupt: "Interrupt and speak",
   },
   order: {
     title: "Let's finish your order here", ask: "Type or say your address and choose how to pay. You'll review the contract and place the order on the last step.",
@@ -178,7 +178,7 @@ const ar: FuwiText = {
   voice: {
     mute: "إيقاف الرد الصوتي", unmute: "تشغيل الرد الصوتي", confirmHint: "قل «تأكيد» للحجز أو «تغيير» لوقت آخر.",
     locationHint: "قل «نعم» لأستخدم موقعك أو أخبرني بمنطقتك.", currency: "ليرة", windowMissed: "لا يوجد فني متاح في الوقت الذي طلبته؛ هذا أقرب وقت.",
-    opening: "أفتح صفحة الدفع.", stopped: "حسنًا، أنا هنا.",
+    opening: "أفتح صفحة الدفع.", stopped: "حسنًا، أنا هنا.", interrupt: "قاطِع وتحدّث",
   },
   order: {
     title: "لنكمل طلبك هنا", ask: "اكتب عنوانك أو قله واختر طريقة الدفع. في الخطوة الأخيرة تراجع العقد وتؤكد الطلب.",
@@ -237,7 +237,7 @@ const ru: FuwiText = {
   voice: {
     mute: "Выключить голосовые ответы", unmute: "Включить голосовые ответы", confirmHint: "Скажите «подтвердить» для записи или «изменить» для другого времени.",
     locationHint: "Скажите «да», чтобы использовать местоположение, или назовите район.", currency: "лир", windowMissed: "В нужное время свободных мастеров нет; это ближайшее время.",
-    opening: "Открываю страницу оплаты.", stopped: "Хорошо, я здесь.",
+    opening: "Открываю страницу оплаты.", stopped: "Хорошо, я здесь.", interrupt: "Перебить и сказать",
   },
   order: {
     title: "Оформим заказ прямо здесь", ask: "Напишите или скажите адрес и выберите способ оплаты. На последнем шаге вы проверите договор и оформите заказ.",
