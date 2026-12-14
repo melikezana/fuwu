@@ -97,7 +97,7 @@
    "authenticated": true,
    "guard": "admin",
    "search_path": "\"\"",
-   "note": "WHERE koşulunda current_user_is_admin(); admin olmayana boş sonuç."
+   "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
   },
   {
    "function": "admin_provider_detail(uuid)",

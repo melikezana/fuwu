@@ -1,5 +1,6 @@
 import { money } from "@/lib/commerce/display";
-import type { FounderMetrics as Metrics } from "@/services/admin/founder-metrics";
+import Link from "next/link";
+import type { FounderMetrics as Metrics, ProviderCancellationRow } from "@/services/admin/founder-metrics";
 
 // Kurucu paneli: yalnızca gerçek veriden hesaplanan rakamlar. Sıfır "henüz veri yok" olarak, ölçülmeyen kalem "ölçülmüyor" olarak yazılır.
 const none = "henüz veri yok";
@@ -14,7 +15,7 @@ const eventLabels: Record<string, string> = {
   support_requested: "Destek istendi", provider_onboarding_completed: "Usta başvurdu",
 };
 
-export function FounderMetrics({ metrics }: { metrics: Metrics | null }) {
+export function FounderMetrics({ metrics, cancellations = [] }: { metrics: Metrics | null; cancellations?: ProviderCancellationRow[] }) {
   if (!metrics) return <details className="commerce-panel control-launch-details"><summary>Kurucu paneli</summary><p className="commerce-notice" role="status">Kurucu ölçümleri okunamadı. Son migration&apos;ların uygulandığını kontrol et.</p></details>;
   const { users, funnel, money: m, timing, demand } = metrics;
   const contribution = m.contribution_per_order_minor;
@@ -56,6 +57,9 @@ export function FounderMetrics({ metrics }: { metrics: Metrics | null }) {
       <ul className="commerce-help"><li><strong>Hizmete göre sipariş</strong></li>{demand.by_service.length ? demand.by_service.map(row => <li key={row.service}>{row.service}: {row.total}</li>) : <li>{none}</li>}</ul>
       <ul className="commerce-help"><li><strong>Fuwi&apos;de sorulan kategori</strong></li>{demand.ai_demand.length ? demand.ai_demand.map(row => <li key={row.category}>{row.category}: {row.total}</li>) : <li>{none}</li>}</ul>
     </div>
+    <h3>Usta iptalleri (son 90 gün)</h3>
+    <p className="commerce-help">Sık iptal eden usta yayın incelemesine alınır (FUWU Rescue).</p>
+    {cancellations.length ? <table className="w-full text-left text-sm"><caption className="sr-only">Usta başına iptal ve tamamlanan iş</caption><thead><tr><th scope="col" className="py-2 pr-3">Usta</th><th scope="col" className="py-2 pr-3">İptal</th><th scope="col" className="py-2 pr-3">Tamamlanan</th></tr></thead><tbody>{cancellations.map(row => <tr key={row.provider_id}><th scope="row" className="py-2 pr-3 font-semibold"><Link className="commerce-text-link" href={`/admin/providers?id=${row.provider_id}`}>{row.provider_name}</Link></th><td className="py-2 pr-3 tabular-nums">{row.cancelled}</td><td className="py-2 pr-3 tabular-nums">{row.completed}</td></tr>)}</tbody></table> : <p className="commerce-help">{none}</p>}
     <h3>Olaylar</h3>
     <ul className="commerce-help">{Object.keys(funnel.events).length ? Object.entries(funnel.events).sort((a, b) => b[1] - a[1]).map(([event, total]) => <li key={event}>{eventLabels[event] ?? event}: {total}</li>) : <li>{none}</li>}</ul>
   </details>;

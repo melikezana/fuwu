@@ -288,8 +288,8 @@ export type ClientProductEvent = "signup_started" | "category_viewed" | "ai_diag
 const sentProductEvents = new Set<string>();
 export function trackProductFunnel(event: ClientProductEvent, payload: { category?: string | null; district?: string | null; source?: string | null } = {}) {
   if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
-  // Aynı sayfada aynı olay bir kez gider (yeniden çizimler sayılmaz).
-  const key = `${event}:${payload.category ?? ""}:${payload.district ?? ""}:${payload.source ?? ""}`;
+  // Aynı sayfa ziyaretinde aynı olay bir kez gider (yeniden çizimler sayılmaz); yeni sayfa yeni olaydır.
+  const key = `${window.location.pathname}${window.location.search}|${event}:${payload.category ?? ""}:${payload.district ?? ""}:${payload.source ?? ""}`;
   if (sentProductEvents.has(key)) return;
   sentProductEvents.add(key);
   const body = JSON.stringify({ event, ...sanitizePayload(payload) });

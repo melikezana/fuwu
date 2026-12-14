@@ -1,5 +1,6 @@
 -- FUWU: ürün analitiği (birinci taraf, gizliliğe duyarlı) ve kurucu paneli metrikleri.
--- Olay adları standarttır; özellikler yalnızca kategori / ilçe / sipariş kimliği gibi kişisel olmayan alanlar taşır.
+-- Olay adları standarttır; doğrudan tanımlayıcı (ad, e-posta, telefon, adres) yoktur. user_id sözde-anonim kimliktir ve
+-- 90 gün sonra silinir (aşağıdaki cron); istemciden gelen huni olaylarında user_id hiç yazılmaz.
 -- Adres, kimlik belgesi, mesaj, parola ya da ödeme bilgisi bu tabloya hiçbir zaman yazılmaz (sunucu allowlist uygular).
 
 create table if not exists public.product_events (
@@ -42,8 +43,8 @@ begin
    'customers_active', (select count(distinct o.customer_id) from public.commerce_orders o where o.created_at >= since),
    'providers_active', (select count(distinct o.provider_id) from public.commerce_orders o where o.created_at >= since and o.status in ('CONFIRMED','PROVIDER_ON_THE_WAY','IN_PROGRESS','COMPLETED'))),
   'funnel', jsonb_build_object(
-   'visitors_daily', (select coalesce(jsonb_agg(to_jsonb(r) order by r.day), '[]'::jsonb) from (
-     select to_char(e.created_at at time zone 'Europe/Istanbul','YYYY-MM-DD') as day, count(distinct coalesce(e.user_id::text, e.id::text)) as visitors
+   'events_daily', (select coalesce(jsonb_agg(to_jsonb(r) order by r.day), '[]'::jsonb) from (
+     select to_char(e.created_at at time zone 'Europe/Istanbul','YYYY-MM-DD') as day, count(*) as events
      from public.product_events e where e.created_at >= now() - interval '14 days' and e.event in ('category_viewed','ai_diagnosis_started','provider_viewed','booking_started') group by 1) r),
    'events', (select coalesce(jsonb_object_agg(event, total), '{}'::jsonb) from (select event, count(*) as total from public.product_events where created_at >= since group by event) s),
    'bookings_started', (select count(*) from public.product_events where event = 'booking_started' and created_at >= since),
@@ -67,9 +68,9 @@ begin
    'ad_spend_minor', null,
    'cac_minor', null),
   'timing', jsonb_build_object(
-   'avg_minutes_to_confirm', (select round(avg(extract(epoch from (coalesce(
-      (select min(created_at) from public.order_status_events s where s.order_id = o.id and s.status = 'CONFIRMED'), o.created_at) - o.created_at)) / 60)::numeric, 1)
-     from public.commerce_orders o where o.created_at >= since and o.status in ('CONFIRMED','PROVIDER_ON_THE_WAY','IN_PROGRESS','COMPLETED')),
+   'avg_minutes_to_confirm', (select round(avg(extract(epoch from (c.confirmed_at - o.created_at)) / 60)::numeric, 1)
+     from public.commerce_orders o join lateral (select min(created_at) confirmed_at from public.order_status_events s where s.order_id = o.id and s.status = 'CONFIRMED') c on c.confirmed_at is not null
+     where o.created_at >= since and o.status in ('CONFIRMED','PROVIDER_ON_THE_WAY','IN_PROGRESS','COMPLETED')),
    'avg_minutes_departure_to_start', (select round(avg(extract(epoch from (o.arrival_verified_at - d.created_at)) / 60)::numeric, 1)
      from public.commerce_orders o join public.order_status_events d on d.order_id = o.id and d.status = 'PROVIDER_ON_THE_WAY'
      where o.arrival_verified_at is not null and o.created_at >= since))
@@ -78,3 +79,12 @@ end $$;
 revoke all on function public.admin_founder_metrics(integer) from public, anon, authenticated;
 grant execute on function public.admin_founder_metrics(integer) to authenticated, service_role;
 comment on function public.admin_founder_metrics(integer) is 'Yalnızca admin. Kurucu paneli metrikleri; kişisel veri döndürmez; ölçülmeyen kalemler null döner.';
+
+-- Saklama: 90 günden eski olaylarda sözde-anonim kimlik silinir (olay sayımı kalır). pg_cron yoksa (yerel test) atlanır.
+do $do$
+begin
+ if exists(select 1 from pg_extension where extname='pg_cron') then
+  perform cron.unschedule(jobid) from cron.job where jobname='fuwu-product-events-retention';
+  perform cron.schedule('fuwu-product-events-retention', '17 3 * * *', $job$update public.product_events set user_id=null where user_id is not null and created_at < now() - interval '90 days'$job$);
+ end if;
+end $do$;

@@ -84,20 +84,23 @@ begin
  else raise exception 'transition_forbidden' using errcode='42501'; end if;
  update public.commerce_orders set status=next_status,payment_status=case when next_status='REFUND_PENDING' then 'REFUND_PENDING' else payment_status end,updated_at=now() where id=o.id;
  insert into public.audit_logs(actor_user_id,entity_type,entity_id,action,metadata) values(auth.uid(),'order',o.id,'trust.order.transition',jsonb_build_object('from',o.status,'to',next_status));
- return jsonb_build_object('status',next_status);
+ return jsonb_build_object('status',next_status,'cancelled_by',(select cancelled_by from public.commerce_orders where id=o.id));
 end $$;
 
 -- Admin: ustaların iptal sayısı (son 90 gün) — sık iptal eden usta yayın incelemesine alınır.
 create or replace function public.admin_provider_cancellations(p_days integer default 90)
 returns table(provider_id uuid, provider_name text, cancelled integer, completed integer)
-language sql stable security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+declare days integer := least(greatest(coalesce(p_days,90),1),365);
+begin
+ if (select auth.uid()) is null or not public.current_user_is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+ return query
  select p.id, p.name,
-  (select count(*)::int from public.commerce_orders o where o.provider_id=p.id and o.cancelled_by='provider' and o.updated_at >= now() - make_interval(days => least(greatest(coalesce(p_days,90),1),365))),
-  (select count(*)::int from public.commerce_orders o where o.provider_id=p.id and o.status='COMPLETED' and o.service_completed_at >= now() - make_interval(days => least(greatest(coalesce(p_days,90),1),365)))
+  (select count(*)::int from public.commerce_orders o where o.provider_id=p.id and o.cancelled_by='provider' and o.updated_at >= now() - make_interval(days => days)),
+  (select count(*)::int from public.commerce_orders o where o.provider_id=p.id and o.status='COMPLETED' and o.service_completed_at >= now() - make_interval(days => days))
  from public.providers p
- where (select auth.uid()) is not null and public.current_user_is_admin()
- and exists(select 1 from public.commerce_orders o where o.provider_id=p.id and o.cancelled_by='provider')
+ where exists(select 1 from public.commerce_orders o where o.provider_id=p.id and o.cancelled_by='provider')
  order by 3 desc limit 50;
-$$;
+end $$;
 revoke all on function public.admin_provider_cancellations(integer) from public, anon, authenticated;
 grant execute on function public.admin_provider_cancellations(integer) to authenticated, service_role;

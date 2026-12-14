@@ -16,7 +16,8 @@ async function handlePOST(request: NextRequest) {
   if (!body || !isProductEvent(body.event) || !CLIENT_PRODUCT_EVENTS.includes(body.event)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
   const { user, profile } = await getServerAuthContext().catch(() => ({ user: null, profile: null }));
   const role: ProductEventRole = !user ? "anonymous" : hasAdminRole(profile) ? "admin" : profile?.role === "provider" ? "provider" : "customer";
-  trackProductEvent({ event: body.event, role, userId: user?.id ?? null, category: body.category, district: body.district, source: body.source });
+  // Huni olaylarında kimlik tutulmaz: rol yeter (KVKK: sözde-anonim kimlik bile gereksizse yazılmaz).
+  trackProductEvent({ event: body.event, role, userId: null, category: body.category, district: body.district, source: body.source });
   return NextResponse.json({ ok: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
 }
 

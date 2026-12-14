@@ -19,7 +19,7 @@ export function PageViewTracker() {
     const district = search?.get("district") ?? (path.match(/^\/services\/[^/]+\/([^/]+)/)?.[1] ?? null);
     if (path === "/services" || path.startsWith("/services/")) trackProductFunnel("category_viewed", { category, district, source: "web" });
     else if (/^\/providers\/[^/]+/.test(path)) trackProductFunnel("provider_viewed", { source: "web" });
-    else if (path === "/login") trackProductFunnel("signup_started", { source: "web" });
+    else if (path === "/login" && !document.cookie.includes("sb-")) trackProductFunnel("signup_started", { source: "web" });
     else if (path === "/" && search?.get("fuwi") === "1") trackProductFunnel("ai_diagnosis_started", { source: "web" });
   }, [pathname, search]);
 

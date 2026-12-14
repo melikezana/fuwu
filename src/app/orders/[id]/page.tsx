@@ -36,8 +36,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     supabase.rpc("commerce_order_finance", { p_order_id: id }),
     supabase.from("reviews").select("id").eq("order_id", order.id).eq("user_id", user.id).maybeSingle(),
     isCustomer ? getReviewEligibility(order.provider_id, supabase) : Promise.resolve([]),
-    isCustomer ? getRebookHref(supabase, order) : Promise.resolve(undefined),
-    isCustomer ? getRescueHref(supabase, order).catch(() => `/services?district=${order.district_id}`) : Promise.resolve(undefined),
+    isCustomer && order.cancelled_by !== "provider" ? getRebookHref(supabase, order) : Promise.resolve(undefined),
+    isCustomer && (order.cancelled_by === "provider" || order.status === "DISPUTED") ? getRescueHref(supabase, order).catch(() => `/services?district=${order.district_id}`) : Promise.resolve(undefined),
     // Karşılıklı doğrulama: okunamazsa kutu gizlenir, sipariş ekranı etkilenmez.
     supabase.rpc("commerce_order_trust", { p_order_id: id }),
   ]);

@@ -140,7 +140,7 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (b.action === "report") {
     if (typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.length > 2000 || !["safety", "complaint", "appeal", "no_show", "unreachable"].includes(b.kind)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     const { data: caseId, error } = await db.rpc("trust_report_case", { p_order_id: id, p_kind: b.kind, p_reason: b.reason.trim() });
-    if (!error) { notifyAdminOfTrustCase(b.kind); trackProductEvent({ event: "support_requested", userId: user.id, orderId: id, source: b.kind }); }
+    if (!error) { notifyAdminOfTrustCase(b.kind); trackProductEvent({ event: "support_requested", role: b.kind === "appeal" ? "provider" : "customer", userId: user.id, orderId: id, source: b.kind }); }
     // Vaka numarası: müşteri destekle yazışırken kayda atıf yapabilsin (araştırma: "görüştük deyip çözmüyor" şikâyeti).
     return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true, caseNo: typeof caseId === "string" ? caseId.slice(0, 8).toUpperCase() : null }, { status: error ? 409 : 200 });
   }
@@ -170,7 +170,7 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     const status = String(result.data.status);
     const cancelling = status === "CANCELLED" || status === "REFUND_PENDING";
     // İptali kim yaptı: usta iptal ettiyse müşteriye Rescue (başka usta bul) bildirimi gider; genel iptal bildirimi gönderilmez.
-    const byProvider = cancelling && (await db.from("commerce_orders").select("cancelled_by").eq("id", id).maybeSingle()).data?.cancelled_by === "provider";
+    const byProvider = cancelling && "cancelled_by" in result.data && result.data.cancelled_by === "provider";
     if (byProvider) notifyRescue(id); else notifyOrderStatus(id, status, user.id, { awaitingCustomer });
     // Müşterinin işlemi (iptal, sorun, onay) ustaya da haber verilir; yakın randevu iptali SMS ile de gider.
     const providerEvent = awaitingCustomer || byProvider ? null : providerEventForStatus(status);

@@ -4,7 +4,7 @@ Sınıflandırma: **P0** güvenlik/veri kaybı/lansman engeli · **P1** temel ak
 Durum: AÇIK / KAPALI / KURUCU (yalnızca kurucu çözebilir) / KABUL (bilinçli karar).
 
 ## Envanter (gerçek, 15 Aralık)
-- Sayfalar: 63 (müşteri 24, usta 12, admin 18, yasal/kurumsal 9). API uçları: 49. Veritabanı tabloları: 62 (hepsinde RLS + açık politika). Migration: 110 (zincir 3 modda test ediliyor).
+- Sayfalar: 63 (`find src/app -name page.tsx`). API uçları: 51 (`route.ts`). Veritabanı tabloları: 64 `create table` (hepsinde RLS + açık politika; `audit-advisor-db-checks`). Migration: 110 (zincir 3 modda test ediliyor). E2E dosyası 18 (CI çıktısı: 45 koşum).
 - Yığın: Next.js 16.4.6 (Vercel sin1), Supabase (Postgres 17, Auth, Storage, pg_cron/pg_net), Expo SDK 58 müşteri uygulaması, Sentry, iyzico sandbox (canlı kapalı), Netgsm (anahtar girilmedi), OpenAI (anahtar üretimde).
 - Üretim bağımlılığı: 17 (0 açık), geliştirme: 26.
 

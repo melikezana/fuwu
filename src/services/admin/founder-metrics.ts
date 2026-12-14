@@ -10,7 +10,7 @@ export type FounderMetrics = {
   version: 1;
   days: number;
   users: { customers_registered: number; providers_registered: number; providers_verified: number; customers_active: number; providers_active: number };
-  funnel: { visitors_daily: { day: string; visitors: number }[]; events: Record<string, number>; bookings_started: number; bookings_confirmed: number; services_completed: number; cancelled: number; disputed: number; repeat_customers: number; completed_customers: number };
+  funnel: { events_daily: { day: string; events: number }[]; events: Record<string, number>; bookings_started: number; bookings_confirmed: number; services_completed: number; cancelled: number; disputed: number; repeat_customers: number; completed_customers: number };
   demand: { by_district: { district: string; total: number }[]; by_service: { service: string; total: number }[]; ai_demand: { category: string; total: number }[] };
   money: { gmv_minor: number; commission_minor: number; processor_fee_minor: number; pay_at_door_share: number; contribution_per_order_minor: number | null; ai_cost_minor: number | null; ad_spend_minor: number | null; cac_minor: number | null };
   timing: { avg_minutes_to_confirm: number | null; avg_minutes_departure_to_start: number | null };
@@ -25,12 +25,26 @@ export function parseFounderMetrics(data: unknown): FounderMetrics | null {
   const users = data.users, funnel = data.funnel, money = data.money, timing = data.timing, demand = data.demand;
   if (!["customers_registered", "providers_registered", "providers_verified", "customers_active", "providers_active"].every(key => count(users[key]))) return null;
   if (!["bookings_started", "bookings_confirmed", "services_completed", "cancelled", "disputed", "repeat_customers", "completed_customers"].every(key => count(funnel[key]))) return null;
-  if (!Array.isArray(funnel.visitors_daily) || !record(funnel.events)) return null;
+  if (!Array.isArray(funnel.events_daily) || !record(funnel.events)) return null;
   if (!["gmv_minor", "commission_minor", "processor_fee_minor", "pay_at_door_share"].every(key => count(money[key]))) return null;
-  if (!["contribution_per_order_minor", "ai_cost_minor", "ad_spend_minor", "cac_minor"].every(key => countOrNull(money[key]))) return null;
+  // Katkı negatif olabilir (pilotta komisyon %0 iken işlemci ücreti > 0): tam sayı yeter, işaret serbest.
+  if (!(money.contribution_per_order_minor === null || Number.isInteger(money.contribution_per_order_minor))) return null;
+  if (!["ai_cost_minor", "ad_spend_minor", "cac_minor"].every(key => countOrNull(money[key]))) return null;
   if (!["avg_minutes_to_confirm", "avg_minutes_departure_to_start"].every(key => timing[key] === null || typeof timing[key] === "number")) return null;
   if (!["by_district", "by_service", "ai_demand"].every(key => Array.isArray(demand[key]))) return null;
   return data as unknown as FounderMetrics;
+}
+
+export type ProviderCancellationRow = { provider_id: string; provider_name: string; cancelled: number; completed: number };
+/** Sık iptal eden ustalar (son 90 gün); yalnızca admin. Okunamazsa boş liste (panel "henüz veri yok" der). */
+export async function getProviderCancellations(days = 90): Promise<ProviderCancellationRow[]> {
+  const { supabase, user, profile } = await getServerAuthContext();
+  if (!supabase || !user || !hasAdminRole(profile)) return [];
+  try {
+    const { data, error } = await supabase.rpc("admin_provider_cancellations" as never, { p_days: days } as never).abortSignal(AbortSignal.timeout(8000));
+    if (error || !Array.isArray(data)) return [];
+    return (data as unknown[]).filter((row): row is ProviderCancellationRow => record(row) && typeof row.provider_id === "string" && typeof row.provider_name === "string" && count(row.cancelled) && count(row.completed));
+  } catch { return []; }
 }
 
 export async function getFounderMetrics(days = 30): Promise<FounderMetrics | null> {

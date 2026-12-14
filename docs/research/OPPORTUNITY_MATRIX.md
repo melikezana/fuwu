@@ -34,7 +34,7 @@ Durum sözlüğü: **CANLI** = fuwu.com.tr'de çalışıyor · **BU OTURUM** = 1
 1. **No-show (P1)** — yola çıkış Face ID (`order_depart_verifications`), hatırlatma (`commerce_claim_due_reminders` + pg_cron), Rescue (`cancelled_by`, `rescuePush`, "Başka Usta Bul"), admin `admin_provider_cancellations`. Ölçüm: `booking_cancelled{source=provider}` olayı.
 2. **Teklif ücreti (U-P1)** — yapısal; pazarlama mesajı: "Teklif verme, iş al." (`FUWU_30_DAY_GROWTH_PLAN.md`).
 3. **Sahte talep (U-P2)** — doğrulanmış müşteri kapısı `commerce_place_order` (e-posta/telefon doğrulaması); Fuwi usta sorularında anlatılıyor.
-4. **İşçilik / hasar (P4)** — tamamlanan siparişte "Sorun Bildir" 7 gün açık (CLAUDE.md kuralı: iki taraflı onay); vaka numarası (bu oturum).
+4. **İşçilik / hasar (P4)** — tamamlanan siparişte "Sorun Bildir" süresiz açık (iki taraflı onay); vaka numarası (bu oturum). 7 gün tekrar ziyaret vaadi KURUCU kararı.
 5. **Destek (P5)** — vaka numarası + 24 saat sözü (bu oturum); admin `/admin/verifications` kuyruğu; `support_requested` olayı kurucu panelinde.
 6. **Askı gerekçesi (U-P5)** — yayın incelemesi kayıtları; ustanın "appeal" vakası; admin makbuzu (`admin_provider_action_receipts`).
 7. **Haksız puan (U-P4)** — yorum = tamamlanmış sipariş; usta puanı (`customer_ratings`). PLANLI: usta yanıtı (S).

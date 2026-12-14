@@ -95,7 +95,24 @@ export async function distanceContractChecks(db, checks) {
   await as('authenticated',owner);
   await fails("select commerce_transition_order($1,'CANCELLED')",[started.id],/transition_forbidden/);
   await as('authenticated',customer);
-  assert.deepEqual((await db.query("select * from admin_provider_cancellations(90)")).rows,[],'non-admin gets nothing from the cancellation report');
+  await fails("select * from admin_provider_cancellations(90)",[],/forbidden/);
+  // Ödenmiş sipariş: usta iptali iadeye düşer. Ekip üyesi iptal edemez. Admin raporu usta başına iptal sayar.
+  const paidSlots=(await db.query('select * from commerce_slots($1,$2,$3)',[offer,await day(26),district])).rows;
+  const paid=await place(paidSlots[0].starts_at,false);
+  await as('postgres');await db.query("update commerce_orders set payment_status='PAID' where id=$1",[paid.id]);
+  const crewUser=randomUUID();await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'dc-crew@example.invalid',now())",[crewUser]);
+  const memberId=await scalar("insert into provider_team_members(provider_id,user_id,display_name,status,joined_at,created_by) values($1,$2,'TEST Çırak','active',now(),$3) returning id",[pid,crewUser,owner]);
+  await db.query("insert into order_crew_assignments(order_id,member_id,assigned_by) values($1,$2,$3)",[paid.id,memberId,owner]);
+  await as('authenticated',crewUser);
+  await fails("select commerce_transition_order($1,'CANCELLED')",[paid.id],/transition_forbidden/);
+  await as('authenticated',owner);
+  const paidCancel=await scalar("select commerce_transition_order($1,'CANCELLED')",[paid.id]);
+  assert.equal(paidCancel.status,'REFUND_PENDING');assert.equal(paidCancel.cancelled_by,'provider');
+  await as('postgres');
+  const adminUser=randomUUID();await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'dc-admin@example.invalid',now())",[adminUser]);await db.query("update profiles set role='admin' where id=$1",[adminUser]);
+  await as('authenticated',adminUser);
+  const report=(await db.query("select * from admin_provider_cancellations(90)")).rows.find(r=>r.provider_id===pid);
+  assert.equal(report?.cancelled,2,'admin report counts provider cancellations');
   checks.push('FUWU Rescue: the provider can cancel a confirmed job before it starts; cancelled_by and an audit row are recorded, the customer can see who cancelled, and started jobs cannot be cancelled');
  } finally {
   await db.query('reset role');
