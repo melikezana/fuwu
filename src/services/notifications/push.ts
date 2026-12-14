@@ -37,6 +37,17 @@ export function orderStatusPush(status: string, serviceName: string, orderId: st
   }
 }
 
+/** FUWU Rescue: usta randevuyu iptal etti; müşteri aynı hizmet için başka usta seçer. */
+export function rescuePush(serviceName: string, orderId: string): PushMessage {
+  return { title: "Ustan randevuyu iptal etti", body: `${shortService(serviceName)} için başka bir usta seçebilirsin; ücret alınmadı. Dokun, yeni usta bul.`, data: { orderId, path: `/siparis/${orderId}` } };
+}
+export function notifyRescue(orderId: string) {
+  runLater(async () => {
+    const order = await orderParties(orderId);
+    if (order) await sendToUser(order.customer_id, rescuePush(order.service_name, orderId));
+  });
+}
+
 /** Usta işi bitirdi dedi: müşteriden onay istenir. */
 export function awaitingConfirmationPush(serviceName: string, orderId: string): PushMessage {
   return { title: "Usta işi bitirdi", body: `${shortService(serviceName)} işini kontrol et ve onayla.`, data: { orderId, path: `/siparis/${orderId}` } };

@@ -1,5 +1,6 @@
 "use server";
 
+import { trackProductEvent } from "@/services/analytics/product-events";
 import {
   AuthError,
   errorCodes,
@@ -20,6 +21,7 @@ export async function submitProviderApplicationAction(
 ): Promise<ProviderApplicationSubmitActionResult> {
   try {
     const result = await submitProviderApplication(input);
+    trackProductEvent({ event: "provider_onboarding_completed", role: "provider", source: "application" });
 
     return {
       ok: true,

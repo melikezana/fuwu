@@ -32,6 +32,7 @@ try {
     ['GET','/api/account/favorites',401],
     ['GET','/api/cron/commerce-expiry',401],
     ['POST','/api/cron/order-reminders',503],
+    ['POST','/api/analytics/event',400,{event:'password_typed'}],
     ['GET','/api/admin/orders/'+uuid+'/live',403],
     ['POST','/api/commerce/orders',403,{},'https://foreign.invalid'],
     ['POST','/api/auth/logout',403,{},'https://foreign.invalid'],
@@ -47,6 +48,9 @@ try {
     assert.doesNotMatch(JSON.stringify(payload),/PGRST|SQLSTATE|postgres|service_role|checkout_token|offline-build-only/i);
     report.checks.push({method,path,status,passed:true});
   }
+  // Geçerli huni olayı anahtarsız build'de de kabul edilir (202) ve yazma arka planda, yanıt kişisel veri içermez.
+  { const response=await fetch(base+'/api/analytics/event',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({event:'category_viewed',category:'tesisat'}),redirect:'manual'});
+    assert.equal(response.status,202,'POST /api/analytics/event valid event');assert.match(response.headers.get('cache-control')??'',/no-store/);report.checks.push({method:'POST',path:'/api/analytics/event',status:202,passed:true}); }
   for(const endpoint of ['/api/commerce/orders','/api/commerce/payment-callback','/api/support/messages']) {
     const response=await fetch(base+endpoint,{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({data:'x'.repeat(65536)}),redirect:'manual'});
     assert.equal(response.status,413);report.checks.push({method:'POST',path:endpoint,status:413,passed:true});

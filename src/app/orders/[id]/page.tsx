@@ -8,7 +8,7 @@ import { OrderView } from "@/components/commerce/OrderView";
 import type { OrderFinance } from "@/lib/commerce/finance";
 import type { CommerceOrder, OrderEvent } from "@/lib/commerce/types";
 import { getReviewEligibility } from "@/services/reviews";
-import { getRebookHref } from "@/services/commerce/order-cards";
+import { getRebookHref, getRescueHref } from "@/services/commerce/order-cards";
 import type { OrderTrustData } from "@/components/commerce/OrderTrust";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sipariş Takibi", robots: { index: false, follow: false } };
@@ -30,13 +30,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   }
   const isCustomer = order.customer_id === user.id;
   // Tüm okumalar tek turda ve paralel: tüm kataloğu çekmek yerine yalnızca bu siparişin ustasına bakılır.
-  const [{ data: events }, { data: provider }, { data: finance }, { data: review }, eligibility, rebookHref, trustResult] = await Promise.all([
+  const [{ data: events }, { data: provider }, { data: finance }, { data: review }, eligibility, rebookHref, rescueHref, trustResult] = await Promise.all([
     supabase.from("order_status_events").select("*").eq("order_id", id).order("created_at"),
     supabase.from("providers").select("id").eq("id", order.provider_id).eq("user_id", user.id).maybeSingle(),
     supabase.rpc("commerce_order_finance", { p_order_id: id }),
     supabase.from("reviews").select("id").eq("order_id", order.id).eq("user_id", user.id).maybeSingle(),
     isCustomer ? getReviewEligibility(order.provider_id, supabase) : Promise.resolve([]),
-    isCustomer ? getRebookHref(supabase, order) : Promise.resolve(undefined),
+    isCustomer && order.cancelled_by !== "provider" ? getRebookHref(supabase, order) : Promise.resolve(undefined),
+    isCustomer && (order.cancelled_by === "provider" || order.status === "DISPUTED") ? getRescueHref(supabase, order).catch(() => `/services?district=${order.district_id}`) : Promise.resolve(undefined),
     // Karşılıklı doğrulama: okunamazsa kutu gizlenir, sipariş ekranı etkilenmez.
     supabase.rpc("commerce_order_trust", { p_order_id: id }),
   ]);
@@ -44,5 +45,5 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const crew = crewData && typeof crewData === "object" ? { name: String((crewData as { name: unknown }).name), faceReady: Boolean((crewData as { face_ready: unknown }).face_ready) } : null;
   const trust = !trustResult.error && trustResult.data && typeof trustResult.data === "object" && !Array.isArray(trustResult.data) ? trustResult.data as unknown as OrderTrustData : null;
   let paymentReady = false; try { assertSandbox(); paymentReady = isSupabaseServiceRoleConfigured; } catch { /* Sandbox is explicitly unavailable. */ }
-  return <OrderView order={order} events={events ?? []} completionCode={null} isProvider={Boolean(provider) && order.customer_id !== user.id} readOnly={order.customer_id !== user.id && !provider} paymentReady={paymentReady} finance={finance as unknown as OrderFinance | null} hasReview={Boolean(review)} reviewEligible={eligibility.some(source => source.kind === "order" && source.id === order.id)} trust={trust} rebookHref={rebookHref} placed={query.siparis === "alindi"} crew={crew} />;
+  return <OrderView order={order} events={events ?? []} completionCode={null} isProvider={Boolean(provider) && order.customer_id !== user.id} readOnly={order.customer_id !== user.id && !provider} paymentReady={paymentReady} finance={finance as unknown as OrderFinance | null} hasReview={Boolean(review)} reviewEligible={eligibility.some(source => source.kind === "order" && source.id === order.id)} trust={trust} rebookHref={rebookHref} rescueHref={rescueHref} placed={query.siparis === "alindi"} crew={crew} />;
 }

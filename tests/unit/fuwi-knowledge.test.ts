@@ -34,6 +34,8 @@ describe("Fuwi · FUWU bilgi tabanı", () => {
     expect(ask("Face ID ne işe yarıyor?")?.analysis.summary).toMatch(/yola çıkmadan/);
     expect(ask("usta istiyorum ne zaman gelir")?.analysis.likelyIssue).not.toBe("Usta: işler nasıl gelir");
     expect(ask("Ustam ne zaman gelir")?.analysis.likelyIssue).not.toBe("Usta: işler nasıl gelir");
+    expect(ask("usta gelmedi ne yapacağım")?.analysis.likelyIssue).toBe("Usta gelmezse / iptal ederse");
+    expect(ask("ustam randevuyu iptal etti")?.analysis.summary).toMatch(/Başka Usta Bul/);
   });
 
   it("FUWU'yu vizyonuyla anlatır, usta belgelerini sayar, olmayan özelliği vaat etmez", () => {

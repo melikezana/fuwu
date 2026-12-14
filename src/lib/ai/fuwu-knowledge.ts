@@ -108,6 +108,13 @@ export const fuwuFacts: Fact[] = [
     patterns: [/giris yapamiyorum|(kod|sms|mail|e-?posta)\w*.{0,15}(gelmiyor|gelmedi|ulasmadi)|nasil (uye|kayit|giris)|uye ol|hesap (ac|olustur)|sifre(m|mi)?\b/, /hesab(im|imi|i)?\b.{0,15}(sil|kapat|dondur)|(uyelik|uyelig)\w*.{0,10}(cik|sil|iptal|kapat)|kisisel veri|kvkk/],
   },
   {
+    id: "rescue",
+    topic: "Usta gelmezse / iptal ederse",
+    answer: () => "Usta gelemeyecekse randevuyu işe başlamadan iptal eder; sana anında haber gelir, ücret alınmaz ve sipariş ekranındaki “Başka Usta Bul” ile aynı hizmet için ilçende takvimi açık başka ustaları seçersin. Usta haber vermeden gelmediyse sipariş ekranından “Sorun Bildir › Usta gelmedi” de; destek kaydı açılır, ekibimiz ustayla görüşür ve sana döner. Sık iptal eden ustalar yayından incelemeye alınır.",
+    action: ordersAction,
+    patterns: [/usta\w*.{0,15}(gelmedi|gelmezse|gelmiyor|gelmedi mi|ortada yok|ektı|ekti|iptal et(ti|erse))/, /(randevu|is)\w*.{0,15}(iptal edildi|iptal etti|ekildi)\b/],
+  },
+  {
     id: "cancel",
     topic: "İptal ve saat değişikliği",
     answer: pay => `Usta hizmete başlayana kadar siparişini Siparişlerim'den ücretsiz iptal edebilirsin. Saati değiştirmek istersen sipariş ekranından ustana yaz; uymazsa iptal edip yeni bir saat seçebilirsin. ${pay.cancelMoney}`,

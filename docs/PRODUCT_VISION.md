@@ -1,0 +1,3 @@
+# FUWU — Ürün Vizyonu
+İstanbul'da evin her işi tek dokunuşla, güvenle çözülsün. Müşteri teklif toplamaz: hizmeti sabit fiyatla, ustanın gerçek takviminden satın alır. Usta teklif parası ödemez; yalnızca tamamlanan işten komisyon (pilotta %0). Güven üç katman: belgeyle doğrulanmış usta, Face ID (yola çıkış + kapı), yan yana konumda açılan kapı kodu. İlk pazar Kozyatağı; Türkiye için optimize, Avrupa'ya açılabilir mimari. Değişmezler: sahte veri yok, "Ne lazım?" ana sayfada kalır, ek ücret onaysız çıkmaz, iş bitmeden ödeme yok.
+Kurucu: Melike Dağkesen — genç girişimci; toplumsal fayda ve kadınların görünürlüğü.

@@ -1,5 +1,6 @@
 "use client";
 
+import { trackProductFunnel } from "@/services/analytics";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -383,6 +384,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     const withPhoto = Boolean(photoRef.current) && !expect;
     const text = typed || (withPhoto ? t.photoAsk : "");
     if (!text || busy) return;
+    trackProductFunnel("ai_diagnosis_started", { district: districtName || null, source: withPhoto ? "photo" : "text" });
     speaker.stop();
     setDraft("");
     const last = turns[turns.length - 1];

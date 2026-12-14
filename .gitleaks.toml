@@ -1,0 +1,15 @@
+# FUWU gitleaks ayarı: varsayılan kurallar + bilinen test/sahte değerler.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Yalnızca izole testlerde kullanılan sahte anahtarlar ve yerel Supabase sabitleri"
+paths = [
+  '''e2e/fixtures/.*''',
+  '''scripts/.*-db-checks\.mjs''',
+]
+regexes = [
+  '''isolated-local-only''',
+  '''test-credential-[a-z0-9-]+''',
+  '''pQECAyYgASFYIAAAAAAAAAAAAA[A-Z]+''',
+]

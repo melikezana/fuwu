@@ -1,3 +1,4 @@
+import { trackProductEvent } from "@/services/analytics/product-events";
 import { createHash } from "crypto";
 import { detectAssistantIntent, injectionGuardAnalysis } from "@/lib/ai/intents";
 import { NextRequest, NextResponse } from "next/server";
@@ -1022,6 +1023,8 @@ export async function POST(request: NextRequest) {
     const parsedAnalysis = await analyzeWithConfiguredModels(parsedRequest, knowledge);
 
     const analysis = applySafetyOverrides(parsedAnalysis, parsedRequest);
+    // Ürün analitiği: yalnızca kategori ve ilçe; mesaj metni ya da fotoğraf hiçbir zaman gönderilmez.
+    trackProductEvent({ event: "ai_diagnosis_completed", category: analysis.category, district: parsedRequest.district, source: analysis.urgency });
     const providers =
       analysis.providerSearchRecommended &&
       analysis.professionalNeeded &&

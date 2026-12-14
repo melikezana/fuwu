@@ -1,0 +1,2 @@
+# FUWU — Tasarım Sistemi
+Kaynak: `design-system/fuwu/MASTER.md` + `src/styles/globals.css` belirteçleri (turuncu `--fuwu-orange`, lacivert `--fuwu-navy`, krem zemin, Inter). Ortak bileşenler `src/components/ui`; sayfa özel renk/piksel/`!important` yok. Responsive 320–2560; sabit alt gezinme altında içerik kalmaz (`:has()` padding). Erişilebilirlik WCAG 2.1 AA (axe CI), dokunma hedefi ≥ 44 px, odak halkası `--focus-ring`. Durumlar: yükleniyor/skeleton, boş, hata, başarı, çevrimdışı (PWA). Görsel regresyon temelleri `tests/quality/__screenshots__`.
