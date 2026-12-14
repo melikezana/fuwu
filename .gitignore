@@ -71,3 +71,6 @@ storybook-static
 # Elle uygulanan yama dosyaları depoya girmesin.
 /*.patch
 next-env.d.ts
+
+# Kalite kapısı çıktıları (CI kanıt olarak yükler; depoya girmez)
+artifacts/qa/

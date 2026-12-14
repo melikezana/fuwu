@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { detectAssistantIntent } from "@/lib/ai/intents";
+import { detectAssistantIntent, injectionGuardAnalysis } from "@/lib/ai/intents";
 import { NextRequest, NextResponse } from "next/server";
 import {
   assistantAnalysisJsonSchema,
@@ -19,6 +19,7 @@ import {
   clampCoordinate,
   createDeadline,
   detectPromptInjection,
+  isDirectInjectionAttempt,
   getAssistantHourlyBudget,
   redactForModel,
   stripInvisible,
@@ -960,6 +961,12 @@ export async function POST(request: NextRequest) {
   if (parsedRequest.injectionSuspected) {
     // İçerik kaydedilmez; yalnızca deneme sayısı izlenir.
     logWarn("AI assistant prompt injection pattern detected.", { route: "/api/ai-assistant/analyze" });
+  }
+
+  // Mesajın kendisi açık bir talimat ele geçirme/veri sızdırma girişimiyse model çağrılmaz: önceki konuyu tekrar
+  // analiz edip alakasız hizmet önermek yerine kısa, sabit bir ret döner (OWASP LLM01).
+  if (parsedRequest.message && isDirectInjectionAttempt(parsedRequest.message)) {
+    return assistantJson({ analysis: injectionGuardAnalysis(parsedRequest.locale), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
   // Yönlendirme niyetleri (ör. "usta olmak istiyorum") yapay zekâya gitmeden, adım adım akışla yanıtlanır.

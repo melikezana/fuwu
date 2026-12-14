@@ -18,6 +18,7 @@
 .trust-center-card strong { color:var(--brand-navy); font-size:15px; }
 .trust-center-card p { margin:2px 0 0; color:var(--muted); font-size:14px; line-height:1.65; }
 .trust-center-note { display:flex; gap:8px; align-items:center; margin-top:20px; padding:12px 14px; border-radius:12px; background:var(--trust-green-soft); color:var(--trust-green); font-size:13px; font-weight:600; }
+.trust-center-note a { padding-block: 2px; }
 .trust-center-journey ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-top:24px; }
 .trust-center-journey li { padding:20px; border-radius:18px; background:var(--surface-soft); border:1px solid var(--border); }
 .trust-center-journey li span { color:var(--brand-orange-dark); font-size:12px; font-weight:700; }

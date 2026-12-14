@@ -1,5 +1,5 @@
 // Fuwu: bir kullaniciyi admin yapar. supabase-js / WebSocket gerektirmez.
-// Kullanim:  node make-admin.mjs eposta@ornek.com
+// Kullanim:  node scripts/make-admin.mjs eposta@ornek.com
 import { existsSync, readFileSync } from "node:fs";
 
 function loadEnv(file) {
@@ -22,7 +22,7 @@ const email = (process.argv[2] || process.env.ADMIN_SEED_EMAIL || "").trim().toL
 const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
-if (!email) { console.error("HATA: e-posta ver. Ornek: node make-admin.mjs alidgn0830@gmail.com"); process.exit(1); }
+if (!email) { console.error("HATA: e-posta ver. Ornek: node scripts/make-admin.mjs eposta@ornek.com"); process.exit(1); }
 if (!url || !key) { console.error("HATA: .env.local icinde NEXT_PUBLIC_SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY dolu olmali."); process.exit(1); }
 
 const authHeaders = { apikey: key, Authorization: `Bearer ${key}` };

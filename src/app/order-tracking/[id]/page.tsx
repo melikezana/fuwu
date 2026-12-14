@@ -356,7 +356,7 @@ export default async function OrderTrackingPage({ params }: OrderTrackingPagePro
     <main className="min-h-screen bg-[var(--surface-soft)]">
       <header className="border-b border-[var(--border)] bg-white">
         <Container className="flex min-h-16 items-center justify-between gap-4">
-          <Link href={appRoutes.home} aria-label="FUWU ana sayfasına git">
+          <Link href={appRoutes.home}>
             <FuwuLogo size="sm" />
           </Link>
           <Button href={appRoutes.accountRequests} variant="secondary">

@@ -2,6 +2,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { CurrentUserProfile } from "@/types/auth";
+// Oturum çerezi yoksa ziyaretçi anonimdir: sunucuya sorup 401 almak (her sayfada konsol hatası, gereksiz istek,
+// paylaşılan mobil IP'lerde istek sınırına takılma) yerine hiç sormayız. Middleware de aynı ölçütü kullanır.
+function hasSessionCookie() {
+  return document.cookie.split(";").some(part => { const name = part.trim().split("=")[0]; return name.startsWith("sb-") && name.includes("auth-token"); });
+}
 const Context = createContext<{ profile: CurrentUserProfile | null; loading: boolean }>({ profile: null, loading: true });
 export function SessionProfileProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -15,6 +20,10 @@ export function SessionProfileProvider({ children }: { children: ReactNode }) {
       if (pending) return pending;
       pending = (async () => {
         try {
+          if (!hasSessionCookie()) {
+            if (!disposed) setState({ profile: null, loading: false });
+            return;
+          }
           const response = await fetch("/api/auth/user", { cache: "no-store", signal: controller.signal });
           const body = response.ok ? await response.json() : null;
           const profile = body?.authenticated && body.profile ? body.profile : null;

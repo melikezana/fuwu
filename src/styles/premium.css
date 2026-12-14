@@ -88,6 +88,8 @@
 .premium-login-intro > p:last-child { font-size: 14px; color: var(--muted); line-height: 1.8; margin-top: 12px; }
 :is(.home-secondary-actions a,.favorite-button):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
 @media (max-width: 1023px) {
+  /* Login fotoğrafı yalnızca iki sütunlu masaüstünde; tablette formu 560 px aşağı itmesin (Image sizes ile aynı eşik). */
+  .premium-login-visual { display: none; }
 }
 @media (max-width: 767px) {
   .booking-service-heading { gap: 14px; margin-top: 0; }
@@ -103,7 +105,6 @@
   .fusion-customer-hub > .fusion-tabs a { flex: 0 0 auto; padding-inline: 14px; font-size: 12px; }
   .provider-panel-navigation { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; }
   .provider-panel-navigation > a { flex-shrink: 0; white-space: nowrap; }
-  .premium-login-visual { display: none; }
   .premium-login-intro h1 { font-size: 29px; }
   .premium-login :is(input,select,textarea) { font-size: 16px; }
   .booking-step-heading h2 { scroll-margin-top: 84px; }
