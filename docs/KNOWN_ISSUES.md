@@ -22,6 +22,7 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 | 3 | Gerçek kullanıcı (CrUX) verisi yok | KABUL | Trafik az; Search Console doğrulaması KURUCU |
 | 4 | PWA'da eklenmiş ikon güncellenmiyor | KABUL | Tarayıcı davranışı; uygulama yeniden eklenince düzelir |
 | 5 | Yapay zekâ maliyeti ölçülmüyor (token/istek) | AÇIK | `ai_analyses` token kolonu + kurucu paneli; önce OpenAI usage alanı loglanmalı |
+| 6 | İki işçili e2e koşusu `next dev` Fast Refresh yüzünden ara ara farklı testte dalgalanıyor (seri koşu her seferinde 46/46) | AÇIK | Üretim derlemesiyle koşma denendi (d600d59): auth OTP yakalama ve çift `select[name=category]` gibi dev'e özgü varsayımlar kırıldı → geri alındı. Çözüm: testleri prod moduna uyarlayıp runner'ı `next start`'a taşımak (ayrı PR) |
 
 ## P3
 | # | Sorun | Durum | Not |
