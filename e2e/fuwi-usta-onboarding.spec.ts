@@ -63,11 +63,12 @@ test("Fuwi usta başvurusu: sohbetten uçtan uca, admin listesinde ve kurucu bil
 
     // Admin başvuruyu görür ve dosyasını açar.
     await a.goto("/admin/provider-applications");
-    await expect(a.getByText("E2E Sentetik Usta").first()).toBeVisible({ timeout: 30_000 });
+    // Liste masaüstünde tablo, mobilde kart çizer; görünür olan eşleşme alınır.
+    await expect(a.getByText("E2E Sentetik Usta").locator("visible=true").first()).toBeVisible({ timeout: 30_000 });
     await a.goto(`/admin/provider-applications/${application.data!.id}`);
     await expect(a.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
     await a.goto("/account/notifications");
-    await expect(a.getByText("Yeni usta başvurusu").first()).toBeVisible({ timeout: 30_000 });
+    await expect(a.getByText("Yeni usta başvurusu").locator("visible=true").first()).toBeVisible({ timeout: 30_000 });
   } finally {
     await Promise.all([uCtx.close(), aCtx.close()]);
   }
