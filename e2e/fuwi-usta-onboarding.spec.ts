@@ -58,8 +58,8 @@ test("Fuwi usta başvurusu: sohbetten uçtan uca, admin listesinde ve kurucu bil
     }
     await expect(consent).toBeVisible({ timeout: 45_000 });
     await consent.click();
-    await expect(u.getByText(/Başvurun alındı/)).toBeVisible({ timeout: 45_000 });
-    await expect(u.getByText(/Belgelerini yükle/)).toBeVisible({ timeout: 30_000 });
+    await expect(u.getByText(/Başvurun alındı/).first()).toBeVisible({ timeout: 45_000 });
+    await expect(u.getByText(/Belgelerini yükle/).first()).toBeVisible({ timeout: 30_000 });
     expect(apiFailures, "usta yolunda sunucu hatası yok").toEqual([]);
 
     // Veritabanı: başvuru bekliyor; adminlere bildirim yazıldı.
