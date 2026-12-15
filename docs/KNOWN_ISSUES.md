@@ -29,9 +29,14 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 |---|---|---|---|
 | 1 | Geliştirme bağımlılığı glob/minimatch (storybook, eslint) 2 orta seviye uyarı | KABUL | Üretim paketine girmiyor; CI yalnızca high/critical'da kırılır |
 | 2 | Eski geçici dal `gorsel-temel/kalite-denetimi` | KURUCU | API ile dal silme engelli |
-| 3 | Yorum için usta yanıtı yok | AÇIK | Araştırma U-P4; küçük iş |
-| 4 | Varış penceresi (ör. 10:00–10:30) gösterilmiyor | AÇIK | Canlı ETA var; pencere metni planlı |
+| 3 | Yorum için usta yanıtı yok | KAPANDI | PR #50: `review_reply`, usta panelinde form, profilde görünür |
+| 4 | Varış penceresi (ör. 10:00–10:30) gösterilmiyor | KAPANDI | PR #50: sipariş ekranında CONFIRMED iken HH:MM–HH:MM+30 |
 | 5 | Mobil uygulamada usta ekranları yok (usta web paneli kullanır) | KABUL | Pilot kararı |
+| 6 | Usta yorum yanıtı için admin moderasyon RPC'si yok (yanıt anında yayımlanır) | AÇIK | PR #50 denetimi; `admin_clear_review_reply(uuid, reason)` + matris kaydı planlı |
+| 7 | `ai_usage` yalnızca başarılı yanıtta yazılır; `ai-output-invalid` (200 ama JSON yok) çağrıları maliyete girmez; Anthropic cache_creation giriş fiyatından sayılır (gerçek 1,25×) | AÇIK | PR #50 denetimi; küçük eksik sayım |
+| 8 | Bakım hatırlatması `sent_at` gönderimden önce yazılır; push başarısız olsa da "gönderildi" görünür (order_reminders ile aynı desen) | AÇIK | `sendToUser` sonucuna göre `sent_at` geri alma RPC'si planlı |
+| 9 | `fuwu_private.kick_maintenance_reminders` `order_reminder_endpoint` ayarının `/api/cron/order-reminders` ile bitmesine bağlı; pg_cron izole testte yok | KABUL | Ayar değişirse sessiz no-op; prod'da job aktif doğrulandı |
+| 10 | `home_maintenance_reminders`, `ai_usage`, yeni RPC'ler `Database` tiplerinde yok (`as never`) | AÇIK | Tip üretimi ayrı PR |
 
 ## Kurucu engel listesi
 - Şirket → iyzico canlı → kart tahsilatı/emanet/iade matrisi.
