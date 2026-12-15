@@ -19,7 +19,7 @@ const turkishKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> 
   ["plumbing", ["tesisat", "musluk", "batarya", "lavabo", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "klozet", "rezervuar", "sifon", "boru", "petek", "kalorifer", "radyator", "sofben", "su kacir", "su damli"]],
   ["white_goods", ["klima", "kombi", "camasir makinesi", "bulasik makinesi", "buzdolabi", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator"]],
   ["locksmith", ["kilit", "kilid", "anahtar", "kapida kaldim", "kapi acma", "cilingir", "barel", "kapi kilitli"]],
-  ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kir", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "kuf"]],
+  ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kirli", "kirlen", "kir pas", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "kuf"]],
   ["painting", ["boya", "badana", "duvar", "rotus", "alci", "tavan lekesi", "dokulme", "macun"]],
   ["furniture", ["mobilya", "montaj", "duvara as", "dolap", "gardirop", "ikea", "kurulum", "raf", "masa kurulumu", "tv duvara"]],
   ["moving", ["nakliye", "tasima", "tasinma", "tasit", "tasinacak", "esya tasi", "evden eve", "koli"]],
@@ -198,7 +198,7 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
       ? "Anlattığın durum acil bir risk içerebilir. Önce kendi güvenliğini sağla."
       : known
         ? `Anlattıklarına göre bu bir “${issueByCategory[category].toLocaleLowerCase("tr-TR")}” gibi görünüyor. Aşağıdaki adımlar güvenle başlamanı sağlar; kesin değerlendirmeyi usta yerinde yapar.`
-        : "Sorunu tam anlayamadım. Biraz daha ayrıntı yazarsan ya da fotoğraf eklersen doğru hizmete yönlendirebilirim.",
+        : "Tam anlayamadım. Evde ne lazım? Tesisat, elektrik, temizlik, boya, montaj, klima ve beyaz eşya, çilingir, nakliye, halı yıkama ya da bahçe işi varsa bir cümleyle anlat ya da fotoğraf ekle.",
     likelyIssue: emergency ? "Acil güvenlik riski olabilir (gaz, elektrik, su veya yapı)" : issueByCategory[category],
     category,
     urgency: emergency ? "emergency" : known ? "medium" : "low",
@@ -215,7 +215,7 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
       : null,
     followUpQuestions: known
       ? ["Sorun ne zamandan beri var?", "Hangi ilçedesin?", "Bir fotoğraf ekleyebilir misin?"]
-      : ["Sorun evin hangi bölümünde (mutfak, banyo, elektrik, kapı…)?", "Ne görüyorsun ya da ne duyuyorsun?", "Bir fotoğraf ekleyebilir misin?"],
+      : ["Evde ne lazım? Tesisat, elektrik, temizlik, boya, montaj, klima, çilingir, nakliye ya da bahçe… bir cümleyle anlat ya da fotoğraf ekle.", "Ne görüyorsun ya da ne duyuyorsun?"],
     providerSearchRecommended: known && !emergency,
   };
 }

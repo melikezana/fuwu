@@ -2,6 +2,9 @@
 
 Yalnızca senin yapabileceğin işler; sıra önem sırasıdır. Hiçbiri için bana anahtar/şifre yazma — panellere kendin gir.
 
+## Bugün
+0. **Fuwi'nin yapay zekâsı kapalı (15 Aralık 18:55 tespit):** Admin › Sağlık panelinde OpenAI "kredi/kota bitmiş", Anthropic "anahtar geçersiz (401)". Fuwi şu an kural tabanlı yedek modda çalışıyor (fotoğraf analizi ve serbest metin anlayışı yok). Yapılacak: OpenAI panelinde faturalandırmaya kredi ekle **ya da** Anthropic'ten yeni anahtar alıp Vercel › Environment Variables › `ANTHROPIC_API_KEY` olarak yapıştır ve "Redeploy" yap. Admin › Sağlık › "Yapay zekâyı dene" ile doğrula. Anahtarı bana yazma.
+
 ## Bu hafta
 1. **Usta arzı (en kritik):** Kozyatağı'nda saha ziyareti; usta QR kartı (`/tmp/qr/fuwu-usta-qr.png` → `?fuwi=usta`). Hedef ilk 10 başvuru. Yayına alma admin'den (belge incelemesi).
 2. **Netgsm:** Admin › Ayarlar'da SMS/arama anahtarlarını gir → SMS OTP ve maskeli arama açılır.

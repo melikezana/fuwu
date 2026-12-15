@@ -17,6 +17,9 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 ## P2
 | # | Sorun | Durum | Not |
 |---|---|---|---|
+| # | Sorun | Durum | Not |
+|---|---|---|---|
+| 7 | Production'da iki yapay zekâ sağlayıcısı da kapalı (OpenAI kota, Anthropic 401) → Fuwi yedek modda; kapsam dışı istekler "evin hangi bölümünde?" diye soruyordu | KISMEN | Kapsam dışı istekler artık sağlayıcıdan bağımsız sabit yanıt alır (`src/lib/ai/scope.ts`); sağlayıcıyı açmak KURUCU (FUWU_FOUNDER_ACTIONS #0) |
 | 1 | /services görsel teslimi: Lighthouse "image delivery" ~325 KiB tasarruf (kart görselleri) | AÇIK | Performans 100 olsa da yavaş 4G'de veri; next/image `sizes` ayarı ve WebP/AVIF kaynak kontrolü |
 | 2 | Render-blocking istek ~410 ms (Google Fonts) | AÇIK | `next/font` ile self-host; CLS 0 korunmalı |
 | 3 | Gerçek kullanıcı (CrUX) verisi yok | KABUL | Trafik az; Search Console doğrulaması KURUCU |
@@ -32,7 +35,7 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 | 3 | Yorum için usta yanıtı yok | KAPANDI | PR #50: `review_reply`, usta panelinde form, profilde görünür |
 | 4 | Varış penceresi (ör. 10:00–10:30) gösterilmiyor | KAPANDI | PR #50: sipariş ekranında CONFIRMED iken HH:MM–HH:MM+30 |
 | 5 | Mobil uygulamada usta ekranları yok (usta web paneli kullanır) | KABUL | Pilot kararı |
-| 6 | Usta yorum yanıtı için admin moderasyon RPC'si yok (yanıt anında yayımlanır) | AÇIK | PR #50 denetimi; `admin_clear_review_reply(uuid, reason)` + matris kaydı planlı |
+| 6 | Usta yorum yanıtı için admin moderasyon RPC'si yok (yanıt anında yayımlanır) | KAPANDI | `admin_clear_review_reply` + Admin › Yorumlar "Yanıtı kaldır" (yorum kalır, audit) |
 | 7 | `ai_usage` yalnızca başarılı yanıtta yazılır; `ai-output-invalid` (200 ama JSON yok) çağrıları maliyete girmez; Anthropic cache_creation giriş fiyatından sayılır (gerçek 1,25×) | AÇIK | PR #50 denetimi; küçük eksik sayım |
 | 8 | Bakım hatırlatması `sent_at` gönderimden önce yazılır; push başarısız olsa da "gönderildi" görünür (order_reminders ile aynı desen) | AÇIK | `sendToUser` sonucuna göre `sent_at` geri alma RPC'si planlı |
 | 9 | `fuwu_private.kick_maintenance_reminders` `order_reminder_endpoint` ayarının `/api/cron/order-reminders` ile bitmesine bağlı; pg_cron izole testte yok | KABUL | Ayar değişirse sessiz no-op; prod'da job aktif doğrulandı |

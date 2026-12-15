@@ -39,6 +39,12 @@ export const fuwuFacts: Fact[] = [
     patterns: [/\b(sen kimsin|sen nesin|kimsin sen)\b/, /fuwi (kim|nedir|ne yapar|ne ise)/, /\b(bot|robot) musun|yapay zeka misin|insan misin|gercek (kisi|insan) mi/],
   },
   {
+    id: "scope",
+    topic: "Hangi işlere bakıyoruz",
+    answer: () => "Evle ilgili her iş: tesisat, elektrik, temizlik, boya badana, mobilya montajı, klima ve beyaz eşya servisi, çilingir, nakliye yardımı, halı yıkama, havuz ve bahçe bakımı, küçük tadilat. Araç, evcil hayvan, yemek, sağlık gibi ev dışı konulara bakmıyorum. Ne lazım, anlat.",
+    patterns: [/\b(neler|ne) yapabil(ir|iyor)sin/, /hangi (hizmet|is)\w*.{0,15}(var|veriyor|yapiyor|bakiyor|sunuyor)/, /(hizmetler|hizmetleriniz) (neler|nedir)/, /ne (is|isler) (yapiyor|bakiyor)sun(uz)?/, /nelere bakiyor/],
+  },
+  {
     id: "what-is-fuwu",
     topic: "FUWU nedir",
     answer: () => "FUWU, İstanbul'da evin her işi için güvenilir usta bulduğun uygulama. Teklif toplamak ve pazarlık yok: hizmeti sabit fiyatla seçer, ustanın gerçek takviminden saatini alırsın. Ustalar belgeleriyle doğrulanır; kapıda Face ID ve kapı koduyla doğru kişinin geldiğini bilirsin. Derdini yaz ya da söyle, gerisini ben ayarlayayım.",

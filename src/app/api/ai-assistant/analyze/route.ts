@@ -28,6 +28,7 @@ import {
 } from "@/lib/ai/guardrails";
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
+import { detectOutOfScope, outOfScopeAnalysis } from "@/lib/ai/scope";
 import { openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { answerPlatformQuestion, fuwuKnowledgePrompt, type KnowledgeContext } from "@/lib/ai/fuwu-knowledge";
 import { isAuthSmsConfigured } from "@/lib/sms/availability";
@@ -985,6 +986,13 @@ export async function POST(request: NextRequest) {
   const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message, undefined, knowledge) : null;
   if (platform) {
     return assistantJson({ analysis: platform.analysis, ...(platform.action ? { action: platform.action } : {}), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
+  }
+  // Kapsam dışı istek (araç, evcil hayvan, yemek, ödev, sağlık…): sağlayıcı çalışsa da çalışmasa da aynı net cevap,
+  // usta araması yok, yapay zekâ kredisi harcanmaz. Fotoğraflı mesajlar yapay zekâya gider (fotoğraf ev sorunu olabilir).
+  const outOfScope = !parsedRequest.imageDataUrl && parsedRequest.message ? detectOutOfScope(parsedRequest.message) : null;
+  if (outOfScope) {
+    trackProductEvent({ event: "ai_diagnosis_completed", category: "unknown", district: parsedRequest.district, source: "out_of_scope" });
+    return assistantJson({ analysis: outOfScopeAnalysis(outOfScope, parsedRequest.locale), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
   try {

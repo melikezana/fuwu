@@ -240,6 +240,19 @@ export async function directPurchaseChecks(db, checks) {
    assert.equal(Object.keys(myReview).some(k=>/user|customer|order/.test(k)),false,'no customer or order ids leak');
    await as('postgres');assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='review.reply'",[reviewId]),1);
    checks.push('Verified reviews: public list only carries completed-order reviews with the provider reply; only the provider replies, once, 2–600 chars, audited');
+   // Moderasyon: yalnızca admin yanıtı temizler; yorum kalır; usta yeniden yanıt verebilir.
+   await as('authenticated',owner);await fails("select admin_clear_review_reply($1,'TEST')",[reviewId],/forbidden/);
+   await as('authenticated',customer);await fails("select admin_clear_review_reply($1,'TEST')",[reviewId],/forbidden/);
+   const modAdmin=randomUUID();await as('postgres');await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'mod-admin@example.invalid',now())",[modAdmin]);await db.query("update profiles set role='admin' where id=$1",[modAdmin]);
+   await as('authenticated',modAdmin);
+   assert.equal((await scalar("select admin_clear_review_reply($1,'TEST müşteriyi suçluyor')",[reviewId])).ok,true,'admin clears the reply');
+   assert.equal((await scalar("select admin_clear_review_reply($1,'TEST')",[reviewId])).error,'no_reply','second clear reports no reply');
+   assert.equal((await scalar("select admin_clear_review_reply($1,'TEST')",[randomUUID()])).error,'not_found');
+   await as('anon');const afterClear=(await scalar('select public_provider_reviews($1)',[pid])).find(r=>r.id===reviewId);
+   assert.ok(afterClear && afterClear.provider_reply===null && afterClear.rating===5,'review stays public without the reply');
+   await as('authenticated',owner);assert.equal((await scalar("select review_reply($1,'TEST düzeltilmiş yanıt')",[reviewId])).ok,true,'provider may reply again after moderation');
+   await as('postgres');assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='review.reply_cleared'",[reviewId]),1);
+   checks.push('Review reply moderation: admin-only admin_clear_review_reply keeps the review, audits the reason, provider may reply again');
    // FUWU Home: bakım hatırlatması yalnızca kendi tamamlanmış siparişi için, 1–24 ay; vadesi gelen bir kez talep edilir (service_role).
    await as('authenticated',other);await fails('select home_reminder_set($1,6)',[order.id],/transition_forbidden/);
    await as('authenticated',customer);
