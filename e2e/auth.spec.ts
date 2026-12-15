@@ -22,6 +22,9 @@ test.describe("auth flow", () => {
     await expect.poll(async () => { code = await findLatestEmailCode(page, email, requestedAt); return code; }, { timeout: 15_000 }).not.toBe("");
     await page.getByTestId("login-email-code-input").fill(code);
     await page.getByTestId("login-email-code-submit").click();
+    // Kod doğrulanınca tam sayfa geçişi (hesap tamamlama ya da hedef); oturum çerezi bu geçişle sunucuya ulaşır.
+    await expect(page.locator("#login-auth-status")).not.toContainText(/hatalı|dolmuş|gönderilemedi/i);
+    await page.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 20_000 });
     await expectAuthenticated(page);
   });
 });

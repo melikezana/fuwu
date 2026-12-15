@@ -173,8 +173,9 @@ export async function findLatestEmailCode(page: Page, email: string, requestedAt
   const detailResponse = await page.request.get(`${mailpitUrl}/api/v1/message/${encodeURIComponent(message.ID)}`);
   if (!detailResponse.ok()) return "";
   const detail = (await detailResponse.json()) as { HTML?: string; Text?: string };
-  const match = (detail.HTML ?? detail.Text ?? "").match(/<strong>(\d{6,8})<\/strong>|\b(\d{6,8})\b/);
-  return match?.[1] ?? match?.[2] ?? "";
+  // Yalnızca şablondaki kod alanı okunur; bağlantıdaki belirteç içindeki rakam dizileri kod sanılmaz.
+  const match = (detail.HTML ?? "").match(/<strong>(\d{6,8})<\/strong>/) ?? (detail.Text ?? "").match(/kodu yaz:\s*(\d{6,8})/i);
+  return match?.[1] ?? "";
 }
 
 export async function requestEmailLogin(page: Page, email: string, nextPath = "/account") {
