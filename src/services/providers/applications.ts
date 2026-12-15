@@ -14,6 +14,7 @@ import { ensureProfileForUser } from "@/services/auth/profiles";
 import { writeAuditLog } from "@/services/audit";
 import { notifyProviderApplicationSubmitted } from "@/services/notifications";
 import { notifyAdminOfNewApplication } from "@/services/notifications/partner-sms";
+import { notifyAdmins } from "@/services/notifications/push";
 import type {
   ProviderApplicationInput,
   ProviderApplicationOption,
@@ -562,6 +563,15 @@ export async function submitProviderApplication(
     );
 
     notifyAdminOfNewApplication(supabase, { categoryId: insertPayload.category_id, districtId: insertPayload.district_id });
+    // Kurucuya anında haber (zil + anlık bildirim): başvuru bekletilmez, usta ilk gün onaylanır.
+    const applicationId = insertedApplication && typeof insertedApplication === "object" && "id" in insertedApplication ? String((insertedApplication as { id: unknown }).id) : "";
+    notifyAdmins({
+      title: "Yeni usta başvurusu",
+      body: "Bir usta başvurdu. İncele ve onayla; usta ilk gün yayına girsin.",
+      path: applicationId ? `/admin/provider-applications/${applicationId}` : "/admin/provider-applications",
+      entity: applicationId ? { type: "provider_application", id: applicationId } : undefined,
+      event: "admin_new_application",
+    });
 
     return notifyProviderApplicationSubmitResult({
       applicationCode: createLiveApplicationCode(),

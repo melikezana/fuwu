@@ -17,7 +17,7 @@ export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 export const PUSH_TOKEN_PATTERN = /^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]$/;
 export const MAX_TOKENS_PER_USER = 10;
 
-export type PushMessage = { title: string; body: string; data: { orderId: string; path: string } };
+export type PushMessage = { title: string; body: string; data: { orderId: string; path: string; webPath?: string } };
 export type ProviderEvent = "new_order" | "cancelled" | "disputed" | "confirmed" | "code_ready" | "customer_message" | "extra_accepted" | "extra_declined";
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -164,10 +164,10 @@ export function inAppNotificationRow(userId: string, message: PushMessage) {
   };
 }
 
-async function sendToUser(userId: string, message: PushMessage) {
+async function sendToUser(userId: string, message: PushMessage, options: { record?: boolean } = {}) {
   const db = createSupabaseServiceRoleClient();
   if (!db) return;
-  await db.from("notifications").insert(inAppNotificationRow(userId, message) as never).then(({ error }) => {
+  if (options.record !== false) await db.from("notifications").insert(inAppNotificationRow(userId, message) as never).then(({ error }) => {
     if (error) logWarn("In-app notification insert failed.", { code: error.code });
   });
   const tokens = db.from("push_tokens" as never) as unknown as {
@@ -190,9 +190,34 @@ async function sendToUser(userId: string, message: PushMessage) {
   }
 }
 
-/** Mobil yol → web yolu: sipariş ve mesaj ekranı sitede sipariş sayfasıdır. */
+/** Mobil yol → web yolu: sipariş ve mesaj ekranı sitede sipariş sayfasıdır; admin bildirimleri kendi yolunu taşır. */
 export function webPathFor(message: PushMessage) {
-  return `/orders/${message.data.orderId}`;
+  const web = message.data.webPath;
+  return web && /^\/(admin|provider-dashboard|account|orders)(\/[A-Za-z0-9/_?=&-]*)?$/.test(web) && !web.includes("//") ? web : `/orders/${message.data.orderId}`;
+}
+
+export type AdminAlert = { title: string; body: string; path: string; entity?: { type: "provider_application" | "order" | "provider"; id: string }; event?: string };
+
+/** Kurucuya/adminlere haber: Hesabım › Bildirimler (zil) + anlık bildirim (web push / uygulama). SMS yalnızca Netgsm açıksa ayrıca gider. */
+export function notifyAdmins(alert: AdminAlert) {
+  runLater(async () => {
+    const db = createSupabaseServiceRoleClient();
+    if (!db) return;
+    const { data: admins } = await db.from("profiles").select("id").eq("role", "admin").limit(20);
+    const ids = (admins ?? []).map(row => (row as { id: string }).id).filter(Boolean);
+    if (!ids.length) return;
+    const event = alert.event ?? "admin_alert";
+    const rows = ids.map(userId => ({
+      user_id: userId, recipient_user_id: userId, actor_user_id: null, provider_id: null, request_id: null,
+      entity_type: alert.entity?.type ?? "provider", entity_id: alert.entity?.id ?? null, type: event, event,
+      title: alert.title.slice(0, 120), body: alert.body.slice(0, 400), message: alert.body.slice(0, 400),
+      metadata: { url: alert.path }, is_read: false,
+    }));
+    const { error } = await db.from("notifications").insert(rows as never);
+    if (error) logWarn("Admin in-app alert insert failed.", { code: error.code });
+    const message: PushMessage = { title: alert.title, body: alert.body, data: { orderId: alert.entity?.type === "order" ? alert.entity.id : "", path: "/admin", webPath: alert.path } };
+    for (const userId of ids) await sendToUser(userId, message, { record: false });
+  });
 }
 
 async function orderParties(orderId: string) {

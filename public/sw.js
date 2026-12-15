@@ -1,6 +1,6 @@
 /* FUWU service worker: uygulama kabuğu hızı ve çevrimdışı sayfa.
  * Kişisel veri, API yanıtı veya HTML sayfası önbelleğe alınmaz; yalnızca sürümlü statik dosyalar. */
-const VERSION = "fuwu-sw-v6"; // v6: bildirime dokununca açık pencere hedefe yönlendirilir
+const VERSION = "fuwu-sw-v7"; // v7: admin/usta paneli bildirim yolları
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/fuwu-logo-192.png", "/icons/fuwu-logo-512.png"];
@@ -55,7 +55,8 @@ self.addEventListener("push", event => {
   try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
   const title = typeof data.title === "string" && data.title ? data.title.slice(0, 80) : "FUWU";
   const body = typeof data.body === "string" ? data.body.slice(0, 200) : "";
-  const path = typeof data.path === "string" && /^\/orders\/[0-9a-f-]{36}$/.test(data.path) ? data.path : "/orders";
+  // Yalnızca site içi bilinen bölümler: sipariş, admin, usta paneli, hesap. Başka adrese gidilmez.
+  const path = typeof data.path === "string" && /^\/(orders|admin|provider-dashboard|account)(\/[A-Za-z0-9/_?=&-]*)?$/.test(data.path) && !data.path.includes("//") ? data.path : "/orders";
   event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/fuwu-logo-192.png", badge: "/icons/fuwu-logo-192.png", tag: path, data: { path } }));
 });
 
@@ -64,7 +65,8 @@ self.addEventListener("push", event => {
 // openWindow sessizce başarısız olabiliyordu: "bildirime bastım, sayfa değişmedi").
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const path = event.notification.data && typeof event.notification.data.path === "string" && event.notification.data.path.startsWith("/orders") ? event.notification.data.path : "/orders";
+  const raw = event.notification.data && typeof event.notification.data.path === "string" ? event.notification.data.path : "";
+  const path = /^\/(orders|admin|provider-dashboard|account)(\/[A-Za-z0-9/_?=&-]*)?$/.test(raw) && !raw.includes("//") ? raw : "/orders";
   const target = new URL(path, self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
     const same = windows.find(client => client.url === target);
