@@ -49,6 +49,8 @@ Kapsam: Türkiye'de ve karşılaştırılabilir pazarlarda (ABD, Hindistan, İng
 
 **Toplam okunan benzersiz kayıt (yaklaşık):** Şikayetvar 240 kayıt (sayfalar arası tekrarlar düşüldüğünde ~225; bunların ~115'i müşteri tarafı), Trustpilot 115, mağaza yorumları 34, forum 28, makale 4 → **~400 kayıt**, bunların **~215'i müşteri tarafı**. Ekşi Sözlük ve Reddit'ten **sıfır** kayıt alındı; bu iki kaynak tamamen eksiktir.
 
+> **Güncelleme (15 Aralık 2026):** Ek örneklemle (bkz. "Ek örneklem (15 Aralık 2026)" bölümü) Şikayetvar'dan 168 ve Google Play "Armut Hizmet Veren" sayfasından 60 yeni benzersiz kayıt okundu. Güncel toplam **~628 okunan kayıt**; bunların **~284'ü müşteri tarafı** (215 + 69), ~269'u usta tarafı. Ekşi Sözlük ve Reddit tarayıcıyla da denendi, yine **BLOCKED**.
+
 ---
 
 ## 2. Problem tabloları
@@ -331,25 +333,27 @@ Puanlama: **Şiddet** 1 (rahatsızlık) – 5 (ciddi maddi/güvenlik zararı). *
 
 Sıralama ölçütü: (şiddet × örneklem sıklığı) + ticari potansiyel + FUWU'nun lansman öncesi uygulanabilirliği. Örneklem temsilî olmadığından bu sıralama bir **hipotez listesidir**; müşteri mülakatlarıyla doğrulanmalıdır.
 
-| # | Problem | Sıklık (örneklem) | Şiddet | Ticari potansiyel | Teknik maliyet | Lansman öncesi öneri |
-|---|---|---|---|---|---|---|
-| 1 | P1 Usta gelmedi / son dakika iptal | ~42 | 4 | Yüksek | M | Teyit + yedek usta + "gelmezse ücret yok" |
-| 2 | P2 Ön ödeme sonrası kaybolma | ~18 | 5 | Yüksek | S→L | Platform dışı ödeme uyarısı; emanet yol haritası |
-| 3 | P3 İş yarım / teslim edilmedi | ~19 | 5 | Yüksek | M | Aşama listesi + gecikme vakası |
-| 4 | P4 Kalitesiz işçilik / tekrar arıza / hasar | ~25 + 9 | 4 | Yüksek | M | 7 gün tekrar ziyaret kuralı; tekrarlayan vakada askı |
-| 5 | P6 Sürpriz ek ücret | ~20 | 4 | Yüksek | M | Ek kalem onay akışı; fiyat kilidi |
-| 6 | P11 Güvenlik / hırsızlık / sahte usta | ~7 | 5 | Yüksek | S | Kapı kodu + doğrulama rozetleri öne çıkarma |
-| 7 | P12 Yorumlara güvensizlik | ~8 (+18 usta) | 3 | Yüksek | M | Yalnızca tamamlanmış siparişten yorum; itiraz etiketi |
-| 8 | P5 Destek ulaşılamıyor | ~29 | 3 | Orta | S–M | Vaka numarası + SLA + tek kanal |
-| 9 | P7 İade yavaş/yok | ~21 | 4 | Orta | S | "İş bitmeden ödeme yok" mesajı; iade matrisi |
-| 10 | P9 Kişisel veri / numara paylaşımı / silme | ~15 + 13 | 3–4 | Orta | S–M | Numara kabul sonrası açılır; hesap silme butonu |
-| 11 | P8 Usta ödeme sonrası ulaşılamıyor | ~12 | 4 | Orta | M | Sipariş içi mesaj + 14 gün iş sonrası kanal |
-| 12 | P10 Garanti işe yaramıyor | ~10 | 4 | Orta | S | Ustanın yazılı taahhüdü sipariş kaydında |
-| 13 | P14 Yetkisiz çekim / cüzdan hatası | ~11 | 4 | Orta | S | Cüzdan modeli yok; sipariş başına ödeme |
-| 14 | P13 Fiyat belirsizliği | ~7 | 3 | Orta | M | Yapılandırılmış teklif (keşif/malzeme/işçilik) |
-| 15 | P16 Randevu saati değişimi / geç gelme | ~8 | 3 | Orta | S | Erteleme müşteri onayına düşer; varış penceresi |
+> **Sıralama güncellendi (15 Aralık 2026).** Ek örneklem ("Ek örneklem (15 Aralık 2026)" bölümü) sonrası sıklıklar 14 Aralık + 15 Aralık toplamıdır. Sıralama **değişti**: P4 (kalitesiz işçilik) 4. sıradan 2.'ye, P9 (kişisel veri) 10.'dan 6.'ya, P10 (garanti) 12.'den 9.'a, P7 (iade) 9.'dan 7.'ye yükseldi; P2 ve P3 birer sıra geriledi (şiddetleri 5 olduğu için ilk 5'te kaldılar); P11 ticari potansiyel (şiddet 5) nedeniyle ilk 10'da tutuldu; P12 11. sıraya indi. Kriter aynı: (şiddet × sıklık) + ticari potansiyel + lansman öncesi uygulanabilirlik.
 
-Listeye girmeyenler: P15 uygulama kullanılabilirliği (hijyen; kalite kapılarıyla zaten izleniyor), P17 acil ihtiyaç (kanıt zayıf, önce arz ölçülmeli), P18 sağlayıcı seçememe (TR'de gözlenmedi).
+| # | Problem | Sıklık (14 Ara + 15 Ara) | Şiddet | Ticari potansiyel | Teknik maliyet | Lansman öncesi öneri |
+|---|---|---|---|---|---|---|
+| 1 | P1 Usta gelmedi / son dakika iptal | ~42 + 10 = ~52 | 4 | Yüksek | M | Teyit + yedek usta + "gelmezse ücret yok" |
+| 2 | P4 Kalitesiz işçilik / tekrar arıza / hasar | ~34 + 17 = ~51 | 4 | Yüksek | M | 7 gün tekrar ziyaret kuralı; tekrarlayan vakada askı |
+| 3 | P3 İş yarım / teslim edilmedi | ~19 + 7 = ~26 | 5 | Yüksek | M | Aşama listesi + gecikme vakası |
+| 4 | P2 Ön ödeme sonrası kaybolma | ~18 + 5 = ~23 | 5 | Yüksek | S→L | Platform dışı ödeme uyarısı; emanet yol haritası |
+| 5 | P6 Sürpriz ek ücret | ~20 + 5 = ~25 | 4 | Yüksek | M | Ek kalem onay akışı; fiyat kilidi |
+| 6 | P9 Kişisel veri / numara paylaşımı / silme / izinsiz hesap | ~28 + 16 = ~44 | 3–4 | Orta→Yüksek | S–M | Numara kabul sonrası açılır; hesap silme butonu; SMS doğrulamasız hesap açılamaz |
+| 7 | P7 İade yavaş/yok (+ iptal/abonelik şeffaflığı) | ~21 + 10 = ~31 | 4 | Orta | S | "İş bitmeden ödeme yok" mesajı; yayınlanmış iptal/iade matrisi |
+| 8 | P5 Destek ulaşılamıyor | ~29 + 4 = ~33 | 3 | Orta | S–M | Vaka numarası + SLA + tek kanal |
+| 9 | P10 Garanti işe yaramıyor | ~10 + 10 = ~20 | 4 | Orta | S | Ustanın yazılı taahhüdü sipariş kaydında |
+| 10 | P11 Güvenlik / hırsızlık / tehdit / sahte usta | ~7 + 3 = ~10 | 5 | Yüksek | S | Kapı kodu + doğrulama rozetleri; yorum sonrası misilleme vakası |
+| 11 | P12 Yorumlara güvensizlik | ~8 + 4 = ~12 (+ usta tarafı) | 3 | Yüksek | M | Yalnızca tamamlanmış siparişten yorum; itiraz etiketi |
+| 12 | P14 Yetkisiz çekim / cüzdan hatası | ~11 + 6 = ~17 | 4 | Orta | S | Cüzdan modeli yok; sipariş başına ödeme; usta seçilmeden kart istenmez |
+| 13 | P8 Usta ödeme sonrası ulaşılamıyor | ~12 + 4 = ~16 | 4 | Orta | M | Sipariş içi mesaj + 14 gün iş sonrası kanal |
+| 14 | P16 Randevu saati değişimi / geç gelme | ~8 + 2 = ~10 | 3 | Orta | S | Erteleme müşteri onayına düşer; varış penceresi |
+| 15 | P13 Fiyat belirsizliği | ~7 + 0 = ~7 | 3 | Orta | M | Yapılandırılmış teklif (keşif/malzeme/işçilik) |
+
+Listeye girmeyenler: P15 uygulama kullanılabilirliği (hijyen; kalite kapılarıyla zaten izleniyor; ek örneklemde +1: usta belli olmadan kart bilgisi istenmesi), P17 acil ihtiyaç (kanıt zayıf, önce arz ölçülmeli), P18 sağlayıcı seçememe / onaysız sağlayıcı değişimi (ek örneklemde TR'de **2** vaka görüldü — Armut temizlik atama modelinde rezervasyon bilgisiz başka kişiye devredildi; izlemeye alındı).
 
 ### Örneklemde beklenip görülmeyenler
 
@@ -362,3 +366,66 @@ Listeye girmeyenler: P15 uygulama kullanılabilirliği (hijyen; kalite kapılar�
 1. P1, P2, P6 ve P11 için 8–10 İstanbul müşterisiyle 20 dakikalık mülakat; bu belgedeki sıklıkları mülakat bulgularıyla karşılaştırma.
 2. Ekşi Sözlük başlığının (88+ sayfa) tarayıcı ile elle okunarak son 24 ay entry'lerinin kodlanması.
 3. Usta tarafı acı noktaları (teklif ücreti, sahte ilan, bakiye iadesi — bu örneklemde ~130 kayıt) için ayrı belge; FUWU'nun çift taraflı komisyon tasarımına girdi.
+
+---
+
+## Ek örneklem (15 Aralık 2026)
+
+Yöntem: 14 Aralık'ta ulaşılamayan kaynaklar bulut tarayıcı ile yeniden denendi; Şikayetvar'da büyük etiketlerin 2–3. sayfaları okundu. Yalnızca herkese açık sayfalar; giriş yapılmadı, bot kontrolü aşılmadı, betik/kazıyıcı kullanılmadı. Kişi adları alınmadı. Önceki örneklemle çakışan kayıtlar (tarih/tutar eşleşmesi) "yeni" sayımından düşüldü. Google Play sayfası yalnızca usta tarafı olduğu için bu belgede sadece tabloda yer alır; dağılımı `PROVIDER_PAIN_POINTS.md` içindedir.
+
+### Erişim durumu
+
+| Kaynak | Durum | Not |
+|---|---|---|
+| Ekşi Sözlük — "armut.com" başlığı (s.88) | **BLOCKED** | Sayfa "Just a moment… / sayfa yükleniyor" bot kontrolünde kaldı (30 s beklendi); aşılmadı |
+| Reddit r/Turkey, r/istanbul aramaları | **BLOCKED** | Tarayıcı ortamının engelli site listesinde; açılamıyor |
+| Google Play — "Armut Pro" | **Okundu** (ad farklı) | Mağazadaki gerçek ad **"Armut Hizmet Veren"** (com.armut.armuthv); 60 yorum okundu, tamamı usta tarafı |
+| Şikayetvar — `/armut/usta?page=2`, `/garanti?page=2` | N/A | Etikette tek sayfa var; `?page=2` 1. sayfaya yönlendirdi. `/garanti` listesi 14 Aralık'takinden farklı içerik gösterdi (24 gerçek garanti vakası), bu nedenle yeniden okundu |
+| Şikayetvar — `teklif/ucret?page=2` | Yönlendirme | Kanonik etiket `/armut/teklif-ucreti`; `?page=2` burada çalıştı |
+
+### Okunan kayıtlar ve dağılım (müşteri tarafı)
+
+| Kaynak | Okunan kayıt | Yeni benzersiz (çakışma düşülmüş) | Tarih aralığı | Müşteri / usta / belirsiz | Problem ID'lerine dağılım (müşteri tarafı; bir kayıt birden çok ID) | Dikkat çeken yeni bulgu |
+|---|---|---|---|---|---|---|
+| Şikayetvar — `/armut/temizlik?page=2` | 23 | 23 | 2 Ağu – 20 Eyl 2026 | 17 / 4 / 2 | P1 ×5, P7 ×6, P14 ×3, P4 ×3, P16 ×1, P18 ×2, P9 ×1, P5 ×1 | Temizlik ön ödemeli yönetilen model: temizlikçi gelmediği hâlde sistemde "tamamlandı" görünüp ücret alınmış (11 Ağu). Alıntı: "sistemde gelmiş gibi işlem yapılmış ve ödeme alınmış görünüyor" |
+| Şikayetvar — `/armut/temizlik?page=3` | 23 | 22 | 8 May – 28 Tem 2026 | 16 / 7 / 0 | P1 ×4, P7 ×4, P4 ×4, P14 ×3, P6 ×1, P11 ×1 (altın bileklik), P16 ×1, P15 ×1, yeni P19 ×3 | Usta belli olmadan kart bilgisi istenmesi; 3 hafta önce iptalde uyarısız iptal cezası; "bölgenizde hizmet yok" dendiği hâlde ücret çekilmesi. Alıntı: "daha hangi temizlikçinin geleceğini bile bilmeden benden kredi kartı bilgilerimi girmemi istedi" |
+| Şikayetvar — `/armut/garanti` (tam liste, yeniden) | 24 | 20 | 7 Ara 2025 – 2 Ara 2026 | 23 / 0 / 1 | P10 ×9, P4 ×9, P3 ×5, P8 ×4, P2 ×3, P6 ×3, P12 ×2 | Garanti belgesi karşılığında önce 5 yıldız istenmesi (28 Ara 2025); mutfak 55.000 TL anlaşma → 90.000 TL ödendi, 6 ay teslim yok. Alıntı: "benden önce yorum yapmamı ve 5 yıldız vermemi istedi" |
+| Şikayetvar — `/armut/kvkk?page=2` | 24 | 21 | 4 May – 31 Ağu 2026 | 11 + 4 üçüncü kişi / 6 / 3 | P9 ×15 (4'ü Armut üyesi olmayan kişilerin numarasıyla açılmış hesap/ilan), P11 ×1, P12 ×1 | "Gizli kalsın" seçilmesine rağmen numaranın açılması; olumsuz yorum sonrası ustanın hakaret/tehdidi; SMS doğrulamasız hesap açılabildiği iddiası. Alıntı: "“telefon numaram gizli kalsın” seçeneğini özellikle işaretleyerek teklif aldım" |
+| Şikayetvar — `/armut/yorum?page=2` | 24 | 22 | 5 Tem – 25 Ağu 2026 | 1 / 23 / 0 | P4 ×1, P10 ×1, P12 ×1 (ustanın kendi profiline sahte memnuniyet yorumu) | Müşteri tarafı tek vaka; sayfa usta tarafı "haksız yorum" ağırlıklı (bkz. usta belgesi) |
+| Şikayetvar — `/armut/musteri-hizmetleri?page=2` | 23 | 15 | 3 – 9 Ara 2026 | 4 / 18 / 1 | P2/P3 ×2 (70.000 TL cam balkon, 60.000 TL mutfak dolabı), P6 ×1 + P11 ×1 (keşifte fiyat artışı + tehdit), P7 ×1 | 8–9 Ara kayıtları 14 Aralık örneklemiyle çakıştığı için düşüldü. Alıntı: "sistemde bot hesaplar varmış ve bu iş ilanları gerçek değilmiş gibi hissettiriyor" |
+| Şikayetvar — `/armut/hesap?page=2`, `/armut/teklif-ucreti?page=2` | 24 + 24 | 22 + 23 | 24 Eyl – 24 Eki / 29 Eyl – 11 Kas 2026 | 0 / 19 + 23 / 5 + 1 | Müşteri tarafı 0 | Tamamı usta tarafı; dağılım usta belgesinde |
+| Google Play — Armut Hizmet Veren | 60 | 60 | 23 Eyl – 14 Ara 2026 | 0 / 60 / 0 | Müşteri tarafı 0 | 3,8★ / 46.786 yorum; 1★ payı 11.923 (≈%25). Dağılım usta belgesinde |
+| **Toplam** | **229** | **228** | Ara 2025 – Ara 2026 | **69 müşteri + 4 üçüncü kişi / 149 usta / 10 belirsiz-kaldırılmış** | | |
+
+Not: "Okunan" sütunu görünen başlık sayısıdır; kaldırılmış şikâyetler (içeriği olmayan "yayından kaldırdı" kayıtları) okunmuş ama sınıflandırılmamış sayılır.
+
+### Müşteri tarafı problem ID'lerine toplam katkı (yeni 69 + 4 kayıt)
+
+| ID | Yeni sıklık | Not |
+|---|---|---|
+| P1 | +10 | Tamamı temizlik (ön ödemeli) — no-show + peşin ücret |
+| P2 | +5 | 1.000 TL "ilaç parası", 27.500 TL, 60.000–70.000 TL malzeme/peşinat |
+| P3 | +7 | Mutfak/cam balkon/pencere teslim edilmedi |
+| P4 | +17 | En büyük artış; tekrar arıza + eksik temizlik + hasar |
+| P5 | +4 | |
+| P6 | +5 | Keşifte fiyat artışı + tehdit (7 Ara) |
+| P7 | +10 | Peşin ücret iadesi; 2 vaka Şikayetvar üzerinden çözüldü |
+| P8 | +4 | Garanti belgesi gönderilmedi ×2 |
+| P9 | +16 | Yeni alt tema **P9b**: üye olmayan kişilerin numarasıyla açılmış hesap/ilan (4 vaka) |
+| P10 | +10 | Tahtakurusu ilaçlama ücretsiz tekrar ×2; 6 ay/1 yıl/2 yıl garanti tanınmadı |
+| P11 | +3 | Hırsızlık (altın bileklik), yorum sonrası tehdit ×2 |
+| P12 | +4 | Ustanın kendi profiline sahte olumlu yorum; 5 yıldız karşılığı garanti belgesi |
+| P14 | +6 | Çift çekim, kayıtlı karttan habersiz çekim, yanlış cüzdan yüklemesi |
+| P15 | +1 | Usta seçilmeden kart bilgisi istenmesi |
+| P16 | +2 | |
+| P18 | +2 | TR'de ilk gözlem: temizlik rezervasyonu bilgisiz/onaysız başka kişiye atandı |
+| **P19 (yeni)** | +3 | **Ön ödemeli modelde iptal/abonelik şeffaflığı:** 3 aylık temizlik aboneliği iptal edilemiyor (2.000 TL), iptal cezası uyarısız kesildi, "bölgenizde hizmet yok" dendiği hâlde ücret çekildi. Şiddet 3, teknik maliyet S (yayınlanmış iptal matrisi + iptal ekranında ceza uyarısı). FUWU'da ön ödeme/abonelik olmadığı için **önleyici ilke**: ileride abonelik eklenirse iptal kuralı ve ceza, iptal anında ekranda gösterilir. |
+
+Sıralama etkisi: bölüm 3'teki tablo güncellendi (P4 ↑2., P9 ↑6., P7 ↑7., P10 ↑9.).
+
+### Ek sınırlılıklar
+
+1. Şikayetvar sayfa 2–3 okumalarında, sayfa 1 içeriği 14 Aralık'tan bu yana kaydığı için 8–9 Aralık ve 18–24 Ekim tarihli kayıtlarda çakışma olabilir; konservatif düşüm yapıldı (toplam −15).
+2. `/garanti` etiketi 14 Aralık'ta 24/187 gösterirken 15 Aralık'ta "24 şikayet" ve farklı liste gösterdi; 4 kayıt (çatı 10 yıl, 7.000 TL kart, 2 Nisan garanti belgesi, +1 pay) çakışma varsayılarak düşüldü.
+3. Ekşi Sözlük ve Reddit hâlâ **sıfır**; bu kanallardaki ton (özellikle "Armut pahalı" algısı ve genel usta deneyimi) bu belgede temsil edilmiyor. Ekşi için elle (insan tarayıcısıyla) okuma önerilir.
+4. Google Play "Armut Hizmet Veren" sayfası "en alakalı" sıralamasıyla okundu; mağaza algoritması olumsuz yorumları öne çıkarmış olabilir (1★ payı %25 iken okunan 60 yorumun ~50'si 1★).

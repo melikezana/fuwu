@@ -10,6 +10,9 @@ test('real public, customer, partner, document and admin screens fit 320–2560p
  const output=path.resolve(process.env.E2E_MOBILE_OUTPUT_DIR||'artifacts/critical-backend-repair/mobile');await fs.mkdir(output,{recursive:true});
  const axe=await fs.readFile(path.resolve('node_modules/axe-core/axe.min.js'),'utf8');
  const db=getTestAdminClient(),email=uniqueE2EEmail('mobile-partner'),owner=await ensureTestUserRole(email,'provider'),prepared=await createCommerceFixture(owner),trust=await createTrustFixture();
+ // Evim ekranı boş durumla değil, gerçek kartla (tamamlanmış sipariş + hatırlatma seçimi + favori usta) taranır.
+ const completed=await db.from('commerce_orders').insert({id:crypto.randomUUID(),customer_id:trust.customerId,provider_id:prepared.provider.id,offering_id:prepared.offeringId,service_name:'E2E Synthetic Completed Service',scope:'E2E synthetic scope',provider_name:prepared.provider.name,district_id:prepared.districtId,district_name:'E2E District',address:'E2E isolated synthetic address 11',starts_at:new Date(Date.now()-3*86400000).toISOString(),ends_at:new Date(Date.now()-3*86400000+3600000).toISOString(),service_completed_at:new Date(Date.now()-3*86400000+3600000).toISOString(),total_minor:85000,commission_minor:8500,provider_gross_minor:76500,status:'COMPLETED',payment_status:'PAID',expires_at:new Date(Date.now()+3600000).toISOString(),idempotency_key:crypto.randomUUID()});expect(completed.error).toBeNull();
+ const favorite=await db.from('customer_favorite_providers').insert({customer_id:trust.customerId,provider_id:prepared.provider.id});expect(favorite.error).toBeNull();
  const appId=crypto.randomUUID(),application=await db.from('provider_applications').insert({id:appId,user_id:owner,full_name:prepared.provider.name,phone:prepared.provider.phone,category_id:prepared.provider.category_id,district_id:prepared.districtId,status:'approved'});expect(application.error).toBeNull();
  const guest=await browser.newContext(),customer=await browser.newContext(),partner=await browser.newContext(),admin=await browser.newContext();
  const rows:object[]=[],errors:string[]=[],layoutIssues:string[]=[];
@@ -19,7 +22,7 @@ test('real public, customer, partner, document and admin screens fit 320–2560p
   await loginWithEmailMagicLink(c,{email:trust.email,nextPath:'/orders'});await loginWithEmailMagicLink(p,{email,role:'provider',nextPath:'/provider-dashboard'});await loginWithEmailMagicLink(a,{email:uniqueE2EEmail('mobile-admin'),role:'admin',nextPath:'/admin'});
   const screens:[Page,string,string][]=[
    [g,'/','home'],[g,'/services','catalog'],[g,'/services/musluk-montaji','service'],[g,'/providers/'+prepared.provider.id,'provider'],[g,'/provider-application','application'],[g,'/hakkimizda','about'],[g,'/sss','faq'],[g,'/iletisim','contact'],
-   [c,'/account','customer-hub'],[c,'/orders/'+trust.id,'trust'],[p,'/provider-dashboard','partner'],[p,'/provider-dashboard/store','store'],[p,'/provider-dashboard/profile','profile'],[p,'/provider-dashboard/documents','documents'],
+   [c,'/account','customer-hub'],[c,'/account?view=home','customer-home'],[c,'/orders/'+trust.id,'trust'],[p,'/provider-dashboard','partner'],[p,'/provider-dashboard/store','store'],[p,'/provider-dashboard/profile','profile'],[p,'/provider-dashboard/documents','documents'],
    [a,'/admin','admin'],[a,'/admin/providers?id='+prepared.provider.id,'inspector'],[a,'/admin/provider-applications/'+appId,'application-file'],[a,'/admin/verifications','verification'],[a,'/admin/support','support-inbox'],
   ];
   for(const [page,route,name] of screens) for(const width of WIDTHS) {

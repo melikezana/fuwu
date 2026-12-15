@@ -48,7 +48,7 @@ export async function orderBrief(orderId: string, input: BriefInput): Promise<Or
 
   let result;
   try {
-    result = await requestStructuredJson({
+    result = await requestStructuredJson({ feature: "order-assist",
       schemaName: "usta_is_ozeti",
       schemaDescription: "Ev hizmeti siparişi için ustaya kısa iş özeti",
       maxOutputTokens: 600,
@@ -103,7 +103,7 @@ export async function translateMessages(messages: { id: string; body: string }[]
   if (!aiAvailable()) throw new AssistError("ai_unavailable");
   let result;
   try {
-    result = await requestStructuredJson({
+    result = await requestStructuredJson({ feature: "order-assist",
       schemaName: "ceviri",
       schemaDescription: "Sipariş mesajlarının çevirisi",
       maxOutputTokens: 1200,

@@ -72,6 +72,34 @@
     "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
   },
   {
+    "relname": "ai_usage",
+    "definition": "CHECK ((cached_input_tokens >= 0))"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "CHECK ((char_length(feature) <= 40))"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "CHECK ((input_tokens >= 0))"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "CHECK ((char_length(model) <= 80))"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "CHECK ((output_tokens >= 0))"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "relname": "ai_usage",
+    "definition": "CHECK ((provider = ANY (ARRAY['anthropic'::text, 'openai'::text])))"
+  },
+  {
     "relname": "app_settings",
     "definition": "PRIMARY KEY (key)"
   },
@@ -270,6 +298,22 @@
   {
     "relname": "districts",
     "definition": "UNIQUE (slug)"
+  },
+  {
+    "relname": "home_maintenance_reminders",
+    "definition": "CHECK (((months >= 1) AND (months <= 24)))"
+  },
+  {
+    "relname": "home_maintenance_reminders",
+    "definition": "FOREIGN KEY (order_id) REFERENCES commerce_orders(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "home_maintenance_reminders",
+    "definition": "PRIMARY KEY (order_id)"
+  },
+  {
+    "relname": "home_maintenance_reminders",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
   },
   {
     "relname": "launch_interest",
@@ -1290,6 +1334,10 @@
   {
     "relname": "reviews",
     "definition": "FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE"
+  },
+  {
+    "relname": "reviews",
+    "definition": "CHECK (((provider_reply IS NULL) OR (char_length(provider_reply) <= 600)))"
   },
   {
     "relname": "reviews",

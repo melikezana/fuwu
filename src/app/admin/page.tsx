@@ -55,7 +55,7 @@ import { getPrelaunchSnapshot } from "@/services/admin/prelaunch";
 import { PrelaunchDashboard } from "@/components/admin/PrelaunchDashboard";
 import { FounderMetrics } from "@/components/admin/FounderMetrics";
 import { WeeklyLaunchMetrics } from "@/components/admin/WeeklyLaunchMetrics";
-import { getFounderMetrics, getProviderCancellations } from "@/services/admin/founder-metrics";
+import { getAiUsage, getFounderMetrics, getProviderCancellations } from "@/services/admin/founder-metrics";
 import { getWeeklyLaunchMetrics } from "@/services/admin/launch-metrics";
 import { directPurchaseEnabled } from "@/lib/prelaunch";
 import { getNewSupportMessageCount } from "@/services/admin/support";
@@ -434,7 +434,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
   const dashboard = await getAdminDashboardSummary();
   const { summary } = dashboard;
-  const [marketplace, today, prelaunch, newSupportCount, weeklyMetrics, founderMetrics, providerCancellations] = await Promise.all([directPurchaseEnabled() ? getMarketplaceSummary() : Promise.resolve(null), directPurchaseEnabled() ? getCeoDailySnapshot() : Promise.resolve(null), getPrelaunchSnapshot(), getNewSupportMessageCount(), getWeeklyLaunchMetrics(), getFounderMetrics(), getProviderCancellations()]);
+  const [marketplace, today, prelaunch, newSupportCount, weeklyMetrics, founderMetrics, providerCancellations, aiUsage] = await Promise.all([directPurchaseEnabled() ? getMarketplaceSummary() : Promise.resolve(null), directPurchaseEnabled() ? getCeoDailySnapshot() : Promise.resolve(null), getPrelaunchSnapshot(), getNewSupportMessageCount(), getWeeklyLaunchMetrics(), getFounderMetrics(), getProviderCancellations(), getAiUsage()]);
 
   const includeLegacy = (await searchParams).legacy === "1";
   const [workQueue, activation] = await Promise.all([readAdminWorkQueue(), getActivationQueue()]);
@@ -459,7 +459,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <ProviderActivationPanel rows={activation.rows} error={activation.error} />
       {newSupportCount ? <Link className="commerce-warning mb-6 block" href="/admin/support?status=new">{newSupportCount} yeni destek mesajı yanıt bekliyor · Gelen kutusunu aç →</Link> : null}
       <PrelaunchDashboard snapshot={prelaunch} />
-      <FounderMetrics metrics={founderMetrics} cancellations={providerCancellations} />
+      <FounderMetrics metrics={founderMetrics} cancellations={providerCancellations} ai={aiUsage} />
       <WeeklyLaunchMetrics metrics={weeklyMetrics} />
       {marketplace && today && <details className="fusion-legacy"><summary>Sandbox sipariş operasyonu</summary><MarketplaceMetrics summary={marketplace} today={today} /></details>}
       <details className="fusion-legacy"><summary>Önceki talep sistemi · ayrı operasyon ve istatistikler</summary><p className="commerce-help">Bu kayıtlar yeni siparişlerin GMV ve komisyon toplamına dahil değildir. Eski ödeme kayıtlarının ortamı doğrulanmadığından muhasebe geliri olarak kullanmayın.</p>

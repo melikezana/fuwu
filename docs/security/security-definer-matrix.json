@@ -36,6 +36,14 @@
    "note": "Oturum sahibinin ticari ileti tercihini olay olarak ekler; saatlik 40 kayıt sınırı."
   },
   {
+   "function": "admin_ai_usage(integer)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "Gövdede current_user_is_admin(); token toplamları, kişisel veri yok."
+  },
+  {
    "function": "admin_application_sources()",
    "anon": false,
    "authenticated": true,
@@ -508,6 +516,14 @@
    "note": "Yalnızca çağıranın kendi admin durumunu döndürür; RLS politikalarında kullanılır."
   },
   {
+   "function": "home_reminder_set(uuid,integer)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca kendi tamamlanmış siparişi; 1–24 ay; null kaldırır."
+  },
+  {
    "function": "launch_interest_health()",
    "anon": true,
    "authenticated": true,
@@ -652,6 +668,14 @@
    "note": "Gövdede auth.uid() ile kendi usta kaydı; yalnızca Türkiye sınırları içindeki noktayı yazar ya da siler."
   },
   {
+   "function": "public_provider_reviews(uuid)",
+   "anon": true,
+   "authenticated": true,
+   "guard": "public",
+   "search_path": "\"\"",
+   "note": "Yalnızca yayımlı ustanın tamamlanmış siparişten gelen yorumları ve usta yanıtı; müşteri/sipariş kimliği yok."
+  },
+  {
    "function": "review_eligible_sources(uuid)",
    "anon": false,
    "authenticated": true,
@@ -666,6 +690,14 @@
    "guard": "admin",
    "search_path": "\"\"",
    "note": "Gövdede current_user_is_admin() kontrolü; admin olmayan forbidden alır."
+  },
+  {
+   "function": "review_reply(uuid,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "session",
+   "search_path": "\"\"",
+   "note": "Yalnızca yorumun ustası (providers.user_id), tek yanıt, 600 karakter."
   },
   {
    "function": "save_launch_interest(uuid,uuid,boolean,text)",

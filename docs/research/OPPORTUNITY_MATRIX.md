@@ -1,10 +1,12 @@
 # FUWU — Fırsat Matrisi (araştırma → ürün)
 
-Tarih: 14–15 Aralık 2026. Kaynaklar: `CUSTOMER_PAIN_POINTS.md` (~215 müşteri kaydı), `PROVIDER_PAIN_POINTS.md` (~120 usta kaydı), `COMPETITOR_MATRIX.md`, `MARKET_GAPS.md`. Örneklem sektörü temsil etmez; sıralama bir hipotez listesidir ve 20 müşteri + 20 usta mülakatıyla doğrulanmalıdır (`FUWU_MARKET_RESEARCH.md`).
+Tarih: 14–15 Aralık 2026 (15 Aralık ek örneklemiyle güncel). Kaynaklar: `CUSTOMER_PAIN_POINTS.md` (~284 müşteri kaydı), `PROVIDER_PAIN_POINTS.md` (~269 usta kaydı; Google Play "Armut Hizmet Veren" 60 yorum dahil), `COMPETITOR_MATRIX.md`, `MARKET_GAPS.md`. Örneklem sektörü temsil etmez; sıralama bir hipotez listesidir ve 20 müşteri + 20 usta mülakatıyla doğrulanmalıdır (`FUWU_MARKET_RESEARCH.md`).
 
 Durum sözlüğü: **CANLI** = fuwu.com.tr'de çalışıyor · **BU OTURUM** = 15 Aralık PR'ında · **PLANLI** = tasarlandı, yapılmadı · **KURUCU** = finansal/hukuki karar gerekir.
 
 ## En önemli 20 problem (kanıta dayalı)
+
+Ek örneklem (15 Aralık) sonrası: müşteri tarafında kalitesiz işçilik/hasar 2. sıraya çıktı (+17), kişisel veri 6. sıraya (+16; izinsiz hesap/ilan alt teması); usta tarafında ilk 5 değişmedi, yeni ID'ler: uzak bölge fırsatları, uygulama teknik gecikmesi, silinen profilin Google'da kalması, iş sonrası ödenmeme, iş kazası/sigorta. Yeni müşteri P19: ön ödemeli modelde iptal/abonelik şeffaflığı → FUWU'da ön ödeme yok (yapısal).
 
 | # | Problem | Taraf | Kanıt (örneklem) | Şiddet | FUWU çözümü | Durum |
 |---|---|---|---|---|---|---|

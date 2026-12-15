@@ -176,3 +176,46 @@ Rakip araştırması (14 Aralık 2026) — COMPETITOR_MATRIX.md, MARKET_GAPS.md,
 - https://www.airbnb.com/help/article/13 — çift taraflı yorum, 14 gün
 - https://apps.apple.com/tr/app/getir-groceries-food-beyond/id995280265?l=tr
 - https://apps.apple.com/app/id1576886405 — TAG Sürücü
+
+## Ek kaynaklar (15 Aralık)
+
+Ek örneklem (15 Aralık 2026) — `CUSTOMER_PAIN_POINTS.md` ve `PROVIDER_PAIN_POINTS.md` "Ek örneklem" bölümleri. Bulut tarayıcı ile okundu; giriş yapılmadı, engel aşılmadı.
+
+### Google Play (okundu)
+- https://play.google.com/store/apps/details?id=com.armut.armuthv&hl=tr&gl=TR — Armut Hizmet Veren ("Armut Pro"nun mağaza adı; eski `com.armut.armutpro` kimliği bulunamadı), 3,8★ / 46.786 yorum, 60 yorum okundu (23 Eyl – 14 Ara 2026), tamamı usta tarafı
+- https://play.google.com/store/search?q=armut%20pro&c=apps&hl=tr&gl=TR — arama sonucu (doğru paket kimliğini bulmak için)
+
+### Şikayetvar — sayfa 2–3 (okundu)
+- https://www.sikayetvar.com/armut/temizlik?page=2 — 23 kayıt, 2 Ağu – 20 Eyl 2026 (17 müşteri / 4 usta)
+- https://www.sikayetvar.com/armut/temizlik?page=3 — 23 kayıt, 8 May – 28 Tem 2026 (16 müşteri / 7 usta)
+- https://www.sikayetvar.com/armut/hesap?page=2 — 24 kayıt, 24 Eyl – 24 Eki 2026 (19 usta; etikette 292, 13 sayfa)
+- https://www.sikayetvar.com/armut/teklif-ucreti?page=2 — 24 kayıt, 29 Eyl – 11 Kas 2026 (23 usta; etikette 169, 8 sayfa; `teklif/ucret` buraya yönleniyor)
+- https://www.sikayetvar.com/armut/kvkk?page=2 — 24 kayıt, 4 May – 31 Ağu 2026 (11 müşteri + 4 üçüncü kişi / 6 usta; etikette 87, 4 sayfa)
+- https://www.sikayetvar.com/armut/yorum?page=2 — 24 kayıt, 5 Tem – 25 Ağu 2026 (23 usta / 1 müşteri; etikette 118, 5 sayfa)
+- https://www.sikayetvar.com/armut/musteri-hizmetleri?page=2 — 23 kayıt, 3–9 Ara 2026 (18 usta / 4 müşteri; etikette 2.111, 88 sayfa; 8–9 Ara kayıtları önceki örneklemle çakışabilir)
+- https://www.sikayetvar.com/armut/garanti — tam liste yeniden okundu, 24 kayıt, 7 Ara 2025 – 2 Ara 2026 (23 müşteri); `?page=2` sayfa 1'e yönlendi
+- https://www.sikayetvar.com/armut/usta?page=2 — sayfa 1'e yönlendi (etikette 17 kayıt, tamamı önceki örneklemde)
+- https://www.sikayetvar.com/armut/teklif-ucreti — sayfa 1 (14 Ara 2026 tarihli 1 yeni kayıt dışında önceki örneklemle aynı; sayılmadı)
+
+### Şikayetvar — ek örneklemde geçen tekil şikâyet sayfaları (liste sayfasından okundu, tekil sayfa açılmadı)
+- https://www.sikayetvar.com/armut/randevu-gelmeyen-temizlikci-ve-alinan-odeme-iadesi-talebi — 11 Ağu 2026, gelmediği hâlde "tamamlandı" + ücret
+- https://www.sikayetvar.com/armut/armutta-kredi-karti-bilgisi-talebi-guvensiz-ve-seffaf-degil — 28 Tem 2026, usta belli olmadan kart bilgisi
+- https://www.sikayetvar.com/armut/armuttan-iptal-ucretinin-aciklanmadan-cekilmesi-ve-iade-talebi — 3 Tem 2026, uyarısız iptal cezası
+- https://www.sikayetvar.com/armut/armut-platformunda-is-kazasi-sonrasi-sorumluluk-ihmali — 4 Eyl 2026, usta iş kazası
+- https://www.sikayetvar.com/armut/armutcomda-garanti-sartnamesi-ve-su-kacagi-cozulmedi-ucret-iadesi-talebi — 28 Ara 2025, garanti belgesi karşılığı 5 yıldız
+- https://www.sikayetvar.com/armut/garanti-oldugu-soylenen-mutfak-isini-armuttan-alinmadi-ve-90-bin-tl-cekildi — 4 May 2026, 55.000 → 90.000 TL
+- https://www.sikayetvar.com/armut/armutta-gizli-numaram-acildi-kvkk-ihlali — 23 Ağu 2026
+- https://www.sikayetvar.com/armut/armut-platformunda-yorumcunun-gizliligi-korunmadi-usta-hakaret-ve-tehdit-etti — 28 Tem 2026
+- https://www.sikayetvar.com/armut/armutta-iznim-olmadan-yayinlanan-sahte-direksiyon-egitmeni-ilani-ve-bilgilerimin-silinmesi-talebi — 31 Ağu 2026, üye olmayan kişi adına ilan
+- https://www.sikayetvar.com/armut/armutun-haksiz-hesap-silme-ve-12-yillik-itibar-yok-saymasi — 6 Tem 2026, 580 yorumlu hesap
+- https://www.sikayetvar.com/armut/armutta-7-basarili-yorum-avantaji-verilmemesi — 28 Eki 2026, %50 indirim (P13)
+- https://www.sikayetvar.com/armut/armut-moto-kurye-odeme-sorunu-ve-teklif-ucreti-iadesi-talebi — 10 Eki 2026, platform içi ödeme (usta P11)
+- https://www.sikayetvar.com/armut/armut-prodan-odenmemis-iscilik-ve-malzeme-zarari-icin-iade-talebi — 29 Eyl 2026, müşteri ödemedi (usta P17)
+- https://www.sikayetvar.com/armut/armutda-tek-ilan-icin-cifte-ucret-kesintisi-ve-destek-hattina-ulasilamamasi — 12 Eki 2026, 90 TL görünüp 500 TL çekim
+- https://www.sikayetvar.com/armut/silinen-hesabimin-kisisel-bilgileri-googleda-hala-gorunuyor — 29 Eyl 2026 (usta P16)
+- https://www.sikayetvar.com/armut/armutta-haksiz-is-firsati-kisitlamasi-ve-1-yildiz-degerlendirme — 5 Ara 2026, usta iptal cezası
+
+### Ulaşılamayan kaynaklar (15 Aralık, tarayıcı ile yeniden denendi)
+- https://eksisozluk.com/armut-com--3138412?p=88 — Ekşi Sözlük (BLOCKED — bot kontrol ekranı "Just a moment…" 30 s sonra da açılmadı; aşılmadı)
+- https://www.reddit.com/r/Turkey/search/?q=armut+usta&restrict_sr=1 — Reddit (BLOCKED — tarayıcı ortamının engelli site listesi)
+- https://play.google.com/store/apps/details?id=com.armut.armutpro&hl=tr&gl=TR — paket kimliği mevcut değil ("Bulunamadı"); doğru kimlik `com.armut.armuthv`

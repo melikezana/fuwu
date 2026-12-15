@@ -49,6 +49,8 @@ export default async function LocalServicePage({ params }: Props) {
   const faq = localFaq(service, district, offers);
   return (
     <div className="commerce-page local-service">
+      {/* JSON-LD: sunucuda üretilen katalog verisi; safeJsonLd < > & ve satır ayırıcıları kaçırır (script kapanışı/HTML enjeksiyonu yok). */}
+      {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(localJsonLd(service, district, offers)) }} />
       <nav aria-label="Konum" className="commerce-help"><Link href="/services">Hizmetler</Link> › <Link href={`/services/${service.slug}`}>{service.name}</Link> › {district.name}</nav>
       <header className="commerce-page-header">

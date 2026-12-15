@@ -28,7 +28,7 @@ const userFor=uid=>({id:uid,aud:'authenticated',role:'authenticated',email:`${ui
 const tokens=new Map();
 const tokenFor=uid=>tokens.get(uid)||tokens.set(uid,`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:uid,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+7200})}.isolated-fixture-only`).get(uid);
 const api=http.createServer(async(req,res)=>{
- res.setHeader('content-type','application/json');res.setHeader('access-control-allow-origin',req.headers.origin||'*');res.setHeader('access-control-allow-headers',req.headers['access-control-request-headers']||'*');res.setHeader('access-control-allow-methods','GET,POST,PATCH,OPTIONS');if(req.method==='OPTIONS'){res.statusCode=204;res.end();return;}const u=new URL(req.url,'http://127.0.0.1');
+ res.setHeader('content-type','application/json');res.setHeader('access-control-allow-origin','*');res.setHeader('access-control-allow-headers','authorization,content-type,apikey,prefer,x-client-info,accept-profile,content-profile,range');res.setHeader('access-control-allow-methods','GET,POST,PATCH,OPTIONS');if(req.method==='OPTIONS'){res.statusCode=204;res.end();return;}const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/__schema'){missingSchema=u.searchParams.get('missing')==='true';res.end('{}');return;}
  const uid=req.headers.authorization===`Bearer ${tokenFor(admin)}`?admin:req.headers.authorization===`Bearer ${tokenFor(owner)}`?owner:null;
  let body='';for await(const chunk of req)body+=chunk;const input=body?JSON.parse(body):{};let data=[];

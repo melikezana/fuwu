@@ -1,6 +1,6 @@
 import { money } from "@/lib/commerce/display";
 import Link from "next/link";
-import type { FounderMetrics as Metrics, ProviderCancellationRow } from "@/services/admin/founder-metrics";
+import type { AiUsageSummary, FounderMetrics as Metrics, ProviderCancellationRow } from "@/services/admin/founder-metrics";
 
 // Kurucu paneli: yalnızca gerçek veriden hesaplanan rakamlar. Sıfır "henüz veri yok" olarak, ölçülmeyen kalem "ölçülmüyor" olarak yazılır.
 const none = "henüz veri yok";
@@ -15,13 +15,13 @@ const eventLabels: Record<string, string> = {
   support_requested: "Destek istendi", provider_onboarding_completed: "Usta başvurdu",
 };
 
-export function FounderMetrics({ metrics, cancellations = [] }: { metrics: Metrics | null; cancellations?: ProviderCancellationRow[] }) {
+export function FounderMetrics({ metrics, cancellations = [], ai = null }: { metrics: Metrics | null; cancellations?: ProviderCancellationRow[]; ai?: AiUsageSummary | null }) {
   if (!metrics) return <details className="commerce-panel control-launch-details"><summary>Kurucu paneli</summary><p className="commerce-notice" role="status">Kurucu ölçümleri okunamadı. Son migration&apos;ların uygulandığını kontrol et.</p></details>;
   const { users, funnel, money: m, timing, demand } = metrics;
   const contribution = m.contribution_per_order_minor;
   return <details className="commerce-panel control-launch-details" open>
     <summary>Kurucu paneli · son {metrics.days} gün</summary>
-    <p className="commerce-help">Tüm rakamlar gerçek kayıtlardan hesaplanır; sıfır olan kalem &quot;{none}&quot; yazar. Reklam harcaması, müşteri edinme maliyeti ve yapay zekâ maliyeti henüz ölçülmüyor.</p>
+    <p className="commerce-help">Tüm rakamlar gerçek kayıtlardan hesaplanır; sıfır olan kalem &quot;{none}&quot; yazar. Reklam harcaması ve müşteri edinme maliyeti henüz ölçülmüyor; yapay zekâ token kullanımı ölçülür, maliyet için model fiyatı girilmelidir.</p>
     <h3>Kullanıcılar</h3>
     <dl className="prelaunch-readiness">
       <div><dt>Kayıtlı müşteri</dt><dd>{num(users.customers_registered)}</dd></div>
@@ -48,7 +48,7 @@ export function FounderMetrics({ metrics, cancellations = [] }: { metrics: Metri
       <div><dt>Ödeme sağlayıcısı maliyeti</dt><dd>{cash(m.processor_fee_minor)}</dd></div>
       <div><dt>Kapıda ödeme payı</dt><dd>{rate(m.pay_at_door_share, funnel.services_completed)}</dd></div>
       <div><dt>İşlem başına katkı</dt><dd>{contribution === null ? none : money(contribution)}</dd></div>
-      <div><dt>Yapay zekâ maliyeti</dt><dd>ölçülmüyor</dd></div>
+      <div><dt>Yapay zekâ maliyeti</dt><dd>{ai ? (ai.cost_micro_usd === null ? `${ai.calls.toLocaleString("tr-TR")} çağrı · ${(ai.input_tokens + ai.output_tokens).toLocaleString("tr-TR")} token (fiyat girilmedi: app_settings › ai_model_prices)` : `$${(ai.cost_micro_usd / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })} · ${ai.calls.toLocaleString("tr-TR")} çağrı${ai.unpriced_calls > 0 ? ` (${ai.unpriced_calls.toLocaleString("tr-TR")} çağrının modeli fiyatsız, maliyete dahil değil)` : ""}`) : "okunamadı"}</dd></div>
       <div><dt>Müşteri edinme maliyeti</dt><dd>ölçülmüyor</dd></div>
     </dl>
     <h3>Talep</h3>
