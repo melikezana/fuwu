@@ -1,5 +1,6 @@
 "use server";
 
+import { isAuthSmsConfigured } from "@/lib/sms/availability";
 import { getServerAuthContext } from "@/services/auth/server";
 import { readTrustApplication } from "@/services/trust/documents";
 import { listDevices } from "@/services/trust/passkeys";
@@ -17,6 +18,8 @@ export type UstaState =
       approved: boolean;
       faceDevices: number;
       documents: UstaDocument[];
+      /** SMS doğrulama kodu gerçekten gönderilebilir mi (Netgsm + Supabase kancası)? Kapalıysa telefon kodu istenmez. */
+      smsEnabled: boolean;
     };
 
 /** Başvuruda istenen temel belgeler (kimlik, mesleki yeterlilik, adli sicil); diğerleri varsa eklenir. */
@@ -50,5 +53,6 @@ export async function getUstaState(): Promise<UstaState> {
     approved: Boolean(provider?.is_approved),
     faceDevices,
     documents,
+    smsEnabled: isAuthSmsConfigured(),
   };
 }

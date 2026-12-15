@@ -68,7 +68,7 @@ type Turn =
   | { id: number; kind: "order" };
 type NewTurn = Turn extends infer T ? (T extends Turn ? Omit<T, "id"> : never) : never;
 type Expect = "name" | "phone" | "code" | null;
-type Usta = { category?: Option; district?: Option; name?: string; phone?: string; smsSkipped?: boolean };
+type Usta = { category?: Option; district?: Option; name?: string; phone?: string; smsSkipped?: boolean; smsEnabled?: boolean };
 /** Konuşarak sipariş: Fuwi adres, not ve ödeme tercihini sohbette toplar; sözleşme onayı sipariş sayfasının son adımında kalır. */
 type OrderForm = { match: Match; address: string; note: string; payment: "PAY_AT_DOOR" | "CARD" };
 type PayOptions = { card: boolean; payAtDoor: boolean };
@@ -169,7 +169,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         docsStep(state);
         return;
       }
-      usta.current = {};
+      usta.current = { smsEnabled: state.smsEnabled };
       say(t.usta.start);
       push({ kind: "ask-category" });
     } catch {
@@ -209,7 +209,18 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       try {
         const { data: { user } } = db ? await db.auth.getUser() : { data: { user: null } };
         if (user?.phone_confirmed_at && sanitizePhone(user.phone || "") === phone) { setExpect(null); say(t.usta.phoneDone); push({ kind: "usta-consent" }); return; }
-        const { error } = db ? await db.auth.updateUser({ phone }) : { error: { code: "sms_send_failed" } as { code?: string; status?: number; message?: string } };
+        // SMS kodu gönderilemiyorsa (Netgsm kapalı) kod beklenmez: başvuru alınır, ekip arayarak doğrular.
+        if (usta.current.smsEnabled === false || !db) {
+          usta.current.smsSkipped = true; setExpect(null);
+          say(t.usta.smsDown);
+          push({ kind: "usta-consent" });
+          return;
+        }
+        const { data: updated, error } = await db.auth.updateUser({ phone });
+        // Supabase telefon doğrulamasını kapalı tutuyorsa numara kodsuz yazılır (new_phone beklemez): kod istenmez.
+        if (!error && updated.user && !updated.user.new_phone && sanitizePhone(updated.user.phone || "") === phone) {
+          setExpect(null); say(t.usta.phoneDone); push({ kind: "usta-consent" }); return;
+        }
         if (error) {
           const known = smsError(error, t);
           if (known) { say(known); return; }

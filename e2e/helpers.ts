@@ -162,6 +162,36 @@ export async function expectUnavailableProfile(page: Page, id: string, name?: st
   if(name) await expect(page.getByRole("heading",{name,exact:true})).toHaveCount(0);
 }
 
+/** Giriş e-postasındaki 6 haneli kod (yerel şablon: supabase/templates/magic_link.html). */
+export async function findLatestEmailCode(page: Page, email: string, requestedAt: number) {
+  const mailpitUrl = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
+  const listResponse = await page.request.get(`${mailpitUrl}/api/v1/messages`);
+  if (!listResponse.ok()) return "";
+  const payload = (await listResponse.json()) as { messages?: Array<{ Created?: string; ID?: string; To?: Array<{ Address?: string }> }> };
+  const message = payload.messages?.find(candidate => candidate.To?.some(recipient => recipient.Address?.toLocaleLowerCase("en") === email.toLocaleLowerCase("en")) && (candidate.Created ? Date.parse(candidate.Created) : 0) >= requestedAt - 5_000);
+  if (!message?.ID) return "";
+  const detailResponse = await page.request.get(`${mailpitUrl}/api/v1/message/${encodeURIComponent(message.ID)}`);
+  if (!detailResponse.ok()) return "";
+  const detail = (await detailResponse.json()) as { HTML?: string; Text?: string };
+  const match = (detail.HTML ?? detail.Text ?? "").match(/<strong>(\d{6,8})<\/strong>|\b(\d{6,8})\b/);
+  return match?.[1] ?? match?.[2] ?? "";
+}
+
+export async function requestEmailLogin(page: Page, email: string, nextPath = "/account") {
+  const clientAddress=createHash("sha256").update(email).digest("hex").slice(0,24).match(/.{4}/g)!.join(":");
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `2001:db8:${clientAddress}` });
+  const requestedAt = Date.now();
+  await page.goto(`/login?method=email&next=${encodeURIComponent(nextPath)}`);
+  const emailInput = page.locator('input[data-testid="login-email-input"]:visible');
+  await expect(emailInput).toHaveCount(1);
+  await emailInput.fill(email);
+  const delivery=page.waitForResponse(response=>response.request().method()==="POST"&&response.url().startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL!+"/auth/v1/otp"));
+  await page.locator('form[data-testid="email-login-form"]:visible').locator('button[type="submit"]').click();
+  const delivered=await delivery;await delivered.finished();
+  expect(delivered.status()).toBe(200);
+  return requestedAt;
+}
+
 async function findLatestMagicLink(page: Page, email: string, requestedAt: number) {
   const mailpitUrl = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
   const listResponse = await page.request.get(`${mailpitUrl}/api/v1/messages`);

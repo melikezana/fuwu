@@ -1,3 +1,4 @@
+import { matchOutOfScopeDomain, outOfScopeSummary, type OutOfScopeDomain } from "@/lib/ai/out-of-scope";
 import type { AssistantAnalysis, AssistantCategory } from "@/lib/ai/assistant-schema";
 import { matchPlaybook, playbookAnalysis } from "@/lib/ai/home-playbooks";
 
@@ -173,19 +174,27 @@ export function hasEmergencySignal(text: string) {
   return emergencyKeywords.some(keyword => haystack.includes(keyword)) || emergencyPatterns.some(pattern => pattern.test(haystack));
 }
 
+/** Mesaj ev hizmeti değilse alanını döner; ev hizmeti sinyali veya acil durum varsa null. */
+export function detectOutOfScope(message: string): OutOfScopeDomain | null {
+  if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return null;
+  return matchOutOfScopeDomain(message);
+}
+
 export function buildFallbackAnalysis(input: { message: string; history?: string[]; categoryHint?: AssistantCategory | null }): AssistantAnalysis {
   // Son mesaj önceliklidir: "Evimi temizletmek istiyorum" önceki "su damlıyor" yüzünden tesisata gitmez.
   // Geçmiş yalnızca son mesaj kendi başına bir iş anlatmıyorsa ("evet", "yarın olur") kullanılır; en yeniden geriye.
   const own = detectCategory(input.message);
-  const previous = own === "unknown" ? [...(input.history ?? [])].reverse().map(detectCategory).find(found => found !== "unknown") ?? "unknown" : "unknown";
+  // Kapsam dışı istek (araba, yazılım, ödev…): "ayrıntı yaz" diye oyalanmaz, kapsam cevabı verilir.
+  const outOfScope = detectOutOfScope(input.message);
+  const previous = own === "unknown" && !outOfScope ? [...(input.history ?? [])].reverse().map(detectCategory).find(found => found !== "unknown") ?? "unknown" : "unknown";
   const detected = own !== "unknown" ? own : previous;
-  const category = detected === "unknown" && input.categoryHint ? input.categoryHint : detected;
+  const category = detected === "unknown" && input.categoryHint && !outOfScope ? input.categoryHint : detected;
   const emergency = hasEmergencySignal(own !== "unknown" ? input.message : [input.message, ...(input.history ?? [])].join(" "));
   const known = category !== "unknown";
 
   // Sık görülen arızalar için uzman bilgisi (kombi basıncı, sigorta atması, tıkanıklık…): genel kategori
   // metni yerine o soruna özel güvenli adımlar. Son mesaj iş anlatmıyorsa ("evet", "Kadıköy") geçmişe bakılır.
-  if (!emergency) {
+  if (!emergency && !outOfScope) {
     // Geçmişte iş anlatan en son mesaj kullanılır (kategori seçimiyle aynı kural).
     const topic = own !== "unknown" || matchPlaybook(input.message) ? input.message
       : [...(input.history ?? [])].reverse().find(item => detectCategory(item) !== "unknown" || matchPlaybook(item)) ?? input.message;
@@ -198,14 +207,16 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
       ? "Anlattığın durum acil bir risk içerebilir. Önce kendi güvenliğini sağla."
       : known
         ? `Anlattıklarına göre bu bir “${issueByCategory[category].toLocaleLowerCase("tr-TR")}” gibi görünüyor. Aşağıdaki adımlar güvenle başlamanı sağlar; kesin değerlendirmeyi usta yerinde yapar.`
-        : "Sorunu tam anlayamadım. Biraz daha ayrıntı yazarsan ya da fotoğraf eklersen doğru hizmete yönlendirebilirim.",
-    likelyIssue: emergency ? "Acil güvenlik riski olabilir (gaz, elektrik, su veya yapı)" : issueByCategory[category],
+        : outOfScope
+          ? outOfScopeSummary("tr", outOfScope)
+          : "Sorunu tam anlayamadım. Biraz daha ayrıntı yazarsan ya da fotoğraf eklersen doğru hizmete yönlendirebilirim.",
+    likelyIssue: emergency ? "Acil güvenlik riski olabilir (gaz, elektrik, su veya yapı)" : outOfScope ? "Ev hizmeti dışında bir istek" : issueByCategory[category],
     category,
     urgency: emergency ? "emergency" : known ? "medium" : "low",
     confidence: emergency ? 0.6 : known ? 0.45 : 0.15,
     safeFirstSteps: emergency
       ? ["Bulunduğun yerden uzaklaş ve başkalarını da uzaklaştır.", "Güvenliyse gaz, elektrik veya su ana vanasını/sigortasını kapat.", "112 Acil Çağrı'yı ara; gaz kokusunda 187 Doğal Gaz Acil'i ara."]
-      : safeFirstStepsByCategory[category],
+      : outOfScope ? [] : safeFirstStepsByCategory[category],
     avoidDoing: emergency
       ? ["Gaz kokusu varken ışık, çakmak veya elektrikli cihaz açma.", "Su baskınında prize ya da elektrikli cihaza dokunma."]
       : avoidByCategory[category] ?? [],
@@ -213,7 +224,7 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
     emergencyMessage: emergency
       ? "Bu bir acil durum olabilir. 112'yi ara; gaz kokusunda 187'yi ara. Normal randevu bu durum için doğru çözüm değildir."
       : null,
-    followUpQuestions: known
+    followUpQuestions: outOfScope ? [] : known
       ? ["Sorun ne zamandan beri var?", "Hangi ilçedesin?", "Bir fotoğraf ekleyebilir misin?"]
       : ["Sorun evin hangi bölümünde (mutfak, banyo, elektrik, kapı…)?", "Ne görüyorsun ya da ne duyuyorsun?", "Bir fotoğraf ekleyebilir misin?"],
     providerSearchRecommended: known && !emergency,

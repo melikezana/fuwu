@@ -10,7 +10,7 @@ import { getSafeRedirectPath } from "@/lib/security";
 import { isSupabaseAuthConfigured } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { validateLoginEmailInput, validateLoginPhoneInput, validateLoginOtpInput } from "@/lib/validations";
-import { signInWithEmailMagicLink, signInWithGoogle, signInWithPhoneOtp, verifyPhoneOtp } from "@/services/auth";
+import { signInWithEmailMagicLink, signInWithGoogle, signInWithPhoneOtp, verifyEmailOtp, verifyPhoneOtp } from "@/services/auth";
 import { oauthErrors } from "@/lib/auth/oauth";
 
 const authRedirectPath = "/auth/callback";
@@ -64,6 +64,9 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
   const [otpToken, setOtpToken] = useState("");
   const [isPhoneLoading, setIsPhoneLoading] = useState(false);
   const [showOtpInput, setShowOtpInput] = useState(false);
+  // E-posta: bağlantı gönderildikten sonra aynı e-postadaki 6 haneli kod da bu sayfada girilebilir.
+  const [emailSent, setEmailSent] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
   // Aynı adrese/numaraya art arda kod istenmesin: Supabase 60 sn sınırına takılmadan önce kullanıcıya süre gösterilir.
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -167,6 +170,8 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
     try {
       await signInWithEmailMagicLink(validationResult.data.email, getAuthRedirectUrl());
       setTranslatedFeedback("login.status.emailSent");
+      setEmailSent(true);
+      setEmailCode("");
       startCooldown();
     } catch (error) {
       setFeedbackText(
@@ -176,6 +181,25 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
         ),
       );
     } finally {
+      setIsEmailLoading(false);
+    }
+  }
+
+  async function handleEmailCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validationResult = validateLoginOtpInput(emailCode);
+    if (!validationResult.ok) {
+      setFeedbackText(validationResult.fieldErrors.otp ?? "Lütfen e-postadaki 6 haneli kodu gir.");
+      return;
+    }
+    setIsEmailLoading(true);
+    setFeedbackText("Giriş yapılıyor…");
+    try {
+      await verifyEmailOtp(email, validationResult.data.otp);
+      setFeedbackText("Giriş başarılı. Yönlendiriliyorsun…");
+      window.location.assign(getCompleteProfilePath());
+    } catch (error) {
+      setFeedbackText(getPublicErrorMessage(error, "Girdiğin kod hatalı veya süresi dolmuş. Yeni kod isteyip tekrar dene."));
       setIsEmailLoading(false);
     }
   }
@@ -322,9 +346,32 @@ export function LoginOptions({ phoneLogin = true }: { phoneLogin?: boolean }) {
             {isEmailLoading ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
             {cooldown > 0 ? `Tekrar gönder (${cooldown} sn)` : "Giriş bağlantısı gönder"}
           </button>
-          <p className="login-hint" id="login-email-hint">E-postana tek dokunuşla giriş bağlantısı gelir.</p>
+          <p className="login-hint" id="login-email-hint">{emailSent ? "E-postadaki bağlantıya dokun ya da 6 haneli kodu aşağıya yaz. Gelmediyse gereksiz (spam) klasörüne bak." : "E-postana giriş bağlantısı ve 6 haneli kod gelir."}</p>
         </form>
-      ) : (
+      ) : null}
+      {method === "email" && emailSent ? (
+        <form className="login-form" data-testid="email-code-form" noValidate onSubmit={handleEmailCode}>
+          <label className="login-label" htmlFor="login-email-code">E-postadaki 6 haneli kod</label>
+          <input
+            aria-describedby="login-auth-status"
+            autoComplete="one-time-code"
+            className="login-input"
+            data-testid="login-email-code-input"
+            disabled={isEmailLoading}
+            id="login-email-code"
+            inputMode="numeric"
+            maxLength={8}
+            onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="••••••"
+            type="text"
+            value={emailCode}
+          />
+          <button className="login-submit" data-testid="login-email-code-submit" disabled={isEmailLoading || emailCode.length < 6} type="submit">
+            {isEmailLoading ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : null}
+            Kodla giriş yap
+          </button>
+        </form>
+      ) : method === "email" ? null : (
         <form className="login-form" data-testid="phone-login-form" noValidate onSubmit={handlePhoneLogin}>
           <label className="login-label" htmlFor="login-phone">{showOtpInput ? "SMS ile gelen 6 haneli kod" : "Cep telefonun"}</label>
           <input

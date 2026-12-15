@@ -27,7 +27,8 @@ import {
   wrapUntrustedData,
 } from "@/lib/ai/guardrails";
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
-import { buildFallbackAnalysis, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
+import { buildFallbackAnalysis, detectOutOfScope, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
+import { outOfScopeSummary } from "@/lib/ai/out-of-scope";
 import { openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
 import { answerPlatformQuestion, fuwuKnowledgePrompt, type KnowledgeContext } from "@/lib/ai/fuwu-knowledge";
 import { isAuthSmsConfigured } from "@/lib/sms/availability";
@@ -985,6 +986,13 @@ export async function POST(request: NextRequest) {
   const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message, undefined, knowledge) : null;
   if (platform) {
     return assistantJson({ analysis: platform.analysis, ...(platform.action ? { action: platform.action } : {}), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
+  }
+  // Ev hizmeti dışı istek (araba, yazılım, ödev, evcil hayvan…): model çağrılmaz, usta aranmaz; net kapsam cevabı.
+  const outOfScope = !parsedRequest.imageDataUrl && parsedRequest.message ? detectOutOfScope(parsedRequest.message) : null;
+  if (outOfScope) {
+    const analysis = { ...buildFallbackAnalysis({ message: parsedRequest.message }), summary: outOfScopeSummary(parsedRequest.locale, outOfScope), category: "unknown" as const, professionalNeeded: false, providerSearchRecommended: false, safeFirstSteps: [], followUpQuestions: [] };
+    trackProductEvent({ event: "ai_diagnosis_completed", category: "unknown", district: parsedRequest.district, source: "out_of_scope" });
+    return assistantJson({ analysis, cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
   try {

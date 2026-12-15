@@ -95,10 +95,10 @@ export function validateLoginOtpInput(
       field: "otp",
       message: "Giriş kodu zorunludur.",
     });
-  } else if (sanitizedOtp.length !== 6 || !/^\d+$/.test(sanitizedOtp)) {
+  } else if (sanitizedOtp.length < 6 || sanitizedOtp.length > 8 || !/^\d+$/.test(sanitizedOtp)) {
     issues.push({
       field: "otp",
-      message: "Lütfen 6 haneli geçerli bir kod gir.",
+      message: "Lütfen koddaki rakamları eksiksiz gir (6 hane).",
     });
   }
 
