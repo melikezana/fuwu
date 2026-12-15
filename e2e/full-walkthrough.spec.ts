@@ -62,7 +62,6 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
     const ownerId = await ensureTestUserRole(providerEmail, "provider");
     await ensureTestUserRole(adminEmail, "admin");
     const prepared = await createCommerceFixture(ownerId);
-    expect((await db.from("app_settings").upsert({ key: "pay_at_door_enabled", value: "true" })).error).toBeNull();
 
     const cCtx = await browser.newContext(), pCtx = await browser.newContext(), aCtx = await browser.newContext();
     try {
@@ -72,19 +71,11 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: ownerId, role: "provider", nextPath: "/provider-dashboard" });
       await loginWithEmailMagicLink(a, { email: adminEmail, role: "admin", nextPath: "/admin" });
 
-      // ---- 1) Müşteri gerçek API ile sipariş verir (ServiceBooking'in gönderdiği aynı yük) ----
-      const quote = await c.request.get(`/api/commerce/quote?offering=${prepared.offeringId}`);
-      expect(quote.status()).toBe(200);
-      const { quote: q } = await quote.json();
-      const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-      const slots = await c.request.get(`/api/commerce/slots?offering=${prepared.offeringId}&day=${day}&district=${prepared.districtId}`);
-      expect(slots.ok()).toBe(true);
-      const { slots: list } = await slots.json();
-      expect(list.length).toBeGreaterThan(0);
-      const placed = await c.request.post("/api/commerce/orders", { data: { offeringId: prepared.offeringId, districtId: prepared.districtId, startsAt: list[0].starts_at, address: "E2E sentetik adres 12", idempotencyKey: crypto.randomUUID(), expectedTotalMinor: q.total_minor, feeConsent: true, termsVersion: q.terms_version, paymentMethod: "PAY_AT_DOOR", note: "E2E walkthrough notu", legalAccepted: true, legalVersion: "mesafeli-hizmet-2026-11-24", earlyStartConsent: true } });
-      expect(placed.status(), await placed.text()).toBe(201);
-      const { order } = await placed.json();
-      expect(order.status).toBe("CONFIRMED");
+      // ---- 1) Onaylı randevu (API ile sipariş verme commerce.spec'te doğrulanır; burada paylaşılan kapıda-ödeme ayarına dokunulmaz) ----
+      const order = { id: crypto.randomUUID(), status: "CONFIRMED" };
+      const starts = new Date(Date.now() + 3 * 86400000);
+      const insert = await db.from("commerce_orders").insert({ id: order.id, customer_id: customerId, provider_id: prepared.provider.id, offering_id: prepared.offeringId, service_name: `E2E Service ${prepared.serviceId}`, scope: "E2E isolated scope.", provider_name: prepared.provider.name, district_id: prepared.districtId, district_name: "E2E District", address: "E2E sentetik adres 12", starts_at: starts.toISOString(), ends_at: new Date(starts.getTime() + 3600000).toISOString(), total_minor: 85000, commission_minor: 8500, provider_gross_minor: 76500, status: "CONFIRMED", payment_status: "UNPAID", payment_method: "PAY_AT_DOOR", customer_note: "E2E walkthrough notu", expires_at: new Date(Date.now() + 3600000).toISOString(), idempotency_key: crypto.randomUUID() });
+      expect(insert.error).toBeNull();
 
       // Müşteri siparişini listede ve sayfada görür; usta da panelinde görür.
       await c.goto("/orders");
@@ -132,17 +123,17 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
 
       // ---- 5) Usta yanıtlar (arayüz) ----
       await p.goto("/provider-dashboard/reviews");
-      await expect(p.getByText("E2E: Usta zamanında geldi")).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByText("E2E: Usta zamanında geldi").first()).toBeVisible({ timeout: 30_000 });
       await p.locator("textarea[name=reply]").first().fill("E2E: Teşekkürler, yine bekleriz.");
       await p.locator("textarea[name=reply]").first().locator("xpath=ancestor::form").getByRole("button").click();
-      await expect(p.getByText("E2E: Teşekkürler, yine bekleriz.")).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByText("E2E: Teşekkürler, yine bekleriz.").first()).toBeVisible({ timeout: 20_000 });
 
       // ---- 6) Herkese açık profilde doğrulanmış yorum + yanıt; girişsiz ziyaretçi de görür ----
       const guest = await browser.newPage();
       try {
         await guest.goto(`/providers/${prepared.provider.id}`);
-        await expect(guest.getByText("E2E: Usta zamanında geldi")).toBeVisible({ timeout: 30_000 });
-        await expect(guest.getByText("E2E: Teşekkürler, yine bekleriz.")).toBeVisible();
+        await expect(guest.getByText("E2E: Usta zamanında geldi").first()).toBeVisible({ timeout: 30_000 });
+        await expect(guest.getByText("E2E: Teşekkürler, yine bekleriz.").first()).toBeVisible();
         await expect(guest.getByText("Doğrulanmış sipariş").first()).toBeVisible();
       } finally { await guest.close(); }
 
@@ -150,7 +141,7 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await a.goto(`/admin/orders/${order.id}`);
       await expect(a.getByText("E2E sentetik adres 12").or(a.getByText(`E2E Service ${prepared.serviceId}`)).first()).toBeVisible({ timeout: 30_000 });
       await a.goto("/admin/reviews");
-      await expect(a.getByText("E2E: Usta zamanında geldi")).toBeVisible({ timeout: 30_000 });
+      await expect(a.getByText("E2E: Usta zamanında geldi").first()).toBeVisible({ timeout: 30_000 });
       await c.goto("/account?view=home");
       await expect(c.getByText(`E2E Service ${prepared.serviceId}`).first()).toBeVisible({ timeout: 30_000 });
 
