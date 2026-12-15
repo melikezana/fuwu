@@ -48,7 +48,7 @@ export function FounderMetrics({ metrics, cancellations = [], ai = null }: { met
       <div><dt>Ödeme sağlayıcısı maliyeti</dt><dd>{cash(m.processor_fee_minor)}</dd></div>
       <div><dt>Kapıda ödeme payı</dt><dd>{rate(m.pay_at_door_share, funnel.services_completed)}</dd></div>
       <div><dt>İşlem başına katkı</dt><dd>{contribution === null ? none : money(contribution)}</dd></div>
-      <div><dt>Yapay zekâ maliyeti</dt><dd>{ai ? (ai.cost_micro_usd === null ? `${ai.calls.toLocaleString("tr-TR")} çağrı · ${(ai.input_tokens + ai.output_tokens).toLocaleString("tr-TR")} token (fiyat girilmedi: app_settings › ai_model_prices)` : `$${(ai.cost_micro_usd / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })} · ${ai.calls.toLocaleString("tr-TR")} çağrı`) : "okunamadı"}</dd></div>
+      <div><dt>Yapay zekâ maliyeti</dt><dd>{ai ? (ai.cost_micro_usd === null ? `${ai.calls.toLocaleString("tr-TR")} çağrı · ${(ai.input_tokens + ai.output_tokens).toLocaleString("tr-TR")} token (fiyat girilmedi: app_settings › ai_model_prices)` : `$${(ai.cost_micro_usd / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 2 })} · ${ai.calls.toLocaleString("tr-TR")} çağrı${ai.unpriced_calls > 0 ? ` (${ai.unpriced_calls.toLocaleString("tr-TR")} çağrının modeli fiyatsız, maliyete dahil değil)` : ""}`) : "okunamadı"}</dd></div>
       <div><dt>Müşteri edinme maliyeti</dt><dd>ölçülmüyor</dd></div>
     </dl>
     <h3>Talep</h3>

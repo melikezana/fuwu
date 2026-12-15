@@ -19,7 +19,7 @@ export function HomeReminderToggle({ orderId, months: initial, suggested }: { or
     <label className="commerce-help" htmlFor={`reminder-${orderId}`}><BellRing size={14} aria-hidden /> Bakım hatırlatması</label>
     <select id={`reminder-${orderId}`} className="premium-control" value={months ?? ""} disabled={busy} onChange={e => void save(e.target.value === "" ? null : Number(e.target.value))}>
       <option value="">Hatırlatma yok</option>
-      {[3, 6, 12].map(m => <option key={m} value={m}>{m} ay sonra{m === suggested ? " (önerilen)" : ""}</option>)}
+      {[...new Set([3, 6, 12, ...(months && ![3, 6, 12].includes(months) ? [months] : [])])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m} ay sonra{m === suggested ? " (önerilen)" : ""}</option>)}
     </select>
     {error && <p role="alert" className="commerce-error">{error}</p>}
   </div>;

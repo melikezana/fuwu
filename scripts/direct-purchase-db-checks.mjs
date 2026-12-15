@@ -247,6 +247,11 @@ export async function directPurchaseChecks(db, checks) {
    assert.equal((await scalar('select home_reminder_set($1,6)',[order.id])).months,6);
    assert.equal(await scalar('select months from home_maintenance_reminders where order_id=$1',[order.id]),6,'customer reads own reminder');
    await as('authenticated',other);assert.equal((await db.query('select * from home_maintenance_reminders')).rows.length,0,'others cannot read reminders');
+   await as('authenticated',customer);
+   await fails('insert into home_maintenance_reminders(order_id,user_id,months,remind_at) values($1,$2,6,now())',[order.id,customer],/permission denied/);
+   await fails('update home_maintenance_reminders set months=1 where order_id=$1',[order.id],/permission denied/);
+   await fails('delete from home_maintenance_reminders where order_id=$1',[order.id],/permission denied/);
+   assert.equal(await scalar('select months from home_maintenance_reminders where order_id=$1',[order.id]),6,'customer cannot change the reminder outside home_reminder_set');
    await as('authenticated',customer);await fails('select * from commerce_claim_due_maintenance_reminders(10)',[],/permission denied/);
    await as('postgres');await db.query("update home_maintenance_reminders set remind_at=now()-interval '1 minute' where order_id=$1",[order.id]);
    await as('service_role');
@@ -265,7 +270,13 @@ export async function directPurchaseChecks(db, checks) {
    let usage=await scalar('select admin_ai_usage(30)');assert.equal(usage.calls,1);assert.equal(usage.input_tokens,1000);assert.equal(usage.cost_micro_usd,null,'no price → no cost');
    await as('postgres');await db.query(`insert into app_settings(key,value) values('ai_model_prices','{"claude-haiku-5-5":{"input_per_m_usd":1,"cached_input_per_m_usd":0.1,"output_per_m_usd":5}}') on conflict(key) do update set value=excluded.value`);
    await as('authenticated',dpAdmin);usage=await scalar('select admin_ai_usage(30)');
-   assert.equal(Number(usage.cost_micro_usd),Math.round(200*1+800*0.1+200*5),'cost = tokens × price per token (micro USD)');
+   assert.equal(Number(usage.cost_micro_usd),Math.round(200*1+800*0.1+200*5),'cost = tokens × price per token (micro USD)');assert.equal(Number(usage.unpriced_calls),0);
+   await as('postgres');await db.query("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,cached_input_tokens) values('openai','gpt-unpriced','fuwi',500,50,0)");
+   await as('authenticated',dpAdmin);usage=await scalar('select admin_ai_usage(30)');
+   assert.equal(Number(usage.cost_micro_usd),Math.round(200*1+800*0.1+200*5),'unpriced model is not counted as $0');assert.equal(Number(usage.unpriced_calls),1,'unpriced calls are reported separately');
+   await as('postgres');await db.query("update app_settings set value='not json' where key='ai_model_prices'");
+   await as('authenticated',dpAdmin);usage=await scalar('select admin_ai_usage(30)');assert.equal(usage.calls,2);assert.equal(usage.cost_micro_usd,null,'invalid price JSON is ignored, tokens still reported');
+   await as('postgres');await db.query("delete from ai_usage where model='gpt-unpriced'");
    checks.push('AI usage: server-only table; admin RPC reports tokens, cost only when model prices are configured');
    // Sohbet iş bitiminden 24 saat sonra kapanır.
    await as('authenticated',customer);assert.ok((await scalar('select order_chat_send($1,$2)',[order.id,'Teşekkürler!'])).id,'chat stays open right after completion');

@@ -1,6 +1,6 @@
 import { CustomerSpotlight } from "./CustomerSpotlight";
 import { CustomerNavigation } from "./CustomerNavigation";
-import { getOrderCardDetails, getRebookHref } from "@/services/commerce/order-cards";
+import { getOrderCardDetails } from "@/services/commerce/order-cards";
 import { HomeReminderToggle } from "./HomeReminderToggle";
 import { Home } from "lucide-react";
 import Link from "next/link";
@@ -107,20 +107,21 @@ const suggestedMonths = (service: string) => /klima|kombi|petek|baca|halı|koltu
 async function CustomerHome({ userId }: { userId: string }) {
   const { supabase } = await getServerAuthContext();
   const [orders, reminders, favorites] = await Promise.all([
-    supabase!.from("commerce_orders").select("*").eq("customer_id", userId).eq("status", "COMPLETED").order("service_completed_at", { ascending: false }).limit(24),
+    supabase!.from("commerce_orders").select("*").eq("customer_id", userId).eq("status", "COMPLETED").order("service_completed_at", { ascending: false, nullsFirst: false }).limit(24),
     supabase!.from("home_maintenance_reminders" as never).select("order_id,months,remind_at,sent_at").eq("user_id" as never, userId as never),
     supabase!.from("customer_favorite_providers").select("provider_id").eq("customer_id", userId).limit(6),
   ]);
   if (orders.error) return <p role="alert" className="commerce-notice">Evim şu anda yüklenemedi.</p>;
   const reminderByOrder = new Map(((reminders.data ?? []) as unknown as { order_id: string; months: number; remind_at: string; sent_at: string | null }[]).map(r => [r.order_id, r]));
-  const rebook = await Promise.all((orders.data ?? []).map(order => getRebookHref(supabase!, order).catch(() => undefined)));
+  // Tek toplu okuma (usta başına teklif + tek katalog); sipariş başına sorgu yok.
+  const details = await getOrderCardDetails(supabase!, orders.data ?? []).catch(() => ({} as Awaited<ReturnType<typeof getOrderCardDetails>>));
   const favoriteProviders = (await Promise.all((favorites.data ?? []).map(f => getProviderById(f.provider_id).catch(() => null)))).filter(Boolean);
   return <div className="fusion-two-columns">
     <section className="commerce-panel"><h2><Home size={22} aria-hidden /> Evinin hizmet geçmişi</h2>
-      {!orders.data?.length ? <p className="commerce-help">Tamamlanan hizmetin olunca burada görünür: ne zaman, hangi usta, kaça; tek dokunuşla yeniden alırsın ve istersen bakım hatırlatması kurarsın.</p> : <ul className="commerce-orders">{orders.data.map((order, i) => { const r = reminderByOrder.get(order.id); return <li key={order.id} className="commerce-order-card">
+      {!orders.data?.length ? <p className="commerce-help">Tamamlanan hizmetin olunca burada görünür: ne zaman, hangi usta, kaça; tek dokunuşla yeniden alırsın ve istersen bakım hatırlatması kurarsın.</p> : <ul className="commerce-orders">{orders.data.map(order => { const r = reminderByOrder.get(order.id); return <li key={order.id} className="commerce-order-card">
         <h2>{order.service_name}</h2><p>{appointment(order.service_completed_at ?? order.starts_at)} · {order.provider_name} · {money(order.total_minor)}</p>
-        {r?.sent_at ? <p className="commerce-help">Hatırlatma gönderildi ({appointment(r.remind_at)}).</p> : null}
-        <div className="job-quick-actions">{rebook[i] && <Link className="commerce-secondary" href={rebook[i]!}>Yeniden al</Link>}<Link className="commerce-secondary" href={`/orders/${order.id}`}>Belgeler ve sipariş</Link></div>
+        {reminders.error ? <p className="commerce-help">Hatırlatma bilgisi şu anda okunamıyor.</p> : r?.sent_at ? <p className="commerce-help">Hatırlatma gönderildi ({appointment(r.remind_at)}).</p> : null}
+        <div className="job-quick-actions">{details[order.id]?.rebookHref && <Link className="commerce-secondary" href={details[order.id]!.rebookHref!}>Yeniden al</Link>}<Link className="commerce-secondary" href={`/orders/${order.id}`}>Belgeler ve sipariş</Link></div>
         <HomeReminderToggle orderId={order.id} months={r && !r.sent_at ? r.months : null} suggested={suggestedMonths(order.service_name)} />
       </li>; })}</ul>}
     </section>

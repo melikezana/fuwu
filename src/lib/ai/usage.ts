@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
+import { logWarn } from "@/lib/logger";
 import type { AiProviderName, AiUsage } from "./model-gateway";
 
 /**
@@ -14,8 +15,10 @@ export function recordAiUsage(provider: AiProviderName, model: string, feature: 
   const write = async () => {
     try {
       const db = createSupabaseServiceRoleClient();
-      if (db) await db.from("ai_usage" as never).insert(row as never);
-    } catch { /* ölçüm yardımcıdır */ }
+      if (!db) return;
+      const { error } = await db.from("ai_usage" as never).insert(row as never);
+      if (error) logWarn("AI usage write failed.", { feature: row.feature, code: error.code });
+    } catch { logWarn("AI usage write failed.", { feature: row.feature }); }
   };
   try { after(write); } catch { void write(); }
 }

@@ -23,17 +23,21 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare since timestamptz := now() - make_interval(days => least(greatest(coalesce(p_days,30),1),365)); prices jsonb;
 begin
  if (select auth.uid()) is null or not public.current_user_is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
- select case when jsonb_typeof(value::jsonb)='object' then value::jsonb else null end into prices from public.app_settings where key='ai_model_prices';
+ -- Geçersiz JSON ayarı RPC'yi düşürmez: fiyat yok sayılır, token sayıları yine döner.
+ select case when pg_input_is_valid(value,'jsonb') and jsonb_typeof(value::jsonb)='object' then value::jsonb else null end into prices from public.app_settings where key='ai_model_prices';
  return (select jsonb_build_object(
    'calls', count(*),
    'input_tokens', coalesce(sum(input_tokens),0),
    'output_tokens', coalesce(sum(output_tokens),0),
    'cached_input_tokens', coalesce(sum(cached_input_tokens),0),
-   'cost_micro_usd', case when prices is null then null else coalesce(sum(
+   -- Maliyet yalnızca fiyatı girilmiş modeller için toplanır (token × USD/1M token = mikro-USD); fiyatsız model 0 $ sayılmaz,
+   -- `unpriced_calls` ile ayrıca raporlanır.
+   'cost_micro_usd', case when prices is null then null else coalesce(sum(case when prices ? model then
       ((input_tokens - cached_input_tokens) * coalesce((prices->model->>'input_per_m_usd')::numeric,0)
        + cached_input_tokens * coalesce((prices->model->>'cached_input_per_m_usd')::numeric,0)
-       + output_tokens * coalesce((prices->model->>'output_per_m_usd')::numeric,0)) * 1000000 / 1000000.0),0)::bigint end,
+       + output_tokens * coalesce((prices->model->>'output_per_m_usd')::numeric,0)) end),0)::bigint end,
    'priced', prices is not null,
+   'unpriced_calls', case when prices is null then count(*) else count(*) filter (where not (prices ? model)) end,
    'by_model', (select coalesce(jsonb_agg(to_jsonb(r) order by r.calls desc),'[]'::jsonb) from (select model, count(*) as calls, sum(input_tokens+output_tokens) as tokens from public.ai_usage where created_at >= since group by model) r)
   ) from public.ai_usage where created_at >= since);
 end $$;

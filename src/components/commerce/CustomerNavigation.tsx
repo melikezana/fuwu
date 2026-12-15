@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList, LifeBuoy, MapPin, MessageCircle, Star, UserRound, type LucideIcon } from "lucide-react";
+import { ClipboardList, Home, LifeBuoy, MapPin, MessageCircle, Star, UserRound, type LucideIcon } from "lucide-react";
 import { LinkPending } from "@/components/ui/LinkPending";
 
 type Item = { id: string; href: string; label: string; icon: LucideIcon; badge?: number };
@@ -10,6 +10,7 @@ export function CustomerNavigation({ view, unread = 0, pendingReviews = 0 }: { v
   // geçmiş değerlendirmeler Hesap sayfasından açılır.
   const items: Item[] = [
     { id: "overview", href: "/account", label: "Siparişlerim", icon: ClipboardList },
+    { id: "home", href: "/account?view=home", label: "Evim", icon: Home },
     { id: "messages", href: "/account?view=messages", label: "Mesajlar", icon: MessageCircle, badge: unread },
     ...(pendingReviews > 0 ? [{ id: "reviews", href: "/account?view=reviews", label: "Değerlendir", icon: Star, badge: pendingReviews }] : []),
     { id: "addresses", href: "/account?view=addresses", label: "Adresler", icon: MapPin },

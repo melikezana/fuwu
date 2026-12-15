@@ -35,7 +35,7 @@ export function parseFounderMetrics(data: unknown): FounderMetrics | null {
   return data as unknown as FounderMetrics;
 }
 
-export type AiUsageSummary = { calls: number; input_tokens: number; output_tokens: number; cached_input_tokens: number; cost_micro_usd: number | null; priced: boolean; by_model: { model: string; calls: number; tokens: number }[] };
+export type AiUsageSummary = { calls: number; input_tokens: number; output_tokens: number; cached_input_tokens: number; cost_micro_usd: number | null; priced: boolean; unpriced_calls: number; by_model: { model: string; calls: number; tokens: number }[] };
 /** Yapay zekâ kullanımı: token toplamları; fiyat app_settings.ai_model_prices ile girilmişse maliyet. Okunamazsa null. */
 export async function getAiUsage(days = 30): Promise<AiUsageSummary | null> {
   const { supabase, user, profile } = await getServerAuthContext();
@@ -44,7 +44,7 @@ export async function getAiUsage(days = 30): Promise<AiUsageSummary | null> {
     const { data, error } = await supabase.rpc("admin_ai_usage" as never, { p_days: days } as never).abortSignal(AbortSignal.timeout(8000));
     const raw: unknown = data;
     if (error || !record(raw)) return null;
-    const ok = ["calls", "input_tokens", "output_tokens", "cached_input_tokens"].every(key => count(raw[key])) && typeof raw.priced === "boolean" && (raw.cost_micro_usd === null || count(raw.cost_micro_usd)) && Array.isArray(raw.by_model);
+    const ok = ["calls", "input_tokens", "output_tokens", "cached_input_tokens", "unpriced_calls"].every(key => count(raw[key])) && typeof raw.priced === "boolean" && (raw.cost_micro_usd === null || count(raw.cost_micro_usd)) && Array.isArray(raw.by_model);
     return ok ? (raw as unknown as AiUsageSummary) : null;
   } catch { return null; }
 }

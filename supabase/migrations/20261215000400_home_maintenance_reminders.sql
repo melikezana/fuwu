@@ -10,7 +10,8 @@ create table if not exists public.home_maintenance_reminders (
 create index if not exists home_maintenance_reminders_due_idx on public.home_maintenance_reminders(remind_at) where sent_at is null;
 create index if not exists home_maintenance_reminders_user_idx on public.home_maintenance_reminders(user_id);
 alter table public.home_maintenance_reminders enable row level security;
-revoke all on public.home_maintenance_reminders from anon;
+revoke all on public.home_maintenance_reminders from anon, authenticated;
+-- Production'daki varsayılan ayrıcalıklar insert/update/delete vermiş olsa da yalnızca okuma kalır; yazma yalnızca home_reminder_set ile.
 grant select on public.home_maintenance_reminders to authenticated;
 create policy home_reminders_own_read on public.home_maintenance_reminders for select to authenticated using (user_id = (select auth.uid()));
 
