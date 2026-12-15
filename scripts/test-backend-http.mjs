@@ -33,6 +33,7 @@ try {
     ['GET','/api/cron/commerce-expiry',401],
     ['POST','/api/cron/order-reminders',503],
     ['POST','/api/cron/maintenance-reminders',503],
+    ['POST','/api/cron/founder-digest',503],
     ['POST','/api/commerce/orders/'+uuid+'/home-reminder',401,{months:6}],
     ['POST','/api/analytics/event',400,{event:'password_typed'}],
     ['GET','/api/admin/orders/'+uuid+'/live',403],
