@@ -21,7 +21,7 @@ async function handlePOST(request: NextRequest) {
   for (const config of providers) {
     const started = Date.now();
     try {
-      const result = await requestStructuredJson({
+      const result = await requestStructuredJson({ feature: "admin-check",
         schemaName: "saglik_kontrolu",
         schemaDescription: "Bağlantı denemesi",
         instructions: "Yalnızca ok alanını true olarak döndür.",

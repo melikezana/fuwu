@@ -897,6 +897,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
       const textPart = input[0]?.content.find((item) => item.type === "input_text");
       const result = await requestStructuredJson(
         {
+          feature: "fuwi",
           imageDataUrl: parsedRequest.imageDataUrl,
           instructions: fuwiInstructions(parsedRequest.locale, knowledge),
           maxOutputTokens: 1200,

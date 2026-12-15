@@ -12,6 +12,7 @@ import { consumeAiFeatureBudget } from "./budget";
 import { redactForModel } from "./guardrails";
 import { availableProviders } from "./circuit";
 import { recordAiOutcome } from "./health";
+import { recordAiUsage } from "./usage";
 
 export type AiProviderName = "anthropic" | "openai";
 
@@ -22,6 +23,8 @@ export type AiProviderConfig = {
 };
 
 export type StructuredJsonRequest = {
+  /** Maliyet raporu için özellik adı (fuwi, order-assist, admin-check). */
+  feature?: string;
   /** data:image/(jpeg|png|webp);base64,... biçiminde isteğe bağlı görsel. */
   imageDataUrl?: string | null;
   instructions: string;
@@ -33,10 +36,13 @@ export type StructuredJsonRequest = {
   userText: string;
 };
 
+export type AiUsage = { inputTokens: number; outputTokens: number; cachedInputTokens: number };
 export type StructuredJsonResult = {
   json: unknown;
   provider: AiProviderName;
   requestId: string | null;
+  /** Sağlayıcının bildirdiği token kullanımı (maliyet ölçümü için); yoksa null. */
+  usage: AiUsage | null;
 };
 
 type Env = Record<string, string | undefined>;
@@ -158,6 +164,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Sağlayıcı yanıtındaki kullanım sayaçları; biçim bilinmiyorsa null (uydurulmaz). */
+export function extractUsage(payload: unknown, provider: AiProviderName): AiUsage | null {
+  if (!isRecord(payload) || !isRecord(payload.usage)) return null;
+  const u = payload.usage;
+  const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : 0);
+  if (provider === "anthropic") {
+    const cached = num(u.cache_read_input_tokens);
+    return { inputTokens: num(u.input_tokens) + cached + num(u.cache_creation_input_tokens), outputTokens: num(u.output_tokens), cachedInputTokens: cached };
+  }
+  const details = isRecord(u.input_tokens_details) ? u.input_tokens_details : {};
+  return { inputTokens: num(u.input_tokens), outputTokens: num(u.output_tokens), cachedInputTokens: num(details.cached_tokens) };
+}
+
 export function extractAnthropicJson(payload: unknown, schemaName: string): unknown {
   if (!isRecord(payload) || !Array.isArray(payload.content)) return undefined;
   const block = payload.content.find(item => isRecord(item) && item.type === "tool_use" && item.name === schemaName);
@@ -223,7 +242,7 @@ async function callProvider(config: AiProviderConfig, request: StructuredJsonReq
       const payload: unknown = await response.json().catch(() => null);
       const json = anthropic ? extractAnthropicJson(payload, request.schemaName) : extractOpenAiJson(payload);
       if (json === undefined) throw new AiGatewayError("ai-output-invalid", { provider: config.provider, requestId });
-      return { json, provider: config.provider, requestId };
+      return { json, provider: config.provider, requestId, usage: extractUsage(payload, config.provider) };
     }
     if (attempt === 1 && (response.status === 429 || response.status >= 500)) {
       await new Promise(resolve => setTimeout(resolve, 600));
@@ -254,6 +273,7 @@ export async function requestStructuredJson(
     try {
       const result = await callProvider(config, safeRequest, options.fetchImpl ?? fetch);
       if (options.recordHealth !== false) recordAiOutcome(config.provider, config.model, null);
+      recordAiUsage(config.provider, config.model, request.feature ?? "fuwi", result.usage);
       return result;
     } catch (error) {
       // Görsel biçimi gibi istek kaynaklı hatalar sağlayıcının sağlığını göstermez.

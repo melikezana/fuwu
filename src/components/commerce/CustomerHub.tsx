@@ -1,8 +1,11 @@
 import { CustomerSpotlight } from "./CustomerSpotlight";
 import { CustomerNavigation } from "./CustomerNavigation";
-import { getOrderCardDetails } from "@/services/commerce/order-cards";
+import { getOrderCardDetails, getRebookHref } from "@/services/commerce/order-cards";
+import { HomeReminderToggle } from "./HomeReminderToggle";
+import { Home } from "lucide-react";
 import Link from "next/link";
 import { paymentCopy } from "@/lib/commerce/payment-copy";
+import { appointment, money } from "@/lib/commerce/display";
 import { redirect } from "next/navigation";
 import { CreditCard, Heart, MapPin, ShieldCheck, Star, UserRound } from "lucide-react";
 import { sortDistricts } from "@/lib/commerce/discovery-order";
@@ -20,7 +23,7 @@ import { PhoneVerifyCard } from "@/components/auth/PhoneVerifyCard";
 import { isAuthSmsConfigured } from "@/lib/sms/availability";
 import { getReviewEligibility } from "@/services/reviews";
 
-const views = [["overview", "Siparişlerim"], ["upcoming", "Yaklaşan Randevular"], ["active", "Aktif Hizmetler"], ["history", "Geçmiş Hizmetler"], ["messages", "Mesajlarım"], ["favorites", "Favori Ustalarım"], ["reviews", "Değerlendirmelerim"], ["addresses", "Adreslerim"], ["payments", "Ödeme Yöntemleri"], ["settings", "Hesap Bilgilerim"], ["support", "Destek"]];
+const views = [["overview", "Siparişlerim"], ["home", "Evim"], ["upcoming", "Yaklaşan Randevular"], ["active", "Aktif Hizmetler"], ["history", "Geçmiş Hizmetler"], ["messages", "Mesajlarım"], ["favorites", "Favori Ustalarım"], ["reviews", "Değerlendirmelerim"], ["addresses", "Adreslerim"], ["payments", "Ödeme Yöntemleri"], ["settings", "Hesap Bilgilerim"], ["support", "Destek"]];
 type InboxRow = { order_id: string; unread: number };
 type PendingReview = { id: string; service_name: string; provider_name: string; updated_at: string };
 
@@ -69,6 +72,7 @@ export async function CustomerHub({ params }: { params: CustomerHubParams }) {
     {view === "reviews" && toReview.length > 0 && <section className="commerce-panel account-to-review" aria-labelledby="to-review-title"><h2 id="to-review-title"><Star size={22} aria-hidden /> Değerlendirme bekleyen hizmetler</h2><p className="commerce-help">Yorumun diğer müşterilere doğru ustayı seçmekte yardım eder; usta da seni puanlar (karşılıklı puanlama).</p><ul>{toReview.map(order => <li key={order.id}><span><strong>{order.service_name}</strong> · {order.provider_name}</span><Link className="commerce-button" href={`/orders/${order.id}#order-review`}>Değerlendir</Link></li>)}</ul></section>}
     {view === "reviews" && <CustomerReviews userId={user.id} page={page} />}
     {view === "favorites" && <CustomerFavorites userId={user.id} page={page} />}
+    {view === "home" && <CustomerHome userId={user.id} />}
     {view === "payments" && <section className="commerce-panel"><h2><CreditCard size={22} aria-hidden /> Ödeme</h2><p className="commerce-help">{paymentCopy().how}</p></section>}
     {view === "support" && <section className="commerce-panel"><h2>Siparişin için buradayız</h2><p className="commerce-help">Bir hizmetle ilgili sorun yaşadıysan sipariş detayından “Sipariş İçin Destek İste” seçeneğini kullan. Sipariş destek incelemesine alınır ve durumunu aynı ekrandan takip edebilirsin.</p><div className="fusion-actions"><Link className="commerce-button" href="/orders">Siparişimi Seç</Link><a className="commerce-secondary" href="mailto:fuwuhizmet@gmail.com">E-posta ile Destek</a></div><p className="commerce-help">İptal (cayma): hizmete başlanana kadar sipariş detayından ücretsiz yapılır. Ödenen sipariş, kuruluş iadesi doğrulanana kadar beklemede kalır.</p></section>}
     {view === "settings" && <section className="commerce-panel"><h2><UserRound aria-hidden size={22} /> Hesap bilgilerin</h2><p className="commerce-help">Giriş hesabı: {user.email || "Telefon ile giriş"}</p><form action={saveCustomerDetails} className="fusion-form"><input type="hidden" name="action" value="profile" /><label className="commerce-field">Ad soyad<input name="fullName" autoComplete="name" minLength={2} maxLength={120} required defaultValue={profile?.full_name || ""} /></label><label className="commerce-field">Telefon<input name="phone" autoComplete="tel" type="tel" maxLength={20} defaultValue={profile?.phone || ""} /></label><button className="commerce-button">Bilgilerimi Kaydet</button></form><form action="/api/auth/logout" method="post"><button className="commerce-secondary mt-4">Güvenli Çıkış Yap</button></form></section>}
@@ -97,6 +101,34 @@ async function CustomerOrders({ userId, history, page, view }: { userId: string;
   const { data, error, count } = await query;
   const details = error ? {} : await getOrderCardDetails(supabase!, data ?? []);
   return <><OrderList orders={data ?? []} details={details} unavailable={Boolean(error)} /><nav className="fusion-pagination" aria-label="Hizmet sayfaları">{page > 1 && <Link href={`?view=${view}&page=${page - 1}`}>← Önceki<LinkPending /></Link>}{(count ?? 0) > page * 12 && <Link href={`?view=${view}&page=${page + 1}`}>Sonraki →<LinkPending /></Link>}</nav></>;
+}
+// FUWU Home: ev bakım merkezi — tamamlanan hizmetler, yeniden alma, isteğe bağlı bakım hatırlatması, favori ustalar. Konut verisi toplanmaz.
+const suggestedMonths = (service: string) => /klima|kombi|petek|baca|halı|koltuk|böcek|ilaç/i.test(service) ? 6 : /temizlik/i.test(service) ? 3 : 12;
+async function CustomerHome({ userId }: { userId: string }) {
+  const { supabase } = await getServerAuthContext();
+  const [orders, reminders, favorites] = await Promise.all([
+    supabase!.from("commerce_orders").select("*").eq("customer_id", userId).eq("status", "COMPLETED").order("service_completed_at", { ascending: false }).limit(24),
+    supabase!.from("home_maintenance_reminders" as never).select("order_id,months,remind_at,sent_at").eq("user_id" as never, userId as never),
+    supabase!.from("customer_favorite_providers").select("provider_id").eq("customer_id", userId).limit(6),
+  ]);
+  if (orders.error) return <p role="alert" className="commerce-notice">Evim şu anda yüklenemedi.</p>;
+  const reminderByOrder = new Map(((reminders.data ?? []) as unknown as { order_id: string; months: number; remind_at: string; sent_at: string | null }[]).map(r => [r.order_id, r]));
+  const rebook = await Promise.all((orders.data ?? []).map(order => getRebookHref(supabase!, order).catch(() => undefined)));
+  const favoriteProviders = (await Promise.all((favorites.data ?? []).map(f => getProviderById(f.provider_id).catch(() => null)))).filter(Boolean);
+  return <div className="fusion-two-columns">
+    <section className="commerce-panel"><h2><Home size={22} aria-hidden /> Evinin hizmet geçmişi</h2>
+      {!orders.data?.length ? <p className="commerce-help">Tamamlanan hizmetin olunca burada görünür: ne zaman, hangi usta, kaça; tek dokunuşla yeniden alırsın ve istersen bakım hatırlatması kurarsın.</p> : <ul className="commerce-orders">{orders.data.map((order, i) => { const r = reminderByOrder.get(order.id); return <li key={order.id} className="commerce-order-card">
+        <h2>{order.service_name}</h2><p>{appointment(order.service_completed_at ?? order.starts_at)} · {order.provider_name} · {money(order.total_minor)}</p>
+        {r?.sent_at ? <p className="commerce-help">Hatırlatma gönderildi ({appointment(r.remind_at)}).</p> : null}
+        <div className="job-quick-actions">{rebook[i] && <Link className="commerce-secondary" href={rebook[i]!}>Yeniden al</Link>}<Link className="commerce-secondary" href={`/orders/${order.id}`}>Belgeler ve sipariş</Link></div>
+        <HomeReminderToggle orderId={order.id} months={r && !r.sent_at ? r.months : null} suggested={suggestedMonths(order.service_name)} />
+      </li>; })}</ul>}
+    </section>
+    <section className="commerce-panel"><h2><Heart size={22} aria-hidden /> Favori ustaların</h2>
+      {favoriteProviders.length ? <div className="favorite-provider-grid">{favoriteProviders.map(p => <ProviderCard key={p!.id} provider={p!} />)}</div> : <p className="commerce-help">Beğendiğin ustayı profilinden favorile; bir sonraki işte önce onu görürsün.</p>}
+      <p className="commerce-help">Sipariş belgelerin (ön bilgilendirme, sözleşme, makbuz) her siparişin kendi sayfasında durur.</p>
+    </section>
+  </div>;
 }
 async function CustomerAddresses({ userId }: { userId: string }) {
   const { supabase } = await getServerAuthContext();

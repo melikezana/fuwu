@@ -148,6 +148,13 @@ export function ProviderReviews({
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm font-normal leading-6 text-[var(--muted)]">
                   {review.comment}
                 </p>
+                <p className="mt-2 text-xs font-semibold text-[var(--muted)]">Doğrulanmış sipariş</p>
+                {review.providerReply ? (
+                  <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-3">
+                    <p className="text-xs font-bold uppercase text-[var(--brand-navy)]">Ustanın yanıtı</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--muted)]">{review.providerReply}</p>
+                  </div>
+                ) : null}
               </article>
             ))
           ) : (

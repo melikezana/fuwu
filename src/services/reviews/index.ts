@@ -21,6 +21,9 @@ export type ProviderReview = {
   rating: number;
   comment: string;
   createdAt: string;
+  /** Ustanın herkese açık yanıtı (bir kez, 600 karakter). */
+  providerReply: string | null;
+  providerRepliedAt: string | null;
 };
 
 export type ProviderReviewSource = "supabase" | "fallback";
@@ -39,7 +42,7 @@ export type ProviderReviewsResult = {
 type SupabaseReviewRow = Pick<
   Database["public"]["Tables"]["reviews"]["Row"],
   "comment" | "created_at" | "id" | "provider_id" | "rating"
->;
+> & { provider_reply?: string | null; provider_replied_at?: string | null };
 
 type ReviewSupabaseClient = SupabaseClient<Database>;
 
@@ -104,6 +107,8 @@ function mapSupabaseReview(record: SupabaseReviewRow): ProviderReview {
     rating: normalizeRating(record.rating),
     comment: sanitizeText(record.comment ?? "", 1000) || "Yorum metni paylaşılmadı.",
     createdAt: record.created_at,
+    providerReply: record.provider_reply ? sanitizeText(record.provider_reply, 600) || null : null,
+    providerRepliedAt: record.provider_replied_at ?? null,
   };
 }
 

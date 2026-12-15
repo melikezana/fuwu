@@ -9,6 +9,7 @@ import {
 import { getServerAuthContext } from "@/services/auth/server";
 import { getProviderDashboardAccess } from "@/services/providers/dashboard";
 import { getProviderReviews, type ProviderReviewSummary } from "@/services/reviews";
+import { ReviewReplyForm } from "@/components/dashboard/ReviewReplyForm";
 
 export const dynamic = "force-dynamic";
 
@@ -160,6 +161,11 @@ export default async function ProviderReviewsPage() {
                         </div>
                         <span className="text-xs font-semibold text-[var(--muted)]">Doğrulanmış Müşteri</span>
                       </div>
+                      {review.providerReply ? (
+                        <p className="mt-3 rounded-md border border-[var(--border)] bg-white p-3 text-sm leading-6 text-[var(--muted)]"><span className="font-bold text-[var(--brand-navy)]">Yanıtın: </span>{review.providerReply}</p>
+                      ) : (
+                        <ReviewReplyForm reviewId={review.id} />
+                      )}
                     </article>
                   ))}
                 </div>

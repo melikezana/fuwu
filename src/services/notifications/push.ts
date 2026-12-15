@@ -297,3 +297,14 @@ export async function sendAppointmentReminders(rows: DueReminder[]) {
   }
   return sent;
 }
+
+export type DueMaintenanceReminder = { order_id: string; user_id: string; service_name: string; provider_id: string };
+/** FUWU Home: bakım zamanı hatırlatması; aynı hizmeti yeniden almaya götürür. */
+export function maintenancePush(serviceName: string, orderId: string): PushMessage {
+  return { title: "Bakım zamanı geldi", body: `${shortService(serviceName)} için ayarladığın hatırlatma: aynı ustadan ya da başka ustadan yeniden alabilirsin.`, data: { orderId, path: `/siparis/${orderId}` } };
+}
+export async function sendMaintenanceReminders(rows: DueMaintenanceReminder[]) {
+  let sent = 0;
+  for (const row of rows) { await sendToUser(row.user_id, maintenancePush(row.service_name, row.order_id)).catch(() => undefined); sent += 1; }
+  return sent;
+}
