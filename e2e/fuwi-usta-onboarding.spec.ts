@@ -11,6 +11,8 @@ test("Fuwi usta başvurusu: sohbetten uçtan uca, admin listesinde ve kurucu bil
   skipUnlessLocalSupabase();
   const db = getTestAdminClient();
   const ustaEmail = uniqueE2EEmail("fuwi-usta"), adminEmail = uniqueE2EEmail("fuwi-admin");
+  // Aynı iş içinde seri ve iki işçili koşu aynı veritabanını paylaşır: numara her koşuda benzersiz (aksi hâlde "başka hesaba bağlı").
+  const phone = `0532${String(Math.floor(Math.random() * 1e7)).padStart(7, "0")}`;
   const uCtx = await browser.newContext(), aCtx = await browser.newContext();
   try {
     const u = await uCtx.newPage(), a = await aCtx.newPage();
@@ -41,7 +43,7 @@ test("Fuwi usta başvurusu: sohbetten uçtan uca, admin listesinde ve kurucu bil
     try {
       await expect(async () => {
         if (await consent.or(codeAsked).isVisible()) return;
-        await input.fill("0532 000 00 11");
+        await input.fill(phone);
         await input.press("Enter");
         await expect(consent.or(codeAsked)).toBeVisible({ timeout: 15_000 });
       }).toPass({ timeout: 60_000, intervals: [1_000] });
