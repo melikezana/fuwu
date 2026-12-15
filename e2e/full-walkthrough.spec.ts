@@ -39,8 +39,9 @@ async function crawl(page: Page, who: string, routes: string[], bag: Collected) 
     if (url.pathname.startsWith("/login")) problems.push(`${who} ${route}: giriş sayfasına düştü`);
     const body = await page.locator("body").innerText().catch(() => "");
     if (/Application error|Internal Server Error|Unhandled Runtime Error/i.test(body)) problems.push(`${who} ${route}: çalışma zamanı hatası`);
-    const h1 = await page.locator("h1:visible").count();
-    if (h1 === 0) problems.push(`${who} ${route}: görünür h1 yok`);
+    // Başlık istemci tarafında veriyle çizilebilir: hidrasyon/veri için 20 sn beklenir.
+    const h1Visible = await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false);
+    if (!h1Visible) problems.push(`${who} ${route}: görünür h1 yok`);
     // Yatay taşma masaüstünde de olmamalı.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 2) problems.push(`${who} ${route}: ${overflow}px yatay taşma`);
