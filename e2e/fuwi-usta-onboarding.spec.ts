@@ -37,12 +37,17 @@ test("Fuwi usta başvurusu: sohbetten uçtan uca, admin listesinde ve kurucu bil
     const consent = u.getByRole("button", { name: "Okudum, başvurumu gönder" });
     const codeAsked = u.getByText("6 haneli bir kod gönderdim");
     // İki işçili koşuda giriş alanı yeniden bağlanabilir (Fast Refresh): telefon, cevap gelene kadar en fazla üç kez yazılır.
-    await expect(async () => {
-      if (await consent.or(codeAsked).isVisible()) return;
-      await input.fill("0532 000 00 11");
-      await input.press("Enter");
-      await expect(consent.or(codeAsked)).toBeVisible({ timeout: 15_000 });
-    }).toPass({ timeout: 60_000, intervals: [1_000] });
+    const transcript = async () => (await u.getByRole("log").allInnerTexts()).join(" | ").slice(-600);
+    try {
+      await expect(async () => {
+        if (await consent.or(codeAsked).isVisible()) return;
+        await input.fill("0532 000 00 11");
+        await input.press("Enter");
+        await expect(consent.or(codeAsked)).toBeVisible({ timeout: 15_000 });
+      }).toPass({ timeout: 60_000, intervals: [1_000] });
+    } catch (error) {
+      throw new Error(`Telefon adımından sonra onay gelmedi. Sohbet: ${await transcript()} | API: ${apiFailures.join(", ") || "-"}`, { cause: error });
+    }
     if (await codeAsked.isVisible()) {
       // Yerel GoTrue test OTP'si (config.toml auth.sms.test_otp): kod adımı da arayüzden geçilir.
       await input.fill("123456");
