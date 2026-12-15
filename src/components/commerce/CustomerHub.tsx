@@ -116,7 +116,7 @@ async function CustomerHome({ userId }: { userId: string }) {
   // Tek toplu okuma (usta başına teklif + tek katalog); sipariş başına sorgu yok.
   const details = await getOrderCardDetails(supabase!, orders.data ?? []).catch(() => ({} as Awaited<ReturnType<typeof getOrderCardDetails>>));
   const favoriteProviders = (await Promise.all((favorites.data ?? []).map(f => getProviderById(f.provider_id).catch(() => null)))).filter(Boolean);
-  return <div className="fusion-two-columns">
+  return <div className="fusion-two-columns customer-home">
     <section className="commerce-panel"><h2><Home size={22} aria-hidden /> Evinin hizmet geçmişi</h2>
       {!orders.data?.length ? <p className="commerce-help">Tamamlanan hizmetin olunca burada görünür: ne zaman, hangi usta, kaça; tek dokunuşla yeniden alırsın ve istersen bakım hatırlatması kurarsın.</p> : <ul className="commerce-orders">{orders.data.map(order => { const r = reminderByOrder.get(order.id); return <li key={order.id} className="commerce-order-card">
         <h2>{order.service_name}</h2><p>{appointment(order.service_completed_at ?? order.starts_at)} · {order.provider_name} · {money(order.total_minor)}</p>

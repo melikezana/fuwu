@@ -35,6 +35,8 @@
 .fusion-pagination a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #dedbd3;border-radius:8px;background:white;color:#2b2822}
 .fusion-filter{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:20px 0}.fusion-filter .commerce-field{min-width:0;flex:1;margin:0}
 .fusion-two-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.fusion-two-columns>*{min-width:0}
+/* Evim: panel içindeki sipariş kartları tek sütun; 1024px altında iki panel alt alta (768–1023 px'te kart sıkışıp başlık/seçim kesiliyordu). */
+.customer-home .commerce-orders{grid-template-columns:1fr}@media(max-width:1023px){.customer-home{grid-template-columns:1fr}}
 .fusion-form{display:grid;gap:16px;max-width:600px}.fusion-form>.commerce-field{margin:0}.fusion-form>.commerce-button{justify-self:start}
 .fusion-saved-address{border-bottom:1px solid #e4dfd6;padding:20px 0;font-size:14px;line-height:1.8;overflow-wrap:anywhere}.fusion-saved-address h3{font-size:16px;font-weight:700;margin-bottom:8px}.fusion-saved-address form{margin-top:12px}
 .fusion-customer-hub>.commerce-text-link{margin-top:24px}.fusion-actions form{min-width:0}.fusion-actions button{white-space:normal;overflow-wrap:anywhere}
