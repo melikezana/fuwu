@@ -1,9 +1,9 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, useFonts } from "@expo-google-fonts/inter";
 import * as Notifications from "expo-notifications";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRootNavigationState, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { openWebSignedIn } from "@/lib/web";
 import { pathFromNotification, providerOrderFromPath, registerForPush } from "@/lib/push";
@@ -20,23 +20,41 @@ export default function RootLayout() {
 
   const router = useRouter();
   const signedIn = useAuth((s) => Boolean(s.session));
+  const authReady = useAuth((s) => s.ready);
+  const navReady = Boolean(useRootNavigationState()?.key);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const handled = useRef<string | null>(null);
 
   useEffect(() => init(), [init]);
   // İzin daha önce verildiyse token sessizce yenilenir; izin burada sorulmaz.
   useEffect(() => { if (signedIn) void registerForPush({ prompt: false }); }, [signedIn]);
-  // Bildirime dokununca ilgili sipariş/mesaj ekranı (uygulama kapalıyken açıldıysa da).
+  // Bildirime dokununca ilgili sipariş/mesaj ekranı. Uygulama kapalıyken açıldıysa yönlendirme, gezinti ve
+  // oturum hazır olana kadar bekletilir (hazır olmadan router.push sessizce yutuluyordu: "bastım, sayfa değişmedi").
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {
-      const path = pathFromNotification(response?.notification.request.content.data);
-      if (!path) return;
-      const providerOrder = providerOrderFromPath(path);
-      if (providerOrder) { void openWebSignedIn(`/orders/${providerOrder}`); return; }
-      router.push(path as never);
+      const id = response?.notification.request.identifier ?? null;
+      if (!response || (id && handled.current === id)) return;
+      handled.current = id;
+      const path = pathFromNotification(response.notification.request.content.data);
+      if (path) setPendingPath(path);
     };
     Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
-  }, [router]);
+  }, []);
+  useEffect(() => {
+    if (!pendingPath || !navReady || !authReady) return;
+    const path = pendingPath;
+    const providerOrder = providerOrderFromPath(path);
+    // Oturum yoksa giriş ekranı; giriş sonrası aynı sipariş/mesaj açılır.
+    const target = signedIn ? path : `/giris?next=${encodeURIComponent(path)}`;
+    const timer = setTimeout(() => {
+      setPendingPath((current) => (current === path ? null : current));
+      if (providerOrder) { void openWebSignedIn(`/orders/${providerOrder}`); return; }
+      router.push(target as never);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [pendingPath, navReady, authReady, signedIn, router]);
   useEffect(() => { void loadCatalog(); }, [loadCatalog]);
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
