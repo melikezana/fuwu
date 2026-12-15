@@ -276,8 +276,9 @@ template = "Your code is {{ `{{ .Code }}` }}"
 max_frequency = "5s"
 
 # Use pre-defined map of phone number to OTP for testing.
-# [auth.sms.test_otp]
-# 4152127777 = "123456"
+# E2E: Fuwi usta başvurusunda telefon doğrulama adımı (yerelde gerçek SMS gitmez; sabit kod).
+[auth.sms.test_otp]
+905320000011 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
