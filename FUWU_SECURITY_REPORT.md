@@ -22,3 +22,9 @@
 
 Açık/kurucu: Supabase "Leaked password protection", Netgsm anahtarları, Sentry DSN doğrulaması. Production'da saldırı testi yapılmadı (yalnızca yerel/izole + başlık taraması).
 Hukuk: KVKK/mesafeli sözleşme/ön bilgilendirme/çerez metinleri canlı; ürün analitiği maddesi ve garanti politikası uzman incelemesi ister (FUWU_FOUNDER_ACTIONS.md).
+
+## Ek: Yapay zekâ sınırı (15 Aralık, tam tarama)
+- Model yalnızca şemaya uyan JSON üretir; veritabanı, dosya ya da ağ aracı yoktur (`tests/unit/ai-security-boundary.test.ts` her iki sağlayıcının yükünü kilitler). Usta araması, sipariş ve kullanıcı verisi modelden sonra sunucuda, oturumun yetkisiyle çalışır.
+- Modele giden kullanıcı verisi `<kullanici_verisi>` etiketiyle veri olarak işaretlenir, kimlik/kart bilgisi gönderilmeden önce silinir; çıktı her alanda süzülür (HTML, bağlantı, numara, e-posta, kart; kısa bağlantı alan adları dahil).
+- Sipariş notu ve yapay zekâ iş özeti artık ustaya ham telefon/e-posta/IBAN/bağlantı taşımaz (`redactContact`, sohbetle aynı politika).
+- Ev hizmeti dışı istekler model çağrılmadan kapsam cevabıyla kapanır (kredi harcanmaz, uydurma riski yok).

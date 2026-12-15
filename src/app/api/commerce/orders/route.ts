@@ -1,3 +1,4 @@
+import { redactContact } from "@/lib/ai/guardrails";
 import { notifyProvider } from "@/services/notifications/push";
 import { trackProductEvent } from "@/services/analytics/product-events";
 import { commerceDatabaseError, withCommerceApi } from "@/lib/commerce/api";
@@ -41,7 +42,7 @@ async function handlePOST(request: NextRequest) {
   if (b.earlyStartConsent !== undefined && typeof b.earlyStartConsent !== "boolean") return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
   const { data, error } = await db.rpc("commerce_place_order", {
     p_offering_id: b.offeringId, p_district_id: b.districtId, p_starts_at: b.startsAt, p_address: b.address, p_idempotency_key: b.idempotencyKey,
-    p_expected_total_minor: b.expectedTotalMinor, p_addons: basket, p_payment_method: paymentMethod, p_note: typeof b.note === "string" ? b.note : null,
+    p_expected_total_minor: b.expectedTotalMinor, p_addons: basket, p_payment_method: paymentMethod, p_note: typeof b.note === "string" ? redactContact(b.note).slice(0, 500) || null : null,
     p_fee_consent: b.feeConsent === true, p_terms_version: typeof b.termsVersion === "string" ? b.termsVersion : "",
     p_legal_version: b.legalVersion.slice(0, 60), p_early_start_consent: b.earlyStartConsent === true,
   });

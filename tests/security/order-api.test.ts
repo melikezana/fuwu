@@ -46,9 +46,9 @@ describe("real order API with stubbed Auth/RPC (RLS tested in real SQL separatel
   it("places a pay-at-door order with the server-priced basket and never trusts a client price",async()=>{
     const rpc=vi.fn().mockResolvedValue({data:{id:"40000000-0000-4000-8000-000000000010",status:"CONFIRMED"},error:null}); signedIn(rpc);
     const addon="40000000-0000-4000-8000-00000000000a";
-    const result=await POST(request({...valid,addons:`${addon}:2`,note:"  Zil bozuk, arayın.  ",expectedPriceMinor:1,total_minor:1}));
+    const result=await POST(request({...valid,addons:`${addon}:2`,note:"  Zil bozuk, 0532 111 22 33 arayın.  ",expectedPriceMinor:1,total_minor:1}));
     expect(result.status).toBe(201);
-    expect(rpc).toHaveBeenCalledWith("commerce_place_order",expect.objectContaining({p_payment_method:"PAY_AT_DOOR",p_addons:[{id:addon,quantity:2}],p_expected_total_minor:10000,p_note:"  Zil bozuk, arayın.  ",p_legal_version:"mesafeli-hizmet-2026-11-24",p_early_start_consent:false}));
+    expect(rpc).toHaveBeenCalledWith("commerce_place_order",expect.objectContaining({p_payment_method:"PAY_AT_DOOR",p_addons:[{id:addon,quantity:2}],p_expected_total_minor:10000,p_note:"Zil bozuk, [numara gizlendi] arayın.",p_legal_version:"mesafeli-hizmet-2026-11-24",p_early_start_consent:false}));
     const args=rpc.mock.calls[0][1] as Record<string,unknown>;
     expect(Object.keys(args)).not.toContain("p_expected_price_minor");
   });

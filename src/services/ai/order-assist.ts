@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { AiGatewayError, hasAiProvider, requestStructuredJson } from "@/lib/ai/model-gateway";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
 import type { FuwiLocale } from "@/lib/ai/locale";
+import { redactContact } from "@/lib/ai/guardrails";
 
 // Fuwi sipariş yardımcıları: ustaya iş özeti ve sipariş mesajı çevirisi.
 // Model çıktısı güvenilmez veridir: her alan burada kırpılır, sayısı sınırlanır, HTML/denetim karakteri atılır.
@@ -25,7 +26,8 @@ const table = (name: "order_ai_briefs" | "order_message_translations") => db().f
 
 export const aiAvailable = () => hasAiProvider();
 
-const clean = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
+// Model çıktısı ve modele giden not: denetim karakteri/HTML atılır, iletişim bilgisi etiketli gizlenir (ustaya ham numara gitmez).
+const clean = (value: unknown, max: number) => (typeof value === "string" ? redactContact(value.replace(/[\u0000-\u001f\u007f<>]/g, " ")).slice(0, max) : "");
 const list = (value: unknown, count: number, max: number) => (Array.isArray(value) ? value.map(item => clean(item, max)).filter(item => item.length >= 2).slice(0, count) : []);
 
 function addonNames(addons: unknown) {

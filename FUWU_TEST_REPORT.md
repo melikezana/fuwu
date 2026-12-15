@@ -24,5 +24,6 @@ PASS = çalıştırıldı ve geçti · FAIL · BLOCKED = ortam engeli · N/A. Ç
 | Gerçek kullanıcı metrikleri (CrUX) | N/A | trafik yok | — |
 | Native mobil gerçek cihaz | BLOCKED | build için kurucu hesapları | — |
 | Yük testi (100/1k) | PASS (yerel laboratuvar, DB yok) | 100 eşzamanlı: 126–174 istek/sn, p50 150–350 ms; 1.000 eşzamanlı tek süreçte doygun (`docs/LOAD_TEST.md`); Supabase yükü ölçülmedi | yerel |
+| Sanal eşleştirme (rol bazlı tam tarama) | PASS (CI, izole Supabase) | `e2e/full-walkthrough.spec.ts`: sentetik müşteri + usta + admin; sipariş → mesajlaşma (numara maskeli) → bildirim listesi → tamamlanma → değerlendirme → usta yanıtı → herkese açık profil → admin; ardından 3 rol × 52 sayfa: 5xx yok, konsol/sayfa hatası yok, yatay taşma yok, h1 var | CI |
 
 Negatif senaryo kapsamı (e2e/DB): çift tıklama idempotency, aynı slot eşzamanlı, usta iptali, AI anahtarsız yedek, fotoğraf yükleme hatası, konum izni ret (face-id/trust-flow), webhook tekrarı (mock), yetkisiz sipariş erişimi (pentest), oturum sonu (middleware testleri).
