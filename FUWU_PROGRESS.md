@@ -3,7 +3,7 @@
 Bu dosya yeni bir Claude oturumunun aynı işi tekrarlamadan devam etmesi içindir. Her fazın sonunda güncellenir.
 Kaynak direktif: Master Autonomous Development & Global Market Launch Directive V3.0 (14 Aralık 2026).
 
-## Durum özeti (son güncelleme: 2026-12-15 16:10)
+## Durum özeti (son güncelleme: 2026-12-15 21:45)
 
 | Faz | Durum | Kanıt |
 |---|---|---|
@@ -25,6 +25,7 @@ Kaynak direktif: Master Autonomous Development & Global Market Launch Directive 
 | 16 Rapor | TAMAM | FUWU_RELEASE/SECURITY/TEST/MARKET_RESEARCH/LAUNCH_CHECKLIST/30_DAY/FOUNDER_ACTIONS |
 
 ## Canlıda olan (15 Aralık itibarıyla)
+Ek (PR #61 web + #62 mobil, 15 Aralık akşam — kurucu geri bildirimi): Fuwi ev dışı istekte 4 dilde kapsam cevabı (usta aramaz, model çağrılmaz); her anlık bildirim Hesabım › Bildirimler'e de yazılır ve dokununca sayfa açılır (SW v6 + uygulamada gezinti hazır olunca yönlendirme); e-postadaki 6 haneli kodla giriş (bağlantı başka tarayıcıda açılsa da); usta başvurusunda SMS kapalıyken kod beklenmez. Yedekler: `yedek-2026-12-15-hata-duzeltme`, `mobil-yedek-2026-12-15-hata-duzeltme`.
 Ek (PR #50, 15 Aralık öğleden sonra): FUWU Home "Evim" (tamamlanan hizmetler, yeniden al, 3/6/12 ay bakım hatırlatması, favoriler; pg_cron `fuwu-maintenance-reminders` 09:30), doğrulanmış yorum (yalnızca tamamlanmış sipariş) + usta yanıtı, varış penceresi, AI maliyet ölçümü, Semgrep/Dependabot.
 Ek (PR #48): FUWU Rescue, kurucu paneli + ürün analitiği, vaka numarası, Safe Visit, Fuwi usta/iptal cevapları, gitleaks CI.
 
@@ -33,6 +34,7 @@ Sabit fiyatlı doğrudan satın alma, Fuwi (yazı/ses/fotoğraf, 4 dil), usta ba
 ## Kurucunun yapması gerekenler (engel listesi)
 - Şirket kuruluşu → iyzico canlı başvurusu → canlı kart tahsilatı (kod hazır, kapalı).
 - Netgsm: maskeli arama ve SMS OTP için panelden anahtar girişi.
+- Supabase Auth › Email Templates › Magic Link: şablonda `{{ .Token }}` (6 haneli kod) olduğundan emin ol; yerel şablon `supabase/templates/magic_link.html` örnektir.
 - Apple Developer / Google Play Console hesapları; EAS build (ikonlar güncel, yeni build gerekli).
 - Supabase Auth → "Leaked password protection" açma.
 - Google Search Console doğrulaması.
