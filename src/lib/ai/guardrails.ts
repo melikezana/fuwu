@@ -18,7 +18,7 @@ const invisibleCharacters = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F­​-
 // kısa acil numaralar bu kalıplara takılmaz ve korunur.
 const phonePattern = /(?:\+|00)?(?:90[\s.-]?)?\(?0?[2-58]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b|\+\d{1,3}[\s.-]?\d{3,4}[\s.-]?\d{3,4}[\s.-]?\d{0,4}/g;
 const emailPattern = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
-const urlPattern = /(?:https?:\/\/|www\.)\S+|[\p{L}\p{N}-]+\.(?:com\.tr|com|net|org|info|xyz|io|co|me|app|link|site|online|shop|tr)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
+const urlPattern = /(?:https?:\/\/|www\.)\S+|[\p{L}\p{N}-]+\.(?:com\.tr|com|net|org|info|xyz|io|co|me|app|link|site|online|shop|tr|ly|gl|gg|tv|ai|dev|biz|store|club|page|cc|to)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
 const cardLikePattern = /\b(?:\d[ -]?){13,19}\b/g;
 
 export function stripInvisible(value: string) {
@@ -30,6 +30,20 @@ export function stripInvisible(value: string) {
  * iletişim bilgisi, bağlantı ya da ödeme bilgisi önermez: FUWU dışına yönlendirme ve
  * oltalama (fotoğraf içine gizlenmiş talimatla "şu numarayı ara" gibi) bu yolla kesilir.
  */
+/**
+ * Kullanıcı metnindeki iletişim bilgisini etiketli olarak gizler (sohbetteki fuwu_private.redact_contact ile aynı politika):
+ * sipariş notu ve yapay zekâ iş özeti ustaya ham telefon/e-posta/IBAN taşımaz; platform dışı iletişim ve komisyon atlama kapanır.
+ */
+export function redactContact(value: string) {
+  return stripInvisible(value)
+    .replace(ibanPattern, "[IBAN gizlendi]")
+    .replace(emailPattern, "[e-posta gizlendi]")
+    .replace(phonePattern, "[numara gizlendi]")
+    .replace(urlPattern, "[bağlantı gizlendi]")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function scrubAssistantText(value: string) {
   return stripInvisible(value)
     .replace(/<[^>]*>/g, "")
