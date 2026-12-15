@@ -31,6 +31,8 @@ Kapsam: Türkiye'de ve karşılaştırılabilir pazarlarda (ABD, Hindistan) hizm
 
 **Toplam doğrudan okunan usta tarafı şikâyet / yorum: ≈ 120** (Şikayetvar 86, Trustpilot 32, forum 2 konu) + 2 haber makalesi + 3 bağlam kaynağı.
 
+> **Güncelleme (15 Aralık 2026):** Ek örneklemle (bkz. "Ek örneklem (15 Aralık 2026)" bölümü) Google Play "Armut Hizmet Veren" sayfasından 60 ve Şikayetvar 2–3. sayfalarından 89 yeni usta tarafı kayıt okundu. Güncel toplam **≈ 269 usta tarafı kayıt** (120 + 149). Ekşi Sözlük ve Reddit tarayıcıyla da denendi, yine **BLOCKED**; Google Play artık **okundu** (uygulamanın mağaza adı "Armut Pro" değil "Armut Hizmet Veren").
+
 **Ulaşılamayan kaynaklar (dürüstlük notu):** Ekşi Sözlük (armut.com başlığı, 3 sayfa denendi; site erişimi engelledi), Google Play "Armut Pro" yorumları (sayfa çekilemedi), Evrensel esnaf haberi (çekilemedi), DonanımHaber (arama anlamlı sonuç vermedi), Reddit (arama doğrudan tasker/pro şikâyeti döndürmedi). Bu kaynaklar örneklemde **yoktur**; ileride tarayıcı ile elle bakılmalıdır.
 
 ---
@@ -241,20 +243,22 @@ Teknik maliyet: S = birkaç gün, M = 1–3 hafta, L = 1 ay+.
 
 Sıralama: (sıklık × şiddet) + FUWU'nun yapısal olarak çözebilme gücü. Sıklıklar bu örnekleme aittir, temsilî değildir.
 
-| # | Problem | Sıklık (örneklem) | Şiddet | FUWU farkı | Teknik | Öncelik gerekçesi |
-|---|---|---|---|---|---|---|
-| 1 | **P1** Kazanılmayan iş için teklif ücreti | ≈37 | 5 | Yapısal (ücretsiz teklif, iş başı komisyon) | S | Türkiye'de en sık yazılan şikâyet; FUWU'nun ana mesajı |
-| 2 | **P2** Sahte / yanıltıcı talep, geçersiz numara | ≈28 | 5 | Yapısal + doğrulama | M | Para kaybı yapısal olarak sıfır; zaman kaybı doğrulamayla azaltılır |
-| 3 | **P5** Hesap askıya alma, "iş fırsatı yok" | ≈24 | 5 | Süreç şeffaflığı | M | Kayıp (churn) ve itibar; gerekçe + SLA + itiraz |
-| 4 | **P4** Haksız puan / yorum | ≈22 | 4 | Tamamlanmış işe bağlı puanlama, çift taraflı puan | M | En duygusal şikâyet; sipariş durum makinesine bağlanır |
-| 5 | **P3** Yüksek / şeffaf olmayan ücret | ≈12 | 4 | Sabit, yayımlanmış komisyon + önizleme | S | Güven; ucuz uygulama |
-| 6 | **P8** Son dakika iptal / no-show | ≈3 (+5 başlık) | 4 | İptal politikası, müşteri iptal oranı | M (kapora L) | Düşük sıklık ama yüksek maliyet; kapora finansal onay ister |
-| 7 | **P7** Destek ulaşılamıyor | ≈8 | 3 | İnsan destek + SLA | S–M | Küçük ölçekte ucuz avantaj |
-| 8 | **P6** Cüzdan / bakiye iadesi | ≈5 | 3 | Yapısal (cüzdan yok) | S | "Para yatırmadan başla" edinim mesajı |
-| 9 | **P12** Uzun onboarding / ön maliyet | ≈4 | 3 | SLA + sıfır ön ödeme | S–M | Huni kaybını azaltır |
-| 10 | **P9** Teklif zamanının boşa gitmesi | ≈3 | 3 | Rakip sayısı, otomatik kapanış, şablon | S–M | P1'i tamamlar |
+> **Sıralama güncellendi (15 Aralık 2026).** Sıklıklar 14 Aralık + 15 Aralık toplamıdır. **İlk 5 değişmedi** (P1, P2, P5, P4, P3). 6–10 arası **değişti**: P8 (müşteri iptali) 6.'dan 10.'a düştü (ek örneklemde yalnızca +2); P7 ve P6 yükseldi; P9 8.'e çıktı; yeni **P15** (uygulama teknik: durum gecikmesi/bildirim/hata) 9.'a girdi; P12 listeden çıktı (P15 ile aynı sıklık ve şiddet; P15 lansman öncesi daha ölçülebilir olduğu için tercih edildi).
 
-Listeye girmeyenler: **P10** (zorunlu müsaitlik — Türkiye'de henüz görülmedi, önleyici ilke), **P11** (ödeme gecikmesi — mevcut modelde geçerli değil, canlı tahsilatla birlikte L), **P13** (indirim vaadi — tek vaka).
+| # | Problem | Sıklık (14 Ara + 15 Ara) | Şiddet | FUWU farkı | Teknik | Öncelik gerekçesi |
+|---|---|---|---|---|---|---|
+| 1 | **P1** Kazanılmayan iş için teklif ücreti | ≈37 + 43 = ≈80 | 5 | Yapısal (ücretsiz teklif, iş başı komisyon) | S | Türkiye'de en sık yazılan şikâyet; Google Play'de de 1 numara; FUWU'nun ana mesajı |
+| 2 | **P2** Sahte / yanıltıcı talep, geçersiz numara | ≈28 + 30 = ≈58 | 5 | Yapısal + doğrulama | M | Para kaybı yapısal olarak sıfır; zaman kaybı doğrulamayla azaltılır; 0850 sanal numara "süresi doldu" vakaları |
+| 3 | **P5** Hesap askıya alma, "iş fırsatı yok" | ≈24 + 31 = ≈55 | 5 | Süreç şeffaflığı | M | Kayıp (churn) ve itibar; bir vaka 1 yıldır fırsat görmüyor |
+| 4 | **P4** Haksız puan / yorum | ≈22 + 25 = ≈47 | 4 | Tamamlanmış işe bağlı puanlama, çift taraflı puan | M | 12 yıllık 580 yorumlu hesabın tek 1★ sonrası silinmesi |
+| 5 | **P3** Yüksek / şeffaf olmayan ücret | ≈12 + 33 = ≈45 | 4 | Sabit, yayımlanmış komisyon + önizleme | S | Ekranda 15,95 TL görünüp 70 TL çekilmesi; kategoriye göre tutarsızlık |
+| 6 | **P7** Destek ulaşılamıyor | ≈8 + 16 = ≈24 | 3 | İnsan destek + SLA | S–M | Google Play'de şablon yanıtlar; "muhatap yok" |
+| 7 | **P6** Cüzdan / bakiye iadesi | ≈5 + 19 = ≈24 | 3 | Yapısal (cüzdan yok) | S | Min. yükleme 800 / 1.000 / 1.600 TL; onaysız eksi bakiye; kilitli bakiye |
+| 8 | **P9** Teklif zamanının boşa gitmesi / kapanmayan ilan | ≈3 + 9 = ≈12 | 3 | Rakip sayısı, otomatik kapanış, şablon | S–M | Teklif 15 dk sonra geri çekiliyor; iş verilmiş ilan açık kalıyor |
+| 9 | **P15** (yeni) Uygulama teknik: durum gecikmesi, bildirim, hata | 0 + 10 = ≈10 | 3 | Kalite kapıları (CLS/hydration) + gerçek zamanlı sipariş durumu | S–M | 5–10 dk durum gecikmesi teklif ücretini boşa harcatıyor |
+| 10 | **P8** Son dakika iptal / müşteri vazgeçmesi | ≈3 + 2 = ≈5 (+5 başlık) | 4 | İptal politikası, müşteri iptal oranı | M (kapora L) | Düşük sıklık ama yüksek maliyet; kapora finansal onay ister |
+
+Listeye girmeyenler: **P12** uzun onboarding (≈4 + 6 = ≈10, şiddet 3 — P15 ile aynı sıklık, P15 lansman için daha ölçülebilir), **P14** (yeni) alakasız/uzak bölge fırsatları (≈6), **P10** (zorunlu müsaitlik — Türkiye'de henüz görülmedi), **P11** (ödeme gecikmesi — TR'de ilk tekil vaka: moto kurye, canlı tahsilatla birlikte L), **P13** (indirim vaadi — artık 2 vaka), **P16** (yeni) usta kişisel verisi (≈3), **P17** (yeni) müşteri iş sonrası ödemedi (1), **P18** (yeni) iş kazası/sigorta (1).
 
 ### Pazar bağlamı (sayı ölçeği için)
 
@@ -269,3 +273,63 @@ Listeye girmeyenler: **P10** (zorunlu müsaitlik — Türkiye'de henüz görülm
 3. Rol sınıflandırması (usta / müşteri) özetlerden yapıldı; birkaç sınır vaka yanlış sınıflanmış olabilir.
 4. ABD/Hindistan verisi model farkı taşır: Thumbtack/Angi = lead ücreti (Armut'a yakın), Urban Company = atama + komisyon (FUWU'ya yakın). FUWU komisyon modelinin kendine özgü riskleri (P3, P4, P10, P11) Hindistan örneğinden okunmalıdır.
 5. Şikâyet platformları seçim yanlılığı taşır; memnun usta oranı bu veriden çıkarılamaz.
+
+---
+
+## Ek örneklem (15 Aralık 2026)
+
+Yöntem: 14 Aralık'ta ulaşılamayan kaynaklar bulut tarayıcı ile yeniden denendi; Şikayetvar'da usta ağırlıklı etiketlerin 2. sayfaları ve müşteri etiketlerinin 2–3. sayfalarındaki usta kayıtları okundu. Yalnızca herkese açık sayfalar; giriş yapılmadı, bot kontrolü aşılmadı, betik kullanılmadı. Adlar alınmadı. Önceki örneklemle çakışan kayıtlar (tarih/tutar eşleşmesi) düşüldü. Rol sınıflandırması özetlerden yapıldı; sınır vakalar "belirsiz" sayıldı ve dağılıma girmedi.
+
+### Erişim durumu
+
+| Kaynak | Durum | Not |
+|---|---|---|
+| Google Play — "Armut Pro" | **Okundu** | Mağazadaki ad **"Armut Hizmet Veren"** (`com.armut.armuthv`); 3,8★ / 46.786 yorum; 5★ 30.086 · 4★ 2.089 · 3★ 1.677 · 2★ 1.014 · **1★ 11.923 (≈%25)**. "En alakalı" sırasıyla 60 yorum okundu (Armut'un resmî yanıtları dâhil) |
+| Ekşi Sözlük — armut.com başlığı | **BLOCKED** | Bot kontrol ekranında kaldı; aşılmadı |
+| Reddit | **BLOCKED** | Tarayıcı ortamının engelli site listesinde |
+| Şikayetvar — `teklif/ucret?page=2` | Yönlendirme | Kanonik etiket `/armut/teklif-ucreti` (169 şikâyet, 8 sayfa); `?page=2` burada çalıştı |
+
+### Okunan kayıtlar ve dağılım (usta tarafı)
+
+| Kaynak | Okunan kayıt | Yeni benzersiz | Tarih aralığı | Usta / müşteri / belirsiz | Problem ID'lerine dağılım (usta tarafı; bir kayıt birden çok ID) | Dikkat çeken yeni bulgu |
+|---|---|---|---|---|---|---|
+| Google Play — Armut Hizmet Veren | 60 | 60 | 23 Eyl – 14 Ara 2026 | 60 / 0 / 0 | P1 ×30, P3 ×25, P2 ×18, P7 ×9, P6 ×7, P9 ×6, P5 ×5, P12 ×1, **P14 (yeni) ×6**, **P15 (yeni) ×6** | Armut'un resmî yanıtı ücret kriterlerini açıklıyor: "işin büyüklüğü, müşteri memnuniyeti değerlendirmeleriniz, teklifinizi gönderme zamanınız ve sektör dinamikleri"; iade politikası: kazanılmayan işte iade yok. Teklif ücreti ekranda 15,95 TL görünüp 70 TL'ye çıkıyor; min. yükleme 800/1.000/1.600 TL; 150 km ayarına rağmen 350–1.500 km uzaktan fırsat. Bir yorumda rakip uygulama (viyoyo) anıldı. Alıntı: "10 teklife para ödüyoruz 1 ni ancak kazanıyoruz" (13 Eki 2026) |
+| Şikayetvar — `/armut/hesap?page=2` | 24 | 22 | 24 Eyl – 24 Eki 2026 | 19 / 0 / 5 | P5 ×13, P12 ×4, P6 ×4, P7 ×3, **P16 (yeni) ×1** | Belirsiz 5 kayıt: SMS/doğrulama kodu gelmiyor ×2, iPhone giriş hatası, hesap türü değiştirme hatası, kaldırılmış. Alıntı: "Yaklaşık bir yıldır hesabıma hiçbir iş fırsatı gelmiyor" (11 Eki 2026) |
+| Şikayetvar — `/armut/teklif-ucreti?page=2` | 24 | 23 | 29 Eyl – 11 Kas 2026 | 23 / 0 / 1 | P1 ×10, P2 ×7, P3 ×7, P6 ×2, P9 ×2, P7 ×2, P13 ×1, **P11 ×1 (TR'de ilk)**, **P17 (yeni) ×1** | "7 başarılı yorum sonrası %50 indirim" verilmedi (P13 artık 2 vaka); moto kurye işinde müşteri ödemeyi Armut üzerinden yapmak istedi (P11); 2 klima söküm/montaj sonrası 7.000 TL ödenmedi (P17). Alıntı: "Üstelik bu iş için teklif veren tek kişi bendim" (3 Kas 2026) |
+| Şikayetvar — `/armut/yorum?page=2` | 24 | 22 | 5 Tem – 25 Ağu 2026 | 23 / 1 / 0 | P4 ×19, P5 ×3, P15 ×2, P7 ×1 | Hizmet ilişkisi olmayan kişiden yorum; 2 yıl önceki iş için yorum + hesap donduruldu; branş değişince silinen yorumlar geri yüklenmedi; yorumlar profilde görünmüyor. Alıntı: "580'in üzerinde yorumu bulunan ve 5.0 puana sahip bir ustaydım" (6 Tem 2026) |
+| Şikayetvar — `/armut/kvkk?page=2` | 24 | 21 | 4 May – 31 Ağu 2026 | 6 / 15 / 3 | P6 ×2, P4 ×2, P5 ×1, **P16 ×2** | Silinen hesabın ikametgâh bilgisi Google'da; "Kazandıklarım" ekranında iptal edilen işin müşteri bilgileri görünüyor |
+| Şikayetvar — `/armut/temizlik?page=2` + `?page=3` | 23 + 23 | 23 + 22 | 2 Ağu – 20 Eyl / 8 May – 28 Tem 2026 | 4 + 7 / 17 + 16 / 2 + 0 | P5 ×6, P12 ×2, P1 ×1, P2 ×1, P3 ×1, P4 ×1, **P18 (yeni) ×1** | Temizlik görevlisi iş sırasında iki kez düşüp yaralandı, platform sorumluluk almadı (4 Eyl 2026) — iş güvenliği/sigorta boşluğu. Temizlik kategorisinde teklif ücreti 90–120 TL (28 Haz) ve 400–700 TL (8 May) |
+| Şikayetvar — `/armut/musteri-hizmetleri?page=2` | 23 | 15 | 3 – 9 Ara 2026 | 18 / 4 / 1 | P2 ×5, P4 ×3, P5 ×2, P6 ×2, P15 ×2, P8 ×1 | 1–2 saat önce iptal eden ustaya 1★ + fırsat kısıtlaması (usta tarafı iptal cezası var, müşteri tarafı yok). Alıntı: "sistemde bot hesaplar varmış ve bu iş ilanları gerçek değilmiş gibi hissettiriyor" (8 Ara 2026) |
+| Şikayetvar — `/armut/garanti` (yeniden) | 24 | 20 | Ara 2025 – Ara 2026 | 0 / 23 / 1 | Usta tarafı 0 | Dağılım müşteri belgesinde |
+| **Toplam** | **229** | **228** | May 2026 – Ara 2026 (GPlay: Eyl–Ara 2026) | **149 usta / 73 müşteri / 10 belirsiz-kaldırılmış** | | |
+
+### Usta tarafı problem ID'lerine toplam katkı (yeni 149 kayıt)
+
+| ID | Yeni sıklık | Not |
+|---|---|---|
+| P1 | +43 | Google Play'de en sık; "teklif onaylanınca ücret alınsın" önerisi 8+ yorumda tekrar ediyor |
+| P2 | +30 | 0850 sanal numara "süresi doldu/kullanılmıyor" ×6; "sadece fiyat bakıyorum" ×7; bot/sahte ilan şüphesi ×5 |
+| P3 | +33 | Tekil ücretler: 173,99 / 289 / 426 / 462 / 506 / 650 / 732 / 738 / 745 / 885 / 1.256 TL; boya 1.500 TL; web/koçluk 2.000 TL; 40–50 TL'den 1.000–1.800 TL'ye artış iddiası; ekranda gösterilen ≠ çekilen |
+| P4 | +25 | Yorum etiketi s.2 neredeyse tamamen usta; "hizmet ilişkisi olmayan kişiden yorum" ×3 |
+| P5 | +31 | "Şu an iş fırsatı yok" ekranı ×15+; güvenlik incelemesi ×6; 1 yıldır fırsat görmeyen hesap |
+| P6 | +19 | Min. yükleme 800–1.600 TL; onaysız eksi bakiye; 5.200 TL açıklanmayan düşüş; 7.000 TL bloke (1,5 ayda çözüldü); hesap kapatmada bakiye şartı |
+| P7 | +16 | Şablon yanıtlar; "canlı destek yok" |
+| P8 | +2 | Müşteri kabul edip iptal etti; keşfe gidip iş olmaması |
+| P9 | +9 | 5–10 dk durum gecikmesi; iş verilmiş ilan açık; aynı anda 2 teklif |
+| P11 | +1 | Moto kurye: müşteri Armut üzerinden ödeme istedi — TR'de platform içi ödeme akışı sorununun ilk gözlemi |
+| P12 | +6 | Kimlik ön yüzü/seri no istenmesi; kimlik/diploma incelemesi haftalarca |
+| P13 | +1 | Toplam 2 vaka |
+| **P14 (yeni) — Alakasız / uzak bölge fırsatları** | +6 | 150 km ayarına rağmen 350 km, 50 km ayarına rağmen 1.500 km uzaktan fırsat; profil dışı kategori; toplu silme yok. Şiddet 2, teknik S (FUWU: ilçe bazlı eşleştirme zaten planlı; "ilgilenmiyorum" toplu işlem). Armut'un yanıtı: fırsatlar otomatik, elle müdahale yok |
+| **P15 (yeni) — Uygulama teknik: durum gecikmesi, bildirim, hata** | +10 | Teklif/iş durumu 5–10 dk gecikmeli (ücret boşa gidiyor); bildirim sesi/gecikmesi; "Bir hata oluştu" ile hizmet oluşturulamıyor; sırala/filtre açılmıyor; video yükleme yok. Şiddet 3, teknik S–M (FUWU: sipariş durumu gerçek zamanlı; kalite kapılarına mobil performans bütçesi) |
+| **P16 (yeni) — Usta kişisel verisi** | +3 | Silinen profilin ikametgâh bilgisi Google'da; iptal edilen işin müşteri bilgisi "Kazandıklarım"da görünüyor. Şiddet 3, teknik S (noindex kararı + silme sonrası kaldırma prosedürü; müşteri belgesi P9 ile ortak) |
+| **P17 (yeni) — Müşteri iş sonrası ödemedi** | +1 | 7.000 TL klima montajı; platform "aramızda olmayan ödeme" diyor. Şiddet 4, teknik S→L (FUWU: tamamlanma kodu + kapıda ödeme; canlı tahsilat açılınca emanet). Tek vaka, izlemeye alındı |
+| **P18 (yeni) — İş güvenliği / kaza** | +1 | Temizlik görevlisi işte yaralandı, platform sorumluluk almadı. Şiddet 4, teknik S (sözleşmede sorumluluk sınırı + kaza bildirimi akışı; sigorta kurucu kararı). Tek vaka |
+
+Sıralama etkisi: bölüm 3'teki tablo güncellendi (ilk 5 aynı; P7 ↑6., P6 ↑7., P9 ↑8., P15 yeni 9., P8 ↓10.).
+
+### Ek sınırlılıklar
+
+1. Google Play yorumları "en alakalı" sırasıyla okundu; okunan 60 yorumun ~50'si 1★ iken mağazada 1★ payı %25. Olumsuz eğilim bilinçli olarak kabul edildi (amaç acı noktası toplamak), oran çıkarımı yapılmamalı.
+2. Şikayetvar listelerinde yıl gösterilmez; 2026 varsayıldı (Google Play ve tekil sayfalarda yıl açık).
+3. Sayfa 1 içeriği 14 Aralık'tan bu yana kaydığı için 8–9 Ara, 18–24 Eki ve 11 Kas tarihli kayıtlarda çakışma olabilir; konservatif düşüm yapıldı.
+4. Ekşi Sözlük ve Reddit hâlâ sıfır kayıt.
