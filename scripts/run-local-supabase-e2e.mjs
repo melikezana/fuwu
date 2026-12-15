@@ -45,7 +45,7 @@ try {
  config=config.replace('email_sent = 100','email_sent = 1000').replace('sign_in_sign_ups = 30','sign_in_sign_ups = 1000').replace('token_verifications = 30','token_verifications = 1000');
  config=config.replace('"http://127.0.0.1:3000/auth/callback/**",','"http://127.0.0.1:3000/auth/callback/**",\n  "http://127.0.0.1:3109/auth/callback",\n  "http://127.0.0.1:3109/auth/callback/**",');
  await fs.writeFile(path.join(work,'supabase/config.toml'),config);
- for(const dir of ['migrations','seed']) await fs.cp(path.join(root,'supabase',dir),path.join(work,'supabase',dir),{recursive:true});
+ for(const dir of ['migrations','seed','templates']) await fs.cp(path.join(root,'supabase',dir),path.join(work,'supabase',dir),{recursive:true});
  const docker=await run('docker',['version','--format','{{.Server.Version}}'],cleanEnv,{capture:true,timeout:20_000});
  if(docker.code!==0) throw new Error('Docker engine unavailable: '+docker.stderr.trim());
  started=true;

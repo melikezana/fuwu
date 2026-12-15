@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/serviceRole";
+import { logWarn } from "@/lib/logger";
 import { sendWebPush, type WebPushSubscription } from "./web-push";
 
 /**
@@ -152,9 +153,23 @@ function runLater(task: () => Promise<void>) {
   try { after(safe); } catch { void safe(); }
 }
 
+/** Aynı haber Hesabım › Bildirimler listesine ve zile de yazılır; anlık bildirim kaçırılsa da site içinde görünür. */
+export function inAppNotificationRow(userId: string, message: PushMessage) {
+  const orderId = message.data.orderId;
+  return {
+    user_id: userId, recipient_user_id: userId, actor_user_id: null, provider_id: null, request_id: null,
+    entity_type: "order", entity_id: orderId, type: "order_push", event: "order_push",
+    title: message.title.slice(0, 120), body: message.body.slice(0, 400), message: message.body.slice(0, 400),
+    metadata: { url: `/orders/${orderId}`, path: message.data.path }, is_read: false,
+  };
+}
+
 async function sendToUser(userId: string, message: PushMessage) {
   const db = createSupabaseServiceRoleClient();
   if (!db) return;
+  await db.from("notifications").insert(inAppNotificationRow(userId, message) as never).then(({ error }) => {
+    if (error) logWarn("In-app notification insert failed.", { code: error.code });
+  });
   const tokens = db.from("push_tokens" as never) as unknown as {
     select: (c: string) => { eq: (k: string, v: string) => { limit: (n: number) => Promise<{ data: { token: string }[] | null }> } };
     delete: () => { in: (k: string, v: string[]) => Promise<unknown> };

@@ -248,6 +248,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Giriş e-postası: bağlantı + 6 haneli kod (bağlantı başka tarayıcıda açılırsa kod aynı sayfada girilir).
+# Production şablonu Supabase panelinden aynı içerikle ayarlanır ({{ .ConfirmationURL }} ve {{ .Token }}).
+[auth.email.template.magic_link]
+subject = "FUWU giriş bağlantın ve kodun"
+content_path = "./supabase/templates/magic_link.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

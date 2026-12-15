@@ -1,6 +1,6 @@
 /* FUWU service worker: uygulama kabuğu hızı ve çevrimdışı sayfa.
  * Kişisel veri, API yanıtı veya HTML sayfası önbelleğe alınmaz; yalnızca sürümlü statik dosyalar. */
-const VERSION = "fuwu-sw-v5"; // v5: ikonlarda FUWU altında HİZMET (eski ikon önbelleği silinir)
+const VERSION = "fuwu-sw-v6"; // v6: bildirime dokununca açık pencere hedefe yönlendirilir
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/fuwu-logo-192.png", "/icons/fuwu-logo-512.png"];
@@ -60,13 +60,19 @@ self.addEventListener("push", event => {
 });
 
 // Bildirime tıklayınca sitedeki sipariş sayfası açılır (yalnızca kendi alan adı; başka adrese gidilmez).
+// Açık bir FUWU penceresi varsa yeni pencere açmak yerine o pencere hedefe yönlendirilir (yüklü PWA'da
+// openWindow sessizce başarısız olabiliyordu: "bildirime bastım, sayfa değişmedi").
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const path = event.notification.data && typeof event.notification.data.path === "string" && event.notification.data.path.startsWith("/orders") ? event.notification.data.path : "/orders";
   const target = new URL(path, self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
-    const open = windows.find(client => client.url === target);
-    return open ? open.focus() : self.clients.openWindow(target);
+    const same = windows.find(client => client.url === target);
+    if (same) return same.focus();
+    const open = windows.find(client => "navigate" in client) || windows[0];
+    if (open) {
+      return Promise.resolve(open.focus()).catch(() => open).then(client => (client && "navigate" in client ? client.navigate(target) : null)).catch(() => self.clients.openWindow(target));
+    }
+    return self.clients.openWindow(target);
   }));
 });
-

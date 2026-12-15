@@ -259,6 +259,38 @@ export async function signInWithPhoneOtp(phone: string) {
   }
 }
 
+/** E-postadaki 6 haneli kodla giriş: bağlantı başka tarayıcıda açılırsa ya da açılmazsa kod aynı sayfada girilir. */
+export async function verifyEmailOtp(email: string, token: string) {
+  const emailValidationResult = validateLoginEmailInput(email);
+  const otpValidationResult = validateLoginOtpInput(token);
+
+  if (!emailValidationResult.ok) {
+    throw new ValidationError("Login email validation failed.", {
+      publicMessage: emailValidationResult.fieldErrors.email ?? "Geçerli bir e-posta adresi gir.",
+    });
+  }
+
+  if (!otpValidationResult.ok) {
+    throw new ValidationError("Login OTP validation failed.", {
+      publicMessage: otpValidationResult.fieldErrors.otp ?? "Lütfen 6 haneli kodu gir.",
+    });
+  }
+
+  const supabase = getAuthClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email: emailValidationResult.data.email,
+    token: otpValidationResult.data.otp,
+    type: "email",
+  });
+
+  if (error) {
+    throw handleServiceError(error, {
+      logContext: "Supabase email OTP verification failed.",
+      publicMessage: "Girdiğin kod hatalı veya süresi dolmuş. Yeni kod isteyip tekrar dene.",
+    });
+  }
+}
+
 export async function verifyPhoneOtp(phone: string, token: string) {
   const phoneValidationResult = validateLoginPhoneInput(phone);
   const otpValidationResult = validateLoginOtpInput(token);
