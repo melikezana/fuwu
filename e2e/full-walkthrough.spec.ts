@@ -29,7 +29,10 @@ function collect(page: Page): Collected {
 async function crawl(page: Page, who: string, routes: string[], bag: Collected) {
   const problems: string[] = [];
   for (const route of routes) {
-    const response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 60_000 });
+    // Bazı sayfalar açılırken adres çubuğunu kendisi düzeltir (ör. ilçe parametresi): ilk gezinti iptal olursa bir kez yinelenir.
+    let response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => null);
+    if (!response) { await page.waitForTimeout(1_000); response = await page.goto(route, { waitUntil: "commit", timeout: 60_000 }).catch(() => null); }
+    await page.waitForLoadState("domcontentloaded").catch(() => undefined);
     const status = response?.status() ?? 0;
     if (status >= 500) problems.push(`${who} ${route}: HTTP ${status}`);
     const url = new URL(page.url());
