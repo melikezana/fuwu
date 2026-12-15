@@ -23,6 +23,6 @@ PASS = çalıştırıldı ve geçti · FAIL · BLOCKED = ortam engeli · N/A. Ç
 | PageSpeed (canlı, mobil) | PASS | / ve /services: 100/100/100/100 (LCP 0.9 s, CLS ≤0.011) | pagespeed.web.dev |
 | Gerçek kullanıcı metrikleri (CrUX) | N/A | trafik yok | — |
 | Native mobil gerçek cihaz | BLOCKED | build için kurucu hesapları | — |
-| Yük testi (100/1k/10k) | N/A | bu oturumda yapılmadı; Vercel+Supabase serverless; darboğaz adayları: `commerce_slots` (takvim), Fuwi model bütçesi, pg_net hatırlatma | — |
+| Yük testi (100/1k) | PASS (yerel laboratuvar, DB yok) | 100 eşzamanlı: 126–174 istek/sn, p50 150–350 ms; 1.000 eşzamanlı tek süreçte doygun (`docs/LOAD_TEST.md`); Supabase yükü ölçülmedi | yerel |
 
 Negatif senaryo kapsamı (e2e/DB): çift tıklama idempotency, aynı slot eşzamanlı, usta iptali, AI anahtarsız yedek, fotoğraf yükleme hatası, konum izni ret (face-id/trust-flow), webhook tekrarı (mock), yetkisiz sipariş erişimi (pentest), oturum sonu (middleware testleri).
