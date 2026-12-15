@@ -19,21 +19,25 @@ Armut'un teklif-ücreti modeli (usta kaybı), hiçbir TR rakipte sabit fiyat/ger
 - **Ürün analitiği:** 14 standart olay (`product_events`, kişisel veri yok, kimlik 90 günde silinir) + **Kurucu paneli** (kullanıcı, huni, GMV/komisyon/katkı, iptal ve uyuşmazlık oranı, talep, süreler). (PR #48)
 - **Vaka numarası** destek kaydında; **Safe Visit**: randevuyu yakınla paylaş (adres/kod yok). (PR #48)
 - Uygulama ve PWA ikonlarında "HİZMET". (canlı; native build bekliyor)
+- **FUWU Home "Evim"** (PR #50, canlı): tamamlanan hizmetler, tek dokunuşla yeniden al, isteğe bağlı 3/6/12 ay bakım hatırlatması (günlük pg_cron), favori ustalar. Konut verisi toplanmaz.
+- **Doğrulanmış yorum + usta yanıtı** (PR #50, canlı): herkese açık yorum yalnızca tamamlanmış siparişten; usta bir kez, 600 karakter yanıt verir (araştırma: haksız puan şikâyeti).
+- **Varış penceresi** sipariş ekranında (HH:MM–HH:MM+30). (PR #50, canlı)
+- **AI maliyet ölçümü** (PR #50, canlı): her model çağrısının token sayıları `ai_usage`'a yazılır; kurucu panelinde çağrı/token, fiyat girilince USD (fiyatsız model 0 $ sayılmaz).
 
 ## 5. Düzeltilen mevcut özellikler
-Tablet giriş görseli, CLS, Fuwi enjeksiyon kısa devre, 8 logo bağlantısı erişilebilirlik, küçük dokunma hedefleri, sabit alt çubuk altında içerik, e2e hidrasyon yarışları (3 test), kurucu paneli 430 px taşması (CI yakaladı).
+Tablet giriş görseli, CLS, Fuwi enjeksiyon kısa devre, 8 logo bağlantısı erişilebilirlik, küçük dokunma hedefleri, sabit alt çubuk altında içerik, e2e hidrasyon yarışları (3 test), kurucu paneli 430 px taşması (CI yakaladı), Evim 768–1023 px kesilen başlık/seçim (CI yakaladı), Evim'de sipariş başına sorgu (N+1) kaldırıldı.
 
 ## 6. Kapatılan güvenlik açıkları
-Yeni P0/P1 bulunmadı. Bağımsız denetim P1'i (negatif katkı paneli düşürüyordu) ve 5 P2'yi (çelişkili iptal notu, iptal eden ustanın yeniden önerilmesi, Rescue filtresi, ödenmiş iptal/ekip/admin testleri, doküman iddiaları) kapattı. gitleaks CI tüm geçmişte temiz. `FUWU_SECURITY_REPORT.md`.
+Yeni P0/P1 bulunmadı. Bağımsız denetim P1'i (negatif katkı paneli düşürüyordu) ve 5 P2'yi (çelişkili iptal notu, iptal eden ustanın yeniden önerilmesi, Rescue filtresi, ödenmiş iptal/ekip/admin testleri, doküman iddiaları) kapattı. gitleaks CI tüm geçmişte temiz. PR #50 bağımsız denetimi: P1 (Evim'e menü bağlantısı yoktu) + 4 P2 kapatıldı. Semgrep (OWASP/JS/TS/secrets) ilk koşuda 20 bulgu → GitHub Action'lar commit SHA'ya sabitlendi, Dependabot 7 gün cooldown, test harness CORS; 0 bulgu. `FUWU_SECURITY_REPORT.md`.
 
 ## 7–9. Testler
-`FUWU_TEST_REPORT.md`: 494 birim · 168 güvenlik · 77 mock · 524 entegrasyon · 110 migration × 3 mod (76 DB kontrolü) · pentest 81 · http 24 · kalite 28 yerel + CI 3 tarayıcı · e2e 46 (CI) · gitleaks. BLOCKED: AI eval (anahtar), native cihaz (hesap), CrUX (trafik). İki işçili e2e dalgalanması P2 (KNOWN_ISSUES #6).
+`FUWU_TEST_REPORT.md`: 497 birim · 168 güvenlik · 77 mock · 536 entegrasyon · 112 migration × 3 mod (79 DB kontrolü) · pentest 82 · http 26 · kalite 24 yerel + CI 3 tarayıcı · e2e 46 (CI, Evim dolu fikstürle) · gitleaks · Semgrep · yük testi (yerel, DB'siz: 100 eşzamanlı 126–174 istek/sn). BLOCKED: AI eval (anahtar), native cihaz (hesap), CrUX (trafik). İki işçili e2e dalgalanması P2 (KNOWN_ISSUES #6).
 
 ## 10. Mobil ve masaüstü
 PageSpeed mobil / ve /services: 100/100/100/100 (LCP 0,9 s, CLS ≤0,011). 14 genişlik × 3 tarayıcı yerleşim/axe CI kapısı. Native uygulama: ikonlar ve mağaza belgeleri hazır (`mobil-uygulama` repo `docs/STORE_SUBMISSION.md`), build kurucu hesaplarını bekliyor.
 
 ## 11. Kullanılan AI araçları
-Claude Code (bu oturum), 3 araştırma alt ajanı + 1 bağımsız denetçi ajanı, Supabase MCP (prod migration), GitHub CLI, Playwright, axe, Lighthouse/PageSpeed, securityheaders.com, gitleaks (CI). Context7/Semgrep/CodeQL/PostHog eklenmedi (fayda/maliyet).
+Claude Code (bu oturum), 4 araştırma alt ajanı + 2 bağımsız denetçi ajanı, Supabase MCP (prod migration), GitHub CLI, Playwright, axe, Lighthouse/PageSpeed, securityheaders.com, gitleaks + Semgrep + Dependabot (CI), autocannon (yük). Context7/CodeQL/PostHog eklenmedi (fayda/maliyet).
 
 ## 12. Maliyet
 Yeni ücretli servis yok. pg_cron/pg_net Supabase içinde; analitik birinci taraf (PostHog yerine); gitleaks ücretsiz. AI bütçesi saatlik sınırlı.
@@ -60,4 +64,4 @@ BLOCKED (hesaplar). Metinler, gizlilik etiketleri, inceleme notları, duman test
 | iOS release readiness | BLOCKED | Apple hesabı + build |
 | Android release readiness | BLOCKED | Play hesabı + build |
 | Security readiness | READY | P0/P1 yok; kurucu ayarları bekliyor (leaked password) |
-| Market validation readiness | CONDITIONAL | araştırma + ölçüm hazır; mülakat ve trafik yok |
+| Market validation readiness | CONDITIONAL | ~628 gerçek kayıt + ölçüm hazır; mülakat ve trafik yok |

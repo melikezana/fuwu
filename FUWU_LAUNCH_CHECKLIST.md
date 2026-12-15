@@ -4,10 +4,10 @@ Durum: READY / CONDITIONAL / BLOCKED. Ölçülmeyen alana yüzde verilmez.
 
 | Kriter | Durum | Kanıt |
 |---|---|---|
-| Kritik P0 güvenlik açığı yok | READY | pentest 80/80, test:security 168, DB zinciri 76 kontrol, securityheaders A+ (docs/KNOWN_ISSUES.md) |
+| Kritik P0 güvenlik açığı yok | READY | pentest 82/82, test:security 168, DB zinciri 79 kontrol, Semgrep 0 bulgu, securityheaders A+ (docs/KNOWN_ISSUES.md) |
 | Lansmanı engelleyen P1 yok | READY | CI e2e 45+ (seri + 2 işçi) yeşil |
 | Production build / typecheck / lint | READY | CI backend-quality |
-| Kritik müşteri senaryoları | READY | e2e: request/order/trust/face-id/rescue; PR #48 |
+| Kritik müşteri senaryoları | READY | e2e: request/order/trust/face-id/rescue; Evim responsive (dolu fikstür); PR #48, #50 |
 | Kritik usta senaryoları | READY | e2e: provider-application, launch-verification, face-id, rescue, crew |
 | Admin yetkilendirme | READY | DB: admin RPC'ler forbidden/permission denied testleri |
 | Mobil ekranlar görsel test | CONDITIONAL | Web: 14 genişlik × 3 tarayıcı CI; native uygulama gerçek cihaz testi build bekliyor (BLOCKED: hesaplar) |
