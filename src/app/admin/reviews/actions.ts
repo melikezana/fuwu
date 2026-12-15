@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { deleteAdminReview, type AdminActionResult } from "@/services/admin/sections";
+import { clearAdminReviewReply, deleteAdminReview, type AdminActionResult } from "@/services/admin/sections";
 
 export async function deleteReviewAction(
   formData: FormData,
@@ -11,5 +11,13 @@ export async function deleteReviewAction(
   if (result.ok) {
     revalidatePath("/admin/reviews");
   }
+  return result;
+}
+
+export async function clearReviewReplyAction(formData: FormData): Promise<AdminActionResult> {
+  const id = String(formData.get("reviewId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  const result = await clearAdminReviewReply(id, reason);
+  if (result.ok) revalidatePath("/admin/reviews");
   return result;
 }

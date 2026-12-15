@@ -81,6 +81,11 @@ export default async function AdminReviewsPage() {
                     </td>
                     <td className="max-w-md px-4 py-3 text-sm text-[var(--brand-navy)]">
                       {review.comment?.trim() || <span className="text-[var(--muted)]">—</span>}
+                      {review.providerReply ? (
+                        <p className="mt-2 border-l-2 border-[var(--border)] pl-2 text-xs text-[var(--muted)]">
+                          <span className="font-semibold text-[var(--brand-navy)]">Usta yanıtı:</span> {review.providerReply}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-sm font-semibold text-[var(--brand-navy)]">
                       {review.providerName}
@@ -92,7 +97,7 @@ export default async function AdminReviewsPage() {
                       {new Date(review.createdAt).toLocaleDateString("tr-TR")}
                     </td>
                     <td className="px-4 py-3">
-                      <ReviewActions reviewId={review.id} />
+                      <ReviewActions reviewId={review.id} hasReply={Boolean(review.providerReply)} />
                     </td>
                   </tr>
                 ))}

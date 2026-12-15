@@ -914,6 +914,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile yalnızca çağıranın e-posta onayını geri çeker."
+  },
+  {
+   "function": "admin_clear_review_reply(uuid,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "Gövdede current_user_is_admin(); yalnızca provider_reply alanını temizler, yorum silinmez; audit review.reply_cleared."
   }
  ]
 }

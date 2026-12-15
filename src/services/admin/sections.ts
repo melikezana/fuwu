@@ -76,6 +76,25 @@ export async function deleteAdminReview(reviewId: string): Promise<AdminActionRe
   return { message: "Yorum silindi.", ok: true };
 }
 
+/** Moderasyon: ustanın yanıtını kaldırır, müşterinin yorumu kalır (DB: admin_clear_review_reply, audit review.reply_cleared). */
+export async function clearAdminReviewReply(reviewId: string, reason: string): Promise<AdminActionResult> {
+  const id = sanitizeText(reviewId, 80);
+  if (!id || !isUuid(id)) return { message: "Geçersiz yorum kimliği.", ok: false };
+  const gate = await adminGate();
+  if (!gate.ok || !gate.supabase) return { message: "Bu işlem için admin yetkisi gerekli.", ok: false };
+  const rateLimit = await checkRateLimitWithRedis({ action: "admin:review.reply_clear", limit: 60, supabase: gate.supabase, userId: gate.userId, windowMs: 60 * 1000 });
+  if (!rateLimit.allowed) return { message: "Çok fazla işlem yaptın, biraz bekle.", ok: false };
+  const { data, error } = await gate.supabase.rpc("admin_clear_review_reply" as never, { p_review_id: id, p_reason: sanitizeText(reason, 200) || null } as never);
+  if (error) {
+    handleServiceError(error, { logContext: "clearAdminReviewReply" });
+    return { message: "Yanıt kaldırılamadı.", ok: false };
+  }
+  const result = (data ?? {}) as { ok?: boolean; error?: string };
+  if (result.error === "not_found") return { message: "Yorum bulunamadı.", ok: false };
+  if (result.error === "no_reply") return { message: "Bu yorumda usta yanıtı yok.", ok: false };
+  return { message: "Usta yanıtı kaldırıldı; yorum yayında kaldı.", ok: true };
+}
+
 function relationName(
   relation: { name: string | null } | { name: string | null }[] | null,
   fallback = "—",
@@ -249,6 +268,7 @@ export type AdminReview = {
   customerName: string;
   id: string;
   providerName: string;
+  providerReply: string | null;
   rating: number;
 };
 
@@ -271,7 +291,7 @@ export async function getAdminReviews(): Promise<AdminReviewsData> {
   try {
     const { data, error } = await gate.supabase
       .from("reviews")
-      .select(`id, rating, comment, created_at, providers(name), profiles(full_name)`)
+      .select(`id, rating, comment, provider_reply, created_at, providers(name), profiles(full_name)`)
       .order("created_at", { ascending: false })
       .limit(200);
 
@@ -285,6 +305,7 @@ export async function getAdminReviews(): Promise<AdminReviewsData> {
       created_at: string;
       id: string;
       profiles: { full_name: string | null } | { full_name: string | null }[] | null;
+      provider_reply?: string | null;
       providers: { name: string | null } | { name: string | null }[] | null;
       rating: number;
     }>).map((raw) => ({
@@ -293,6 +314,7 @@ export async function getAdminReviews(): Promise<AdminReviewsData> {
       customerName: relationFullName(raw.profiles),
       id: raw.id,
       providerName: relationName(raw.providers),
+      providerReply: raw.provider_reply ?? null,
       rating: raw.rating,
     }));
 
