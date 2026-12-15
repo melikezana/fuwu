@@ -17,8 +17,6 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 ## P2
 | # | Sorun | Durum | Not |
 |---|---|---|---|
-| # | Sorun | Durum | Not |
-|---|---|---|---|
 | 7 | Production'da iki yapay zekâ sağlayıcısı da kapalı (OpenAI kota, Anthropic 401) → Fuwi yedek modda; kapsam dışı istekler "evin hangi bölümünde?" diye soruyordu | KISMEN | Kapsam dışı istekler artık sağlayıcıdan bağımsız sabit yanıt alır (`src/lib/ai/scope.ts`); sağlayıcıyı açmak KURUCU (FUWU_FOUNDER_ACTIONS #0) |
 | 1 | /services görsel teslimi: Lighthouse "image delivery" ~325 KiB tasarruf (kart görselleri) | AÇIK | Performans 100 olsa da yavaş 4G'de veri; next/image `sizes` ayarı ve WebP/AVIF kaynak kontrolü |
 | 2 | Render-blocking istek ~410 ms (Google Fonts) | AÇIK | `next/font` ile self-host; CLS 0 korunmalı |
