@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { createCommerceFixture, ensureTestUserRole, getTestAdminClient, loginWithEmailMagicLink, skipUnlessLocalSupabase, uniqueE2EEmail } from "./helpers";
+import { snap } from "./snap";
 
 /**
  * Sanal eşleştirme: sentetik müşteri + sentetik usta + admin, izole yerel Supabase.
@@ -63,7 +64,9 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
     await ensureTestUserRole(adminEmail, "admin");
     const prepared = await createCommerceFixture(ownerId);
 
-    const cCtx = await browser.newContext(), pCtx = await browser.newContext(), aCtx = await browser.newContext();
+    // Müşteri ve usta telefonda (390×844), admin masaüstünde.
+    const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const cCtx = await browser.newContext(phone), pCtx = await browser.newContext(phone), aCtx = await browser.newContext();
     try {
       const c = await cCtx.newPage(), p = await pCtx.newPage(), a = await aCtx.newPage();
       const cBag = collect(c), pBag = collect(p), aBag = collect(a);
@@ -82,8 +85,10 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await expect(c.getByText(`E2E Service ${prepared.serviceId}`).first()).toBeVisible({ timeout: 30_000 });
       await c.goto(`/orders/${order.id}`);
       await expect(c.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
+      await snap(c, "01_musteri_siparis_sayfasi");
       await p.goto("/provider-dashboard/orders");
       await expect(p.getByText("E2E sentetik adres 12").or(p.getByText(`E2E Service ${prepared.serviceId}`)).first()).toBeVisible({ timeout: 30_000 });
+      await snap(p, "02_usta_paneli_siparisler");
 
       // ---- 2) İki taraf sipariş sayfasında mesajlaşır; karşı taraf görür; bildirim listesine düşer ----
       await p.goto(`/orders/${order.id}`);
@@ -99,6 +104,8 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await p.reload();
       await expect(p.locator("#order-chat")).toContainText("kapı zili", { timeout: 30_000 });
       await expect(p.locator("#order-chat")).not.toContainText("0532 111 22 33");
+      await p.locator("#order-chat").scrollIntoViewIfNeeded().catch(() => undefined);
+      await snap(p, "03_usta_sohbet_numara_maskeli");
       await chatInput(p).fill("Tamam, 10 dakikaya oradayım.");
       await p.getByRole("button", { name: "Gönder", exact: true }).click();
       await expect(p.locator("#order-chat")).toContainText("10 dakikaya", { timeout: 20_000 });
@@ -107,6 +114,7 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       // Anlık bildirim listeye de yazılır (usta → müşteri mesajı).
       await c.goto("/account/notifications");
       await expect(c.getByText("Ustandan yeni mesaj").first()).toBeVisible({ timeout: 30_000 });
+      await snap(c, "04_musteri_bildirimler");
 
       // ---- 3) İş tamamlanır (konum/Face ID adımları trust-flow'da ayrıca doğrulanır) ----
       const done = await db.from("commerce_orders").update({ status: "COMPLETED", service_completed_at: new Date().toISOString(), payment_status: "PAID" }).eq("id", order.id);
@@ -118,6 +126,8 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await expect(review).toBeVisible({ timeout: 30_000 });
       await review.locator("select").selectOption("5");
       await review.locator("textarea").fill("E2E: Usta zamanında geldi, işi temiz bitirdi.");
+      await review.scrollIntoViewIfNeeded().catch(() => undefined);
+      await snap(c, "05_musteri_degerlendirme");
       await review.getByRole("button", { name: "Değerlendirmeyi Gönder" }).click();
       await expect(review.getByRole("status")).toContainText("kaydedildi", { timeout: 20_000 });
 
@@ -127,6 +137,7 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       await p.locator("textarea[name=reply]").first().fill("E2E: Teşekkürler, yine bekleriz.");
       await p.locator("textarea[name=reply]").first().locator("xpath=ancestor::form").getByRole("button").click();
       await expect(p.getByText("E2E: Teşekkürler, yine bekleriz.").first()).toBeVisible({ timeout: 20_000 });
+      await snap(p, "06_usta_yorum_yaniti");
 
       // ---- 6) Herkese açık profilde doğrulanmış yorum + yanıt; girişsiz ziyaretçi de görür ----
       const guest = await browser.newPage();
@@ -135,15 +146,19 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
         await expect(guest.getByText("E2E: Usta zamanında geldi").first()).toBeVisible({ timeout: 30_000 });
         await expect(guest.getByText("E2E: Teşekkürler, yine bekleriz.").first()).toBeVisible();
         await expect(guest.getByText("Doğrulanmış sipariş").first()).toBeVisible();
+        await guest.getByText("E2E: Usta zamanında geldi").first().scrollIntoViewIfNeeded().catch(() => undefined);
+        await snap(guest, "07_herkese_acik_profil_yorum");
       } finally { await guest.close(); }
 
       // ---- 7) Admin sipariş dosyasını ve yorumu görür; usta sayfası Evim'de geçmiş olarak durur ----
       await a.goto(`/admin/orders/${order.id}`);
       await expect(a.getByText("E2E sentetik adres 12").or(a.getByText(`E2E Service ${prepared.serviceId}`)).first()).toBeVisible({ timeout: 30_000 });
+      await snap(a, "08_admin_siparis_dosyasi");
       await a.goto("/admin/reviews");
       await expect(a.getByText("E2E: Usta zamanında geldi").first()).toBeVisible({ timeout: 30_000 });
       await c.goto("/account?view=home");
       await expect(c.getByText(`E2E Service ${prepared.serviceId}`).first()).toBeVisible({ timeout: 30_000 });
+      await snap(c, "09_musteri_evim");
 
       // ---- 8) Her rol bütün sayfalarını gezer ----
       const customerRoutes = ["/account", "/account?view=messages", "/account?view=settings", "/account/notifications", "/account/requests", "/account/applications", "/orders", `/orders/${order.id}`, `/orders/${order.id}/belgeler`, "/dashboard", "/dashboard/requests", "/request", "/services", "/providers", `/providers/${prepared.provider.id}`, "/guven", "/sss", "/hesap-silme"];

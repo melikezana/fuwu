@@ -70,7 +70,7 @@ try {
   const reportFile=path.join(output,`e2e-workers-${workers}.json`);
   const artifactDirectory=path.resolve('artifacts/critical-backend-repair/mobile',project,`workers-${workers}`);
   await fs.rm(reportFile,{force:true}); // Never read evidence from an earlier run.
-  const result=await run(process.execPath,['node_modules/@playwright/test/cli.js','test',`--workers=${workers}`,'--retries=0'],{...validated.env,E2E_REPORT_PATH:reportFile,E2E_MOBILE_OUTPUT_DIR:artifactDirectory},{timeout:1_800_000});
+  const result=await run(process.execPath,['node_modules/@playwright/test/cli.js','test',`--workers=${workers}`,'--retries=0'],{...validated.env,E2E_REPORT_PATH:reportFile,E2E_MOBILE_OUTPUT_DIR:artifactDirectory,E2E_SNAPS:workers===1?'1':'0'},{timeout:1_800_000});
   if(result.code!==0) report.status='FAIL';
   const data=JSON.parse(await fs.readFile(reportFile,'utf8'));
   await fs.mkdir(path.resolve('artifacts/security-testing'),{recursive:true});
