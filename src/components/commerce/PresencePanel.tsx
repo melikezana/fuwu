@@ -60,11 +60,33 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
   useEffect(() => {
     if (!active || !sharing || closed || typeof navigator === "undefined" || !navigator.geolocation) return;
     let stopped = false;
-    const watch = navigator.geolocation.watchPosition(
-      position => { last.current = position; setProblem(""); },
-      error => setProblem(error.code === error.PERMISSION_DENIED ? "Konum izni kapalı. Tarayıcı ayarlarından bu site için konuma izin ver." : "Konum alınamadı. Açık alanda tekrar dene."),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
-    );
+    let watch = 0;
+    const onPosition = (position: GeolocationPosition) => { last.current = position; setProblem(""); };
+    const onError = (error: GeolocationPositionError) => setProblem(error.code === error.PERMISSION_DENIED ? "Konum izni kapalı. Tarayıcı ayarlarından bu site için konuma izin ver." : "Konum alınamadı. Açık alanda tekrar dene.");
+    const startWatch = () => {
+      if (watch) navigator.geolocation.clearWatch(watch);
+      watch = navigator.geolocation.watchPosition(onPosition, onError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    };
+    startWatch();
+    // Telefonda ekran kilitlenince tarayıcı konum izlemeyi durdurur (Martı gibi yerel uygulamalar arka planda sürer, web süremez).
+    // Ekran kilidi (Wake Lock) açık tutulur; sayfa yeniden görünür olunca izleme yeniden başlar ve konum hemen gönderilir.
+    let wakeLock: { release: () => Promise<void>; addEventListener?: (type: "release", cb: () => void) => void } | null = null;
+    const lock = async () => {
+      try {
+        const api = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<typeof wakeLock & object> } }).wakeLock;
+        if (!api || document.visibilityState !== "visible" || wakeLock) return;
+        wakeLock = await api.request("screen");
+        wakeLock?.addEventListener?.("release", () => { wakeLock = null; });
+      } catch { /* kilit desteklenmiyorsa izleme yine çalışır */ }
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || stopped) return;
+      startWatch();
+      void lock();
+      void send();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    void lock();
     const send = async () => {
       const position = last.current;
       if (!position || stopped) return;
@@ -78,7 +100,13 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
     };
     const first = setTimeout(send, 1500);
     const timer = setInterval(send, SEND_EVERY_MS);
-    return () => { stopped = true; navigator.geolocation.clearWatch(watch); clearTimeout(first); clearInterval(timer); };
+    return () => {
+      stopped = true;
+      if (watch) navigator.geolocation.clearWatch(watch);
+      clearTimeout(first); clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      void wakeLock?.release().catch(() => undefined);
+    };
   }, [active, sharing, closed, orderId]);
 
   if (!active) return null;
@@ -98,6 +126,7 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
       ? `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda müşteride belirir. Kodu girerken ve "işi bitirdim" derken iş adresinde, konumun açık olmalı.`
       : `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda burada belirir. Hizmeti onaylarken de iş adresinde ve konumun açık olmalı.`}</p>
     {!sharing && <button type="button" className="commerce-button" onClick={() => setSharing(true)}>Konumumu aç</button>}
+    {sharing && !closed && isProvider && <p className="commerce-help">Yoldayken bu sayfayı açık tut; ekran kilitlenirse müşteri son konumunu görür, geri dönünce paylaşım kendiliğinden sürer.</p>}
     {problem && <p role="alert" className="commerce-error">{problem}</p>}
   </div>;
 }
