@@ -13,14 +13,16 @@ import { snap } from "./snap";
 type Collected = { consoleErrors: string[]; apiFailures: string[]; pageErrors: string[] };
 function collect(page: Page): Collected {
   const bag: Collected = { consoleErrors: [], apiFailures: [], pageErrors: [] };
+  const where = () => { try { return new URL(page.url()).pathname + new URL(page.url()).search; } catch { return "?"; } };
   page.on("console", message => {
     if (message.type() !== "error") return;
     const text = message.text();
     // Geliştirme sunucusunun bilinen gürültüsü (hidrasyon uyarısı değil, ağ iptali) dışarıda tutulur.
     if (/net::ERR_ABORTED|Failed to load resource: the server responded with a status of 4\d\d/.test(text)) return;
-    bag.consoleErrors.push(text.slice(0, 300));
+    // Hidrasyon uyuşmazlığında hangi öznitelik/bileşen olduğu mesajın sonunda yazar: tamamı tutulur.
+    bag.consoleErrors.push(`[${where()}] ${text.replace(/\s+/g, " ").slice(0, 1200)}`);
   });
-  page.on("pageerror", error => bag.pageErrors.push(String(error.message).slice(0, 300)));
+  page.on("pageerror", error => bag.pageErrors.push(`[${where()}] ${String(error.message).slice(0, 300)}`));
   page.on("response", response => {
     if (response.url().includes("/api/") && response.status() >= 500) bag.apiFailures.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
   });
