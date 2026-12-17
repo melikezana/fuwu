@@ -113,8 +113,15 @@ export async function directPurchaseChecks(db, checks) {
    await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','departure approval expires after 10 minutes');
    await departVerify(departKey);await as('postgres');await db.query("update order_depart_verifications set consumed_at=now() where order_id=$1",[order.id]);
    await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','used departure approval cannot be reused');
-   await departVerify(departKey);
-   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).status,'PROVIDER_ON_THE_WAY');
+   // Yedek yol (passkey desteklemeyen telefon): e-posta koduyla taze yeniden giriş = method 'email'. Yalnızca onayı veren hesap geçer.
+   await as('postgres');await db.query("insert into order_depart_verifications(order_id,passkey_id,method,user_id,verified_at) values($1,null,'email',$2,now()) on conflict(order_id) do update set passkey_id=null,method='email',user_id=excluded.user_id,verified_at=now(),consumed_at=null",[order.id,customer]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','e-mail approval by another account does not count');
+   await as('postgres');await fails("insert into order_depart_verifications(order_id,passkey_id,method,user_id) values(gen_random_uuid(),null,'email',null)",[],/check constraint|violates/);
+   await db.query("update order_depart_verifications set user_id=$2,verified_at=now()-interval '11 minutes' where order_id=$1",[order.id,owner]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).error,'face_verification_required','e-mail approval also expires after 10 minutes');
+   await as('postgres');await db.query("update order_depart_verifications set verified_at=now() where order_id=$1",[order.id]);
+   await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order.id])).status,'PROVIDER_ON_THE_WAY','owner departs with a fresh e-mail re-auth approval');
+   await as('postgres');assert.equal((await scalar("select consumed_at is not null from order_depart_verifications where order_id=$1",[order.id])),true,'e-mail approval is single-use');
    await as('postgres');assert.ok(await scalar('select consumed_at from order_depart_verifications where order_id=$1',[order.id]),'departure approval is single use');
    assert.equal(await scalar("select count(*)::int from audit_logs where entity_id=$1 and action='trust.depart.verified'",[order.id]),1,'departure is on the admin audit trail');
    checks.push('Departure Face ID: on-the-way needs a fresh (≤10 min), unused approval from an active provider device; stale or reused approvals are rejected, the table is server-only and departure is audited');

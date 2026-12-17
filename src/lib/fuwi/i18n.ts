@@ -69,7 +69,7 @@ const tr = {
   },
   face: {
     subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
-    unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
+    unsupported: "Bu telefonda Face ID / parmak izi şu an açılamıyor: WhatsApp ya da Instagram içinden açtıysan bağlantıyı Safari ya da Chrome'a yapıştır; ekran kilidi kapalıysa aç. Sorun olmaz: işe çıkarken e-postana gelen kodla da doğrulayabilirsin.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
     pending: "Başvurun onaylanınca son adım burada: Face ID'ni tek dokunuşla eklersin.",
   },
 };
@@ -131,7 +131,7 @@ const en: FuwiText = {
   },
   face: {
     subtitle: "Confirm with your face each time you start a job", ready: "Face ID is ready. Your face data never leaves your phone.", explain: "At the customer's door you confirm the start of the job with your face or fingerprint. Your face data never leaves your phone.",
-    unsupported: "Face ID or fingerprint isn't set up on this device. Turn it on and try again.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
+    unsupported: "Face ID / fingerprint can't open here: if you opened this inside WhatsApp or Instagram, paste the link into Safari or Chrome; turn on your screen lock. No worries: you can also verify with the code sent to your e-mail when starting a job.", failed: "Face ID couldn't be added. Try again.", waiting: "Waiting…", add: "Add Face ID",
     pending: "Once your application is approved, the last step is here: add Face ID with one tap.",
   },
 };

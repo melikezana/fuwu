@@ -43,6 +43,11 @@ export async function verifyFaceForOrder(orderId: string) {
   return call<{ verified: true; device: string; valid_until: string }>(`/api/commerce/orders/${orderId}/face`, { step: "verify", response });
 }
 
+/** Yedek yol: az önce e-posta koduyla yeniden giriş yapıldıysa sunucu bunu cihaz onayı olarak yazar. */
+export async function verifyFaceByEmail(orderId: string) {
+  return call<{ verified: true; device: string; valid_until: string }>(`/api/commerce/orders/${orderId}/face`, { step: "email" });
+}
+
 /** Bu sipariş için az önce (10 dk içinde) verilmiş, henüz kullanılmamış bir Face ID onayı var mı? */
 export async function currentFaceForOrder(orderId: string): Promise<{ device: string; valid_until: string } | null> {
   try {

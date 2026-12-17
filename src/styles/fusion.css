@@ -83,3 +83,5 @@
 .season-radar ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 10px}.season-radar li{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid #e4dfd6;border-radius:12px;background:#fff;min-width:0}.season-radar strong{color:var(--brand-navy)}.season-radar small{font-size:14px;line-height:1.55;color:#5b5954}
 .radar-chip{align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--trust-green-soft,#e8f6f1);color:var(--trust-green);font-size:13px;font-weight:600}.radar-chip.is-upcoming{background:var(--brand-navy-soft,#eaf0f7);color:var(--brand-navy)}
 @media(max-width:639px){.season-radar ul{grid-template-columns:1fr}}
+/* Uygulama-içi tarayıcı uyarısı ve Face ID yedek yolu: mevcut belirteçler, tek sütunda da sığar. */
+.open-in-browser{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.open-in-browser>span{flex:1 1 220px;min-width:0}.face-email-fallback{margin-top:14px;display:grid;gap:10px}.face-email-form{display:grid;gap:10px}.face-email-form .premium-control{max-width:220px}

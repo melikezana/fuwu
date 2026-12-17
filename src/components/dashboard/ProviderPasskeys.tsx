@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Fingerprint, ScanFace, Smartphone, Trash2 } from "lucide-react";
 import { addThisDevice, faceSupported, removeDevice, type FaceDevice } from "@/lib/trust/passkey-client";
+import { OpenInBrowserBanner } from "@/components/trust/OpenInBrowserBanner";
 
 const date = (value: string | null) => (value ? new Date(value).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "Henüz kullanılmadı");
 
@@ -48,6 +49,7 @@ export function ProviderPasskeys({ crew = false }: { crew?: boolean } = {}) {
 
   return (
     <section id="face-id" className="premium-card p-5 sm:p-6" aria-labelledby="face-id-title">
+      <OpenInBrowserBanner reason="Face ID / parmak izi bu uygulamanın içindeki tarayıcıda açılmaz." />
       <div className="flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--brand-navy)] text-white"><ScanFace size={22} aria-hidden /></span>
         <div>
@@ -75,7 +77,7 @@ export function ProviderPasskeys({ crew = false }: { crew?: boolean } = {}) {
         <label className="commerce-field">Bu telefonun adı<input ref={nameInput} value={label} onChange={e => setLabel(e.target.value.slice(0, 60))} placeholder={crew ? "Örn. iPhone" : "Örn. Mehmet - iPhone"} minLength={2} maxLength={60} required autoComplete="off" /></label>
         <button type="submit" className="commerce-button" disabled={busy || supported === false || label.trim().length < 2}><Fingerprint size={18} aria-hidden /> {busy ? "Bekleniyor…" : "Bu telefonu ekle"}</button>
       </form>
-      {supported === false && <p className="commerce-help mt-3">{"Bu tarayıcı Face ID / parmak izi doğrulamasını desteklemiyor. iPhone'da Safari, Android'de Chrome ile dene."}</p>}
+      {supported === false && <p className="commerce-help mt-3">{"Bu tarayıcı Face ID / parmak izi doğrulamasını açamıyor. WhatsApp/Instagram içinden açtıysan bağlantıyı Safari ya da Chrome'a yapıştır; telefonun ekran kilidi açık olmalı. Cihaz ekleyemesen de işe çıkarken e-postana gelen kodla doğrulayabilirsin."}</p>}
       {message && <p role={message.tone === "error" ? "alert" : "status"} className={`mt-3 ${message.tone === "error" ? "commerce-error" : "commerce-notice"}`}>{message.text}</p>}
     </section>
   );
