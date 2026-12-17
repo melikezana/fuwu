@@ -57,9 +57,22 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
     navigator.permissions.query({ name: "geolocation" as PermissionName }).then(result => { if (result.state === "granted") setSharing(true); }).catch(() => {});
   }, [active]);
 
+  // Kurye uygulaması kalıbı: yolda/işteyken ekran uyanık tutulur (ekran kilitlenince tarayıcı konumu durdurur),
+  // sayfa öne gelince ve bağlantı dönünce konum hemen gönderilir, son başarılı gönderim süresi gösterilir.
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  // Saat state'te tutulur (render saf kalır); 5 sn'de bir ilerler.
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active || !sharing || closed || typeof navigator === "undefined" || !navigator.geolocation) return;
     let stopped = false;
+    let lock: { release: () => Promise<void> } | null = null;
+    const keepAwake = async () => {
+      try {
+        const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+        if (!isProvider || !wakeLock || document.visibilityState !== "visible") return;
+        lock = await wakeLock.request("screen");
+      } catch { /* uyanık tutma desteklenmiyorsa konum yine gönderilir */ }
+    };
     const watch = navigator.geolocation.watchPosition(
       position => { last.current = position; setProblem(""); },
       error => setProblem(error.code === error.PERMISSION_DENIED ? "Konum izni kapalı. Tarayıcı ayarlarından bu site için konuma izin ver." : "Konum alınamadı. Açık alanda tekrar dene."),
@@ -71,15 +84,24 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
       try {
         const result = await postLocation(orderId, position);
         if (stopped) return;
-        if (result.presence) { setPresence(result.presence); report.current?.(result.presence); }
+        if (result.presence) { setPresence(result.presence); report.current?.(result.presence); const at = Date.now(); setSentAt(at); setNow(at); }
         // Randevu penceresi dışında sunucu paylaşımı kabul etmez: boşuna tekrar denenmez.
         else if (result.error === "presence_closed") setClosed(true);
       } catch { /* bağlantı geri gelince sonraki turda gönderilir */ }
     };
+    const onVisible = () => { if (document.visibilityState === "visible") { void keepAwake(); void send(); } };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", send);
+    void keepAwake();
     const first = setTimeout(send, 1500);
     const timer = setInterval(send, SEND_EVERY_MS);
-    return () => { stopped = true; navigator.geolocation.clearWatch(watch); clearTimeout(first); clearInterval(timer); };
-  }, [active, sharing, closed, orderId]);
+    const clock = setInterval(() => setNow(Date.now()), 5_000);
+    return () => {
+      stopped = true; navigator.geolocation.clearWatch(watch); clearTimeout(first); clearInterval(timer); clearInterval(clock);
+      document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("online", send);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [active, sharing, closed, orderId, isProvider]);
 
   if (!active) return null;
   const otherShared = presence ? (isProvider ? presence.customer_shared : presence.provider_shared) : false;
@@ -98,6 +120,13 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
       ? `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda müşteride belirir. Kodu girerken ve "işi bitirdim" derken iş adresinde, konumun açık olmalı.`
       : `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda burada belirir. Hizmeti onaylarken de iş adresinde ve konumun açık olmalı.`}</p>
     {!sharing && <button type="button" className="commerce-button" onClick={() => setSharing(true)}>Konumumu aç</button>}
+    {sharing && !closed && isProvider && (() => {
+      const age = sentAt ? Math.max(0, Math.round((now - sentAt) / 1000)) : null;
+      const stale = age === null ? false : age > 30;
+      return <p className={stale ? "commerce-warning" : "commerce-help"} role="status" data-testid="provider-location-status">
+        {age === null ? "Konumun gönderiliyor…" : stale ? `Konum ${age} sn'dir gönderilemiyor: bağlantını ve konum iznini kontrol et; bu sayfa açık kalsın.` : `Konumun paylaşılıyor · son gönderim ${age} sn önce. Yoldayken ekran açık kalır.`}
+      </p>;
+    })()}
     {problem && <p role="alert" className="commerce-error">{problem}</p>}
   </div>;
 }

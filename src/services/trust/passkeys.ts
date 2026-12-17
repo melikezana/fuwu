@@ -256,10 +256,38 @@ export async function verifyStart(request: Request, userId: string, orderId: str
 export async function currentStartVerification(userId: string, orderId: string) {
   const { keys, step } = await startableOrder(userId, orderId);
   const since = new Date(Date.now() - 10 * 60_000).toISOString();
-  const { data, error } = await db().from(step.table as "order_start_verifications").select("verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
+  const { data, error } = await db().from(step.table as "order_start_verifications").select("verified_at,passkey_id,method,user_id" as "verified_at,passkey_id").eq("order_id", orderId).is("consumed_at", null).gt("verified_at", since).maybeSingle();
   if (error) throw new PasskeyError("service_unavailable");
   if (!data) return { verified: false as const, purpose: step.purpose };
-  const key = keys.find(k => k.id === data.passkey_id);
+  const row = data as unknown as { verified_at: string; passkey_id: string | null; method?: string; user_id?: string | null };
+  if (row.method === "email") {
+    if (row.user_id !== userId) return { verified: false as const, purpose: step.purpose };
+    return { verified: true as const, purpose: step.purpose, device: EMAIL_DEVICE_LABEL, valid_until: new Date(Date.parse(row.verified_at) + 10 * 60_000).toISOString() };
+  }
+  const key = keys.find(k => k.id === row.passkey_id);
   if (!key) return { verified: false as const, purpose: step.purpose };
-  return { verified: true as const, purpose: step.purpose, device: key.label, valid_until: new Date(Date.parse(data.verified_at) + 10 * 60_000).toISOString() };
+  return { verified: true as const, purpose: step.purpose, device: key.label, valid_until: new Date(Date.parse(row.verified_at) + 10 * 60_000).toISOString() };
+}
+
+export const EMAIL_DEVICE_LABEL = "E-posta kodu (yedek yol)";
+/** Yedek yolda yeniden giriş bu kadar taze olmalı. */
+const EMAIL_REAUTH_WINDOW_MS = 3 * 60_000;
+
+/**
+ * Yedek cihaz onayı: passkey desteklemeyen telefon/tarayıcıda usta e-postasındaki 6 haneli kodla yeniden giriş yapar;
+ * sunucu auth.users.last_sign_in_at'ın son 3 dakikada olduğunu doğrular ve onayı method='email' ile yazar.
+ * Kim: ustanın kendisi ya da işe atanan ekip üyesi (startableOrder aynı kuralı uygular). Denetim kaydı ayrı eylemle tutulur.
+ */
+export async function verifyStartByEmail(userId: string, orderId: string) {
+  const { step } = await startableOrder(userId, orderId);
+  const client = db();
+  const { data, error } = await client.auth.admin.getUserById(userId);
+  if (error || !data.user) throw new PasskeyError("service_unavailable");
+  const lastSignIn = data.user.last_sign_in_at ? Date.parse(data.user.last_sign_in_at) : 0;
+  if (!lastSignIn || Date.now() - lastSignIn > EMAIL_REAUTH_WINDOW_MS) throw new PasskeyError("passkey_expired");
+  const now = new Date().toISOString();
+  const { error: writeError } = await client.from(step.table as "order_start_verifications").upsert({ order_id: orderId, passkey_id: null, method: "email", user_id: userId, verified_at: now, consumed_at: null } as never, { onConflict: "order_id" });
+  if (writeError) throw new PasskeyError("service_unavailable");
+  await audit(userId, "order", orderId, `${step.action}.email`, { device: EMAIL_DEVICE_LABEL });
+  return { verified: true as const, purpose: step.purpose, device: EMAIL_DEVICE_LABEL, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
 }

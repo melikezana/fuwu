@@ -61,7 +61,11 @@ export function OrderContact({ orderId, status, isProvider, otherName }: { order
     };
     void load();
     const timer = setInterval(load, 6000);
-    return () => { alive = false; clearInterval(timer); };
+    // Sayfa öne gelince ve bağlantı dönünce beklemeden yenilenir (arka plandan dönen telefon eski mesajları göstermez).
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", load);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("online", load); };
   }, [orderId]);
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [messages.length]);

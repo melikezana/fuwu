@@ -3,7 +3,7 @@ import { withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { isUuid } from "@/lib/utils/validation";
 import { getServerAuthContext } from "@/services/auth/server";
-import { currentStartVerification, PasskeyError, startOptions, verifyStart } from "@/services/trust/passkeys";
+import { currentStartVerification, PasskeyError, startOptions, verifyStart, verifyStartByEmail } from "@/services/trust/passkeys";
 
 // İşe başlamadan önce ustanın Face ID / parmak izi onayı (Martı TAG kalıbı).
 // Onay 10 dakika geçerlidir; kapı kodu doğrulanınca tüketilir (commerce_transition_order).
@@ -14,9 +14,11 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (limited) return limited;
   const { id } = await params;
   const body = await request.json().catch(() => null);
-  if (!isUuid(id) || !body || !["options", "verify"].includes(body.step)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+  if (!isUuid(id) || !body || !["options", "verify", "email"].includes(body.step)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
   try {
     if (body.step === "options") return NextResponse.json({ options: await startOptions(request, user.id, id) });
+    // Yedek yol: passkey yoksa e-posta koduyla az önce yeniden giriş yapılmış olmalı (sunucu doğrular).
+    if (body.step === "email") return NextResponse.json(await verifyStartByEmail(user.id, id));
     if (!body.response || typeof body.response !== "object") return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
     return NextResponse.json(await verifyStart(request, user.id, id, body.response));
   } catch (error) {
