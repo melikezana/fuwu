@@ -70,7 +70,7 @@ const tr = {
   face: {
     subtitle: "İşe her başlarken yüzünle onaylarsın", ready: "Face ID hazır. Yüz verin telefonundan çıkmaz.", explain: "Müşterinin kapısında işe başlarken yüzünle ya da parmak izinle onaylarsın. Yüz verin telefonundan hiç çıkmaz.",
     unsupported: "Bu cihazda Face ID ya da parmak izi kurulu değil. Telefonundan açıp tekrar dene.", failed: "Face ID eklenemedi. Tekrar dene.", waiting: "Bekleniyor…", add: "Face ID ekle",
-    pending: "Başvurun onaylanınca son adım burada: Face ID'ni tek dokunuşla eklersin.",
+    pending: "Şimdilik yapman gereken bir şey yok. Başvurun onaylanınca son adım burada: Face ID'ni tek dokunuşla eklersin.",
   },
 };
 
