@@ -20,7 +20,9 @@ function collect(page: Page): Collected {
     // Geliştirme sunucusunun bilinen gürültüsü (hidrasyon uyarısı değil, ağ iptali) dışarıda tutulur.
     if (/net::ERR_ABORTED|Failed to load resource: the server responded with a status of 4\d\d/.test(text)) return;
     // Hidrasyon uyuşmazlığında hangi öznitelik/bileşen olduğu mesajın sonunda yazar: tamamı tutulur.
-    bag.consoleErrors.push(`[${where()}] ${text.replace(/\s+/g, " ").slice(0, 1200)}`);
+    const flat = text.replace(/\s+/g, " ");
+    // Hidrasyon mesajında asıl bilgi sondadır (+/- öznitelik satırları): baş 300 + son 2500 karakter tutulur.
+    bag.consoleErrors.push(`[${where()}] ${flat.length > 2800 ? `${flat.slice(0, 300)} … ${flat.slice(-2500)}` : flat}`);
   });
   page.on("pageerror", error => bag.pageErrors.push(`[${where()}] ${String(error.message).slice(0, 300)}`));
   page.on("response", response => {
