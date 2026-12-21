@@ -15,14 +15,16 @@ test("Fuwi ek iş kontrolü: kapsam dışı reddedilir, yüksek fiyat uyarılır
   const trust = await createTrustFixture();
   const admin = getTestAdminClient();
   await admin.from("commerce_orders").update({ status: "IN_PROGRESS", payment_method: "PAY_AT_DOOR", payment_status: "UNPAID", arrival_verified_at: new Date().toISOString() }).eq("id", trust.id);
-  const pCtx = await browser.newContext(), cCtx = await browser.newContext();
+  // Usta tarafında LocationGate: iş sürerken konum izni şart; iki taraf da iş adresinde.
+  const site = { latitude: 40.9875, longitude: 29.0286, accuracy: 10 };
+  const pCtx = await browser.newContext({ permissions: ["geolocation"], geolocation: site }), cCtx = await browser.newContext({ permissions: ["geolocation"], geolocation: site });
   try {
     const p = await pCtx.newPage(), c = await cCtx.newPage();
     await loginWithEmailMagicLink(p, { email: trust.providerEmail, existingUserId: trust.ownerId, role: "provider", nextPath: `/orders/${trust.id}` });
     await loginWithEmailMagicLink(c, { email: trust.email, existingUserId: trust.customerId, nextPath: `/orders/${trust.id}` });
 
     const openCustom = async () => {
-      await p.getByRole("button", { name: "Ek iş ekle" }).click();
+      await p.getByRole("button", { name: "Ek iş ekle" }).click({ timeout: 45_000 });
       const toCustom = p.getByRole("button", { name: "Listede yok, kendim yazayım" });
       if (await toCustom.isVisible().catch(() => false)) await toCustom.click();
       await expect(p.getByLabel("Ne yapılacak?")).toBeVisible();
