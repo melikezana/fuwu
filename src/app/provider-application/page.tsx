@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Usta Ağına Katıl",
   description:
-    "FUWU Partner ile hizmetlerini sun, takvimini yönet ve kazancını takip et.",
+    "FUWU Usta ile hizmetlerini sun, takvimini yönet ve kazancını takip et.",
 };
 
 function ProviderApplicationStatusCard({

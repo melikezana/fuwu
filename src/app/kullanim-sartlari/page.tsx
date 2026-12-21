@@ -29,7 +29,7 @@ const sections: PolicySection[] = [
     ],
   },
   {
-    title: "FUWU Partner modeli",
+    title: "FUWU Usta modeli",
     body: [
       "Başvuru ve teklif gönderme ücreti alınmaz. Standart hizmetler, kapsamı ve fiyatı belli paketler olarak sunulur. Usta hizmet fiyatını, çalışma bölgelerini ve takvimindeki müsait saatleri yönetir.",
       "Başlangıç usta komisyon ayarı %10, müşteri platform ücreti varsayılanı %0'dır. İşlemde geçerli oranlar, ödeme kuruluşu kesintileri ve net kazanç ilgili işlem kayıtlarında ayrı gösterilir. Başvuru veya onay, iş ve kazanç garantisi sağlamaz.",

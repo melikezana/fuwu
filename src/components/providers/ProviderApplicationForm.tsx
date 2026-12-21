@@ -87,7 +87,7 @@ export function ProviderApplicationForm({ authenticatedUserId, categories, distr
    }
   } catch { setMessage("Telefon doğrulama hizmetine ulaşılamadı."); } finally { setBusy(false); }
  }
- return <form method="post" aria-label="FUWU Partner başvurusu" data-testid="provider-application-form" className="commerce-panel trust-onboarding" onSubmit={async event => {
+ return <form method="post" aria-label="FUWU Usta başvurusu" data-testid="provider-application-form" className="commerce-panel trust-onboarding" onSubmit={async event => {
   event.preventDefault(); if (busy || done) return;
   if (!noticeAcknowledged) { setMessage("Başvuru aydınlatma metnini okuduğunu işaretle."); return; }
   if (!authenticatedUserId) { loginWithDraft(); return; }
@@ -99,7 +99,7 @@ export function ProviderApplicationForm({ authenticatedUserId, categories, distr
    clearDraft(); setDone(true); setMessage(verified ? "Başvurun alındı. Şimdi belgelerini yükle." : "Başvurun alındı. Ekibimiz seni bu numaradan arayıp doğrulayacak. Şimdi belgelerini yükle."); router.refresh();
   } catch { setMessage("Başvuru gönderilemedi. Bilgilerini kontrol edip tekrar dene."); } finally { setBusy(false); }
  }}>
- <h2>FUWU Partner başvurusu</h2><p>Dört bilgi, iki dakika.</p>
+ <h2>FUWU Usta başvurusu</h2><p>Dört bilgi, iki dakika.</p>
  {!authenticatedUserId && <p className="prelaunch-text" data-testid="provider-application-guest-note">{smsAvailable ? "Formu şimdi doldur. Gönderirken cep telefonunla giriş yapacaksın; yazdıkların kaybolmaz." : "Formu şimdi doldur. Gönderirken e-postanla giriş yapacaksın; yazdıkların kaybolmaz."}</p>}
  {lookupError && <p className="commerce-error" role="alert">{lookupError}</p>}
  <label className="commerce-field">Ad soyad<input autoComplete="name" name="fullName" minLength={2} maxLength={120} required value={name} onChange={e => setName(e.target.value)} disabled={busy || done} /></label>

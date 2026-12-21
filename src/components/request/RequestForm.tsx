@@ -209,8 +209,8 @@ const onlinePaymentOption: {
   value: ServiceRequestPaymentPreference;
 } = {
   description:
-    "Bu formda kart bilgisi istenmez ve ödeme alınmaz. Desteklenen online ödeme seçeneğini talep sonrası siparişinden kontrol edebilirsin.",
-  label: "Online Ödeme",
+    "Bu formda kart bilgisi istenmez ve ödeme alınmaz. Desteklenen çevrim içi ödeme seçeneğini talep sonrası siparişinden kontrol edebilirsin.",
+  label: "Çevrim içi ödeme",
   value: PAYMENT_PREFERENCES.onlineSoon,
 };
 

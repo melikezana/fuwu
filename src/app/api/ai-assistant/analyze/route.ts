@@ -29,7 +29,8 @@ import {
 import { checkIdentifierRateLimitWithRedis } from "@/lib/security/rateLimitRedis";
 import { buildFallbackAnalysis, detectOutOfScope, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { outOfScopeSummary } from "@/lib/ai/out-of-scope";
-import { openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { extractUsage, openAiOutputBudget, openAiReasoningEffort, requestStructuredJson, resolveAiProviders } from "@/lib/ai/model-gateway";
+import { recordAiUsage } from "@/lib/ai/usage";
 import { answerPlatformQuestion, fuwuKnowledgePrompt, type KnowledgeContext } from "@/lib/ai/fuwu-knowledge";
 import { isAuthSmsConfigured } from "@/lib/sms/availability";
 import { getPlatformRates } from "@/services/commerce/platform-rates";
@@ -662,10 +663,10 @@ async function callOpenAi(
 
       if (response.ok) {
         try {
-          return {
-            payload: (await response.json()) as OpenAiResponsePayload,
-            requestId,
-          };
+          const body = (await response.json()) as OpenAiResponsePayload;
+          // Maliyet raporu (Yönetim › Yapay zekâ kullanımı): bu yol ağ geçidini kullanmadığı için kullanım burada yazılır.
+          recordAiUsage("openai", payload.model, "fuwi", extractUsage(body, "openai"));
+          return { payload: body, requestId };
         } catch (error) {
           throw new AssistantStructuredOutputError("openai-response-json-invalid", requestId, error);
         }

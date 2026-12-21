@@ -7,7 +7,7 @@ import { ProviderDashboardShell } from "@/components/dashboard/ProviderDashboard
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { directPurchaseEnabled } from "@/lib/prelaunch";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Takvimim | FUWU Partner" };
+export const metadata = { title: "Takvimim | FUWU Usta" };
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ day?: string; page?: string }> }) {
  const { user, supabase } = await getServerAuthContext();
  if (!user || !supabase) redirect(buildLoginRedirectUrl("/provider-dashboard/calendar"));

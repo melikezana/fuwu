@@ -461,7 +461,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <PrelaunchDashboard snapshot={prelaunch} />
       <FounderMetrics metrics={founderMetrics} cancellations={providerCancellations} ai={aiUsage} />
       <WeeklyLaunchMetrics metrics={weeklyMetrics} />
-      {marketplace && today && <details className="fusion-legacy"><summary>Sandbox sipariş operasyonu</summary><MarketplaceMetrics summary={marketplace} today={today} /></details>}
+      {marketplace && today && <details className="fusion-legacy"><summary>Deneme ortamı sipariş operasyonu</summary><MarketplaceMetrics summary={marketplace} today={today} /></details>}
       <details className="fusion-legacy"><summary>Önceki talep sistemi · ayrı operasyon ve istatistikler</summary><p className="commerce-help">Bu kayıtlar yeni siparişlerin GMV ve komisyon toplamına dahil değildir. Eski ödeme kayıtlarının ortamı doğrulanmadığından muhasebe geliri olarak kullanmayın.</p>
       {dashboard.error ? (
         <DashboardErrorState error={dashboard.error} />

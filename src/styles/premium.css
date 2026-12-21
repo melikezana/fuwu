@@ -366,7 +366,7 @@
 .booking-fee-consent input { margin-top: 5px; flex-shrink: 0; }
 .booking-review > p.commerce-help { display: block; }
 .commerce-help a { color: var(--fuwu-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
-.commerce-summary dl>div { flex-wrap: wrap; gap: 6px 14px; }
+.commerce-summary dl>div { gap: 6px 14px; }
 .commerce-summary dd { min-width: 0; }
 .catalog-admin-list button, .catalog-admin-list input { min-height: 44px; }
 .catalog-admin-list button:focus-visible, .catalog-admin-list input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }

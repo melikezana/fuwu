@@ -11,7 +11,7 @@ test.describe("provider application flow", () => {
     expect(fixture.error).toBeNull();
     await loginWithEmailMagicLink(page, { email });
     await page.goto("/provider-application");
-    const form=page.getByRole("form", { name: "FUWU Partner başvurusu", exact: true });
+    const form=page.getByRole("form", { name: "FUWU Usta başvurusu", exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByRole("button",{name:"Başvurumu gönder",exact:true})).toBeEnabled();
 

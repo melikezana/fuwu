@@ -29,7 +29,7 @@ export function AdminWorkQueuePanel({ queue }: { queue: AdminWorkQueue | null })
         </div>
         <dl className="admin-today">
           <div><dt>Bugünkü sipariş</dt><dd>{queue.orders_today}</dd></div>
-          <div><dt>Bugün online tahsilat</dt><dd>{money(queue.gmv_today_minor)}</dd></div>
+          <div><dt>Bugün çevrim içi tahsilat</dt><dd>{money(queue.gmv_today_minor)}</dd></div>
           <div><dt>Şu an sahada</dt><dd>{queue.active_now}</dd></div>
         </dl>
       </header>
