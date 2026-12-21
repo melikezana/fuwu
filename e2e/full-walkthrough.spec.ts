@@ -16,7 +16,10 @@ function collect(page: Page): Collected {
   const where = () => { try { return new URL(page.url()).pathname + new URL(page.url()).search; } catch { return "?"; } };
   page.on("console", message => {
     if (message.type() !== "error") return;
-    const text = message.text();
+    // React hidrasyon mesajı bileşen ağacını ve öznitelik farkını ayrı argümanlarda taşır; text() kısaltılır. Tam metin argümanlardan alınır.
+    void Promise.all(message.args().map(arg => arg.jsonValue().then(v => (typeof v === "string" ? v : JSON.stringify(v)), () => ""))).then(parts => handle(`${message.text()} ${parts.join(" ")}`));
+  });
+  const handle = (text: string) => {
     // Geliştirme sunucusunun bilinen gürültüsü (hidrasyon uyarısı değil, ağ iptali) dışarıda tutulur.
     if (/net::ERR_ABORTED|Failed to load resource: the server responded with a status of 4\d\d/.test(text)) return;
     // Chromium otomatik doldurma önizlemesi hidrasyondan önce girdiye `caret-color: transparent` ekler; React bunu uyuşmazlık
@@ -26,7 +29,7 @@ function collect(page: Page): Collected {
     const flat = text.replace(/\s+/g, " ");
     // Hidrasyon mesajında asıl bilgi sondadır (+/- öznitelik satırları): baş 300 + son 2500 karakter tutulur.
     bag.consoleErrors.push(`[${where()}] ${flat.length > 2800 ? `${flat.slice(0, 300)} … ${flat.slice(-2500)}` : flat}`);
-  });
+  };
   page.on("pageerror", error => bag.pageErrors.push(`[${where()}] ${String(error.message).slice(0, 300)}`));
   page.on("response", response => {
     if (response.url().includes("/api/") && response.status() >= 500) bag.apiFailures.push(`${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`);
