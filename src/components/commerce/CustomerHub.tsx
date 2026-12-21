@@ -12,6 +12,7 @@ import { sortDistricts } from "@/lib/commerce/discovery-order";
 import { getProviderById } from "@/services/providers";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { getServerAuthContext } from "@/services/auth/server";
+import { SuspensionNotice } from "@/components/trust/SuspensionNotice";
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { OrderList } from "./OrderList";
 import { saveCustomerDetails } from "@/app/account/actions";
@@ -60,7 +61,7 @@ export async function CustomerHub({ params }: { params: CustomerHubParams }) {
   // Hiç siparişi olmayan müşteriye sıfırlarla dolu bir pano yerine şimdi yapabileceklerini gösteririz.
   const fresh = view === "overview" && !unavailable && Boolean(anyOrder) && !anyOrder!.error && anyOrder!.count === 0;
   const title = views.find(([id]) => id === view)![1];
-  return <div className="commerce-page fusion-customer-hub"><header className="commerce-page-header"><p className="commerce-eyebrow">HESABIM</p><h1>{view === "overview" ? "Siparişlerim" : title}</h1></header><CustomerNavigation view={view} unread={unread} pendingReviews={toReview.length} />
+  return <div className="commerce-page fusion-customer-hub"><header className="commerce-page-header"><p className="commerce-eyebrow">HESABIM</p><h1>{view === "overview" ? "Siparişlerim" : title}</h1></header><SuspensionNotice suspendedAt={profile?.suspended_at} /><CustomerNavigation view={view} unread={unread} pendingReviews={toReview.length} />
     {params.result && <p role="status" className="commerce-notice">{params.result === "saved" ? "Bilgilerin kaydedildi." : "Bilgiler kaydedilemedi. Alanları ve bağlantını kontrol edip tekrar dene."}</p>}
     {view === "overview" && (unread > 0 || toReview.length > 0) && <section className="account-waiting" aria-labelledby="account-waiting-title"><h2 id="account-waiting-title">Seni bekleyenler</h2><ul>{unread > 0 && <li><Link href="/account?view=messages"><strong>{unread} okunmamış mesaj</strong><span>Ustan sana yazdı. Mesajlarını aç →</span></Link></li>}{toReview.slice(0, 3).map(order => <li key={order.id}><Link href={`/orders/${order.id}#order-review`}><strong>{order.service_name}</strong><span>{order.provider_name} ile işin nasıldı? Değerlendir →</span></Link></li>)}</ul></section>}
     {fresh && <section className="commerce-panel customer-start" aria-labelledby="customer-start-title"><h2 id="customer-start-title">Henüz siparişin yok</h2><p className="commerce-help">Hizmetini seç, fiyatı baştan gör, ustanın boş saatinden randevunu al. {paymentCopy().firstOrder}.</p><Link className="commerce-button" href="/services">Hizmet seç</Link></section>}

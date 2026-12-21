@@ -8,6 +8,7 @@ import { EmptyAdminState } from "@/components/admin/EmptyAdminState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { getAdminAccess } from "@/services/admin";
 import { getAdminUserDetail } from "@/services/admin/users";
+import { SuspendUserForm } from "@/components/admin/SuspendUserForm";
 import {
   SERVICE_REQUEST_STATUS_LABELS,
   normalizeServiceRequestStatus,
@@ -66,6 +67,12 @@ export default async function AdminUserDetailPage({
           <EmptyAdminState message="Kullanıcı bulunamadı." />
         ) : (
           <div className="flex flex-col gap-6">
+            {profile.role !== "admin" && (
+              <section className="rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)]" aria-labelledby="suspend-title">
+                <h2 id="suspend-title" className="text-sm font-bold uppercase text-[var(--muted)]">Hesap durumu</h2>
+                <div className="mt-3"><SuspendUserForm userId={profile.id} suspendedAt={profile.suspendedAt ?? null} suspendedReason={profile.suspendedReason ?? null} /></div>
+              </section>
+            )}
             <section className="rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)]">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>

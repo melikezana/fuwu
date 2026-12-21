@@ -284,6 +284,34 @@ export async function directPurchaseChecks(db, checks) {
    await as('postgres');await db.query("update app_settings set value='not json' where key='ai_model_prices'");
    await as('authenticated',dpAdmin);usage=await scalar('select admin_ai_usage(30)');assert.equal(usage.calls,2);assert.equal(usage.cost_micro_usd,null,'invalid price JSON is ignored, tokens still reported');
    await as('postgres');await db.query("delete from ai_usage where model='gpt-unpriced'");
+
+   // ---- Hesap askıya alma: veritabanı seviyesinde uygulanır ----
+   await as('authenticated',customer);await fails("select admin_set_suspension($1,'test')",[other],/forbidden/);
+   await as('authenticated',dpAdmin);
+   assert.equal((await scalar("select admin_set_suspension($1,'test')",[dpAdmin])).error,'cannot_suspend_admin');
+   assert.equal((await scalar("select admin_set_suspension($1,'E2E: şüpheli işlem')",[other])).suspended,true,'admin suspends a customer');
+   await as('authenticated',other);
+   await as('postgres');const freshSlots=(await db.query('select * from commerce_slots($1,$2,$3)',[offer,new Date(Date.now()+4*86400000).toISOString().slice(0,10),district])).rows;await as('authenticated',other);
+   const plainQuote=await scalar("select commerce_quote_basket($1,'[]')",[offer]);
+   await fails("select commerce_place_order($1,$2,$3,'TEST Askı Mah. No 1',$4,$5,'[]','PAY_AT_DOOR',null,false,'fuwu-fees-v1','mesafeli-hizmet-2026-11-24',true)",[offer,freshSlots[0].starts_at,district,randomUUID(),plainQuote.total_minor],/account_suspended/);
+   await as('authenticated',customer);
+   await as('authenticated',dpAdmin);assert.equal((await scalar("select admin_set_suspension($1,'E2E: usta askı')",[owner])).suspended,true,'admin suspends the provider');
+   await as('anon');assert.equal(await scalar('select provider_is_published($1)',[pid]),false,'suspended provider is unpublished');
+   await as('authenticated',owner);
+   await fails("select order_chat_send($1,'Askıdan mesaj')",[order.id],/account_suspended/);
+   await fails("select commerce_transition_order($1,'COMPLETED')",[order.id],/account_suspended|transition_forbidden/);
+   await as('authenticated',dpAdmin);
+   assert.equal((await scalar("select admin_set_suspension($1,null)",[owner])).suspended,false,'admin lifts the suspension');
+   assert.equal((await scalar("select admin_set_suspension($1,null)",[other])).suspended,false);
+   await as('anon');assert.equal(await scalar('select provider_is_published($1)',[pid]),true,'provider is published again');
+   await as('postgres');assert.equal(Number(await scalar("select count(*) from audit_logs where action in ('admin.user.suspended','admin.user.unsuspended')")),4,'every decision is audited');
+
+   // ---- Onaysız usta: yayında değil, satın alınamaz ----
+   await db.query("update providers set is_approved=false where id=$1",[pid]);
+   await as('anon');assert.equal(await scalar('select provider_is_published($1)',[pid]),false,'unapproved provider is not published');
+   await as('authenticated',customer);
+   await fails("select commerce_place_order($1,$2,$3,'TEST Onay Mah. No 1',$4,$5,'[]','PAY_AT_DOOR',null,false,'fuwu-fees-v1','mesafeli-hizmet-2026-11-24',true)",[offer,freshSlots[1].starts_at,district,randomUUID(),plainQuote.total_minor],/provider_unavailable|offering_unavailable|not_published|forbidden|unavailable/);
+   await as('postgres');await db.query("update providers set is_approved=true where id=$1",[pid]);
    checks.push('AI usage: server-only table; admin RPC reports tokens, cost only when model prices are configured');
    // Sohbet iş bitiminden 24 saat sonra kapanır.
    await as('authenticated',customer);assert.ok((await scalar('select order_chat_send($1,$2)',[order.id,'Teşekkürler!'])).id,'chat stays open right after completion');
