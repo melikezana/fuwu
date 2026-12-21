@@ -17,6 +17,8 @@ export type AdminUser = {
   id: string;
   phone: string | null;
   role: ProfileRole;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
 };
 
 export type AdminUsersResult = {
@@ -160,7 +162,7 @@ export async function getAdminUserDetail(userId: string): Promise<AdminUserDetai
     const [profileResult, requestsResult, reviewsResult] = await Promise.all([
       ctx.supabase
         .from("profiles")
-        .select("id, full_name, phone, role, created_at")
+        .select("id, full_name, phone, role, created_at, suspended_at, suspended_reason" as "id, full_name, phone, role, created_at")
         .eq("id", id)
         .maybeSingle(),
       ctx.supabase
@@ -190,12 +192,14 @@ export async function getAdminUserDetail(userId: string): Promise<AdminUserDetai
       return { error: "Kullanıcı bulunamadı.", profile: null, requests: [], reviews: [] };
     }
 
-    const profileRow = profileResult.data as {
+    const profileRow = profileResult.data as unknown as {
       created_at: string;
       full_name: string | null;
       id: string;
       phone: string | null;
       role: string;
+      suspended_at?: string | null;
+      suspended_reason?: string | null;
     };
 
     const profile: AdminUser = {
@@ -204,6 +208,8 @@ export async function getAdminUserDetail(userId: string): Promise<AdminUserDetai
       id: profileRow.id,
       phone: profileRow.phone,
       role: profileRow.role as ProfileRole,
+      suspendedAt: profileRow.suspended_at ?? null,
+      suspendedReason: profileRow.suspended_reason ?? null,
     };
 
     const requests: UserDetailRequest[] = ((requestsResult.data ?? []) as unknown as Array<{
@@ -326,4 +332,19 @@ export async function updateAdminUserRole(
   );
 
   return { message: "Rol başarıyla güncellendi.", ok: true };
+}
+
+export type SuspensionResult = { ok: boolean; message: string; suspended?: boolean };
+
+/** Hesabı askıya alır (neden zorunlu) ya da askıyı kaldırır (neden boş). Yetki ve denetim kaydı veritabanında. */
+export async function setUserSuspension(userId: string, reason: string | null): Promise<SuspensionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx.ok || !ctx.supabase) return { ok: false, message: "Bu alana erişim yetkin yok." };
+  const { data, error } = await ctx.supabase.rpc("admin_set_suspension" as never, { p_user_id: userId, p_reason: reason } as never);
+  if (error) return { ok: false, message: error.code === "42501" ? "Bu işlem için yetkin yok." : "İşlem şu anda yapılamadı." };
+  const result = (data ?? {}) as { ok?: boolean; error?: string; suspended?: boolean };
+  if (result.error === "cannot_suspend_admin") return { ok: false, message: "Yönetici hesabı askıya alınamaz." };
+  if (result.error === "not_found") return { ok: false, message: "Kullanıcı bulunamadı." };
+  if (result.error) return { ok: false, message: "Geçersiz istek." };
+  return { ok: true, suspended: Boolean(result.suspended), message: result.suspended ? "Hesap askıya alındı; sipariş, mesaj ve yayın kapatıldı." : "Askı kaldırıldı." };
 }

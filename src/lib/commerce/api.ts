@@ -14,6 +14,7 @@ const errors: Record<string, [number, string]> = {
   online_purchase_closed: [503, "Satın alma geçici olarak kapalı."],
   forbidden: [403, "Bu işlem için yetkin yok."],
   transition_forbidden: [403, "Bu işlem için yetkin yok."],
+  account_suspended: [403, "Hesabın askıya alındı. Sipariş, mesaj ve yayın geçici olarak kapalı; destek ekibine yaz."],
   order_not_found: [404, "Sipariş bulunamadı."],
   payment_not_found: [404, "Ödeme kaydı bulunamadı."],
   invalid_selection: [400, "Seçimlerini kontrol edip tekrar dene."],

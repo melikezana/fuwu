@@ -914,6 +914,14 @@
    "guard": "session",
    "search_path": "\"\"",
    "note": "Gövdede auth.uid() ile yalnızca çağıranın e-posta onayını geri çeker."
+  },
+  {
+   "function": "admin_set_suspension(uuid,text)",
+   "anon": false,
+   "authenticated": true,
+   "guard": "admin",
+   "search_path": "\"\"",
+   "note": "Gövdede current_user_is_admin() kontrolü; admin hesabı askıya alınamaz; her karar audit_logs'a yazılır."
   }
  ]
 }

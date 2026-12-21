@@ -21,7 +21,8 @@ export type ServerAuthContext = {
   user: User | null;
 };
 
-const currentUserProfileSelect = "id, full_name, phone, role, avatar_url";
+// suspended_at: askıdaki hesaba sayfa üstünde uyarı (yaptırım veritabanında; bu yalnızca bilgi).
+const currentUserProfileSelect = "id, full_name, phone, role, avatar_url, suspended_at" as "id, full_name, phone, role, avatar_url";
 
 function getMetadataString(metadata: unknown, keys: readonly string[]) {
   if (!metadata || typeof metadata !== "object") {
