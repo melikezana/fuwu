@@ -14,7 +14,9 @@ test("Fuwi ek iş kontrolü: kapsam dışı reddedilir, yüksek fiyat uyarılır
   skipUnlessLocalSupabase();
   const trust = await createTrustFixture();
   const admin = getTestAdminClient();
-  await admin.from("commerce_orders").update({ status: "IN_PROGRESS", payment_method: "PAY_AT_DOOR", payment_status: "UNPAID", arrival_verified_at: new Date().toISOString() }).eq("id", trust.id);
+  // Ödeme yöntemi fiyat anlık görüntüsüyle birlikte değişmezdir (immutable_order_price); yalnızca durum ilerletilir.
+  const moved = await admin.from("commerce_orders").update({ status: "IN_PROGRESS", arrival_verified_at: new Date().toISOString() }).eq("id", trust.id).select("status").single();
+  expect(moved.error).toBeNull(); expect(moved.data?.status).toBe("IN_PROGRESS");
   // Usta tarafında LocationGate: iş sürerken konum izni şart; iki taraf da iş adresinde.
   const site = { latitude: 40.9875, longitude: 29.0286, accuracy: 10 };
   const pCtx = await browser.newContext({ permissions: ["geolocation"], geolocation: site }), cCtx = await browser.newContext({ permissions: ["geolocation"], geolocation: site });
