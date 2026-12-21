@@ -176,6 +176,17 @@ export async function trustChecks(db, checks) {
  await as('authenticated',customer);await scalar('select trust_scope_change($1,null,null,$2,false)',[id,custom]);
  assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),11500);
  await as('authenticated',other);assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),0);
+ // Fuwi ek iş kontrolü (20261221100000): fotoğraf yolu, kontrol sonucu ve işaret yalnızca sunucu (service role) yazar; taraflar okur, hiçbir rol tutarı etkileyemez.
+ await as('authenticated',owner);await fails("update order_scope_changes set ai_review='{\"verdict\":\"ok\"}'::jsonb,flagged=false where id=$1",[custom],/permission denied|violates row-level security/);
+ await as('authenticated',customer);await fails("update order_scope_changes set photo_path='x/y.jpg' where id=$1",[custom],/permission denied|violates row-level security/);
+ await as('service_role');await db.query("update order_scope_changes set ai_review=$2::jsonb,flagged=true,photo_path=$3 where id=$1",[custom,JSON.stringify({verdict:'high',customerNote:'TEST yüksek',providerNote:'TEST',priceBandMinor:{low:50000,high:120000},source:'rules',photoChecked:true}),`${id}/${custom}-abcd1234.jpg`]);
+ await fails("update order_scope_changes set photo_path=repeat('a',201) where id=$1",[custom],/check constraint/);
+ await as('authenticated',customer);assert.deepEqual((await db.query('select flagged,ai_review->>\'verdict\' as verdict,photo_path from order_scope_changes where id=$1',[custom])).rows[0],{flagged:true,verdict:'high',photo_path:`${id}/${custom}-abcd1234.jpg`},'customer reads the review');
+ await as('authenticated',other);assert.equal(Number(await scalar('select count(*) from order_scope_changes where id=$1',[custom])),0,'strangers see no review');
+ assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),0);await as('authenticated',customer);assert.equal(await scalar('select commerce_order_extras_minor($1)',[id]),11500,'review never changes the payable total');
+ await as('postgres');assert.equal(await scalar("select count(*) from storage.buckets where id='order-extra-photos' and public=false"),'1','extra photo bucket is private');
+ assert.equal(Number(await scalar("select count(*) from pg_policies where schemaname='storage' and tablename='objects' and qual ilike '%order-extra-photos%'")),0,'no client storage policy: photos only via signed URLs from the server');
+ checks.push('Extra AI review: review/flag/photo columns are server-only, readable by the order parties, never alter the payable total; photo bucket private with no client policy');
  checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
  await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);

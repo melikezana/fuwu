@@ -14,6 +14,9 @@ import { processOrderSettlement } from "@/services/commerce/settlement";
 import { submitProviderReview } from "@/services/reviews";
 import { getPublicErrorMessage } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
+import { logWarn } from "@/lib/logger";
+import { ruleVerdict } from "@/lib/ai/extra-review";
+import { parseExtraPhoto, runExtraReview, signExtraPhotos, storeExtraPhoto } from "@/services/ai/extra-review";
 async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, supabase: db } = await getServerAuthContext();
@@ -30,7 +33,7 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   if (error || !order) return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   const isCustomer = order.customer_id === user.id;
   const [{ data: changes, error: changesError }, { data: provider }, presence, providerPosition, customerRating, destination, crew] = await Promise.all([
-    db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at,title,quantity,unit_price_minor,addon_id").eq("order_id", id).order("created_at"),
+    db.from("order_scope_changes").select("id,scope,extra_minor,status,created_at,title,quantity,unit_price_minor,addon_id,photo_path,ai_review,flagged").eq("order_id", id).order("created_at"),
     db.from("providers").select("name,profile_image_url").eq("id", order.provider_id).maybeSingle(),
     // İki taraflı konum durumu: yalnızca mesafe ve yakınlık; karşı tarafın koordinatı dönmez.
     db.rpc("trust_presence", { p_order_id: id }).then(r => (r.error ? null : r.data), () => null),
@@ -48,9 +51,20 @@ async function handleGET(_: NextRequest, { params }: { params: Promise<{ id: str
   const transfer = isCustomer && order.payment_method === "PAY_AT_DOOR" && order.status === "IN_PROGRESS" ? await providerTransfer(order.provider_id) : null;
   // İş sırasında ek iş (Martı TAG'deki "ek durak" gibi): onaylanan ek işler kapıda ödenecek toplama eklenir.
   const extrasMinor = (changes ?? []).filter(change => change.status === "accepted").reduce((sum, change) => sum + (Number(change.extra_minor) || 0), 0);
+  // Ek iş fotoğrafları özel kovada; taraflara 10 dakikalık imzalı bağlantı verilir (RLS zaten yalnızca tarafların satırları okumasına izin verir).
+  const photoUrls = await signExtrasPhotos(changes);
   // Ustaya, iş sürerken bu hizmetin hazır ekstraları (fiyatı katalogda); serbest kalemde fiyatı kendisi girer.
   const extraOptions = !isCustomer && order.status === "IN_PROGRESS" && order.offering_id ? await serviceExtras(db, order.offering_id) : [];
-  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: changes || [], extrasMinor, extraOptions, provider, presence, providerPosition, customerRating, destination, crew, transfer }, { status: changesError ? 503 : 200 });
+  return NextResponse.json(changesError ? { error: commerceDatabaseError(changesError) } : { changes: (changes || []).map(change => withPhotoUrl(change, photoUrls)), extrasMinor, extraOptions, provider, presence, providerPosition, customerRating, destination, crew, transfer }, { status: changesError ? 503 : 200 });
+}
+
+type ChangeRow = { photo_path?: string | null } & Record<string, unknown>;
+async function signExtrasPhotos(changes: ChangeRow[] | null) {
+  try { return await signExtraPhotos((changes ?? []).map(change => change.photo_path)); } catch { return {}; }
+}
+function withPhotoUrl(change: ChangeRow, urls: Record<string, string>) {
+  const { photo_path, ...rest } = change;
+  return { ...rest, photoUrl: photo_path ? urls[photo_path] ?? null : null };
 }
 
 async function serviceExtras(db: NonNullable<Awaited<ReturnType<typeof getServerAuthContext>>["supabase"]>, offeringId: string) {
@@ -133,9 +147,32 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
     const valid = (addonId === null || isUuid(addonId)) && Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= 20 && note.length <= 200
       && (addonId !== null || (title.length >= 3 && title.length <= 80 && Number.isSafeInteger(b.unitPriceMinor) && b.unitPriceMinor >= 100 && b.unitPriceMinor <= 5_000_000));
     if (!valid) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
+    // Fuwi ek iş kontrolü, 1. katman: ev hizmeti dışı kalem (araç, yazılım, sağlık…) hiç kaydedilmez.
+    const photo = parseExtraPhoto(b.photo);
+    if (photo === "invalid") return NextResponse.json({ error: "image_invalid" }, { status: 400 });
+    const unitPriceMinor = addonId ? 0 : Number(b.unitPriceMinor);
+    if (!addonId && ruleVerdict({ title, note, unitPriceMinor, quantity, fromCatalog: false, orderTotalMinor: 0 }) === "out_of_scope") return NextResponse.json({ error: "extra_out_of_scope" }, { status: 400 });
     const { data, error } = await db.rpc("commerce_propose_extra" as never, { p_order_id: id, p_addon_id: addonId, p_quantity: quantity, p_title: addonId ? null : title, p_unit_price_minor: addonId ? null : b.unitPriceMinor, p_note: note || null } as never);
-    if (!error) { notifyExtraProposed(id, user.id); trackProductEvent({ event: "price_change_requested", role: "provider", userId: user.id, orderId: id, source: addonId ? "catalog" : "custom" }); }
-    return NextResponse.json(error ? { error: commerceDatabaseError(error) } : { ok: true, changeId: data }, { status: error ? 409 : 200 });
+    if (error) return NextResponse.json({ error: commerceDatabaseError(error) }, { status: 409 });
+    const changeId = String(data);
+    notifyExtraProposed(id, user.id); trackProductEvent({ event: "price_change_requested", role: "provider", userId: user.id, orderId: id, source: addonId ? "catalog" : "custom" });
+    // 2. katman (en iyi çaba): fotoğraf saklanır, Fuwi fiyat/kapsam kontrolü yapar (model yoksa kurallar). Sonuç müşteriye
+    // uyarı olarak gider; karar müşterinin. Kontrol başarısız olursa ek iş yine kaydedilmiştir; yanıt review=null döner.
+    let review = null;
+    try {
+      const [{ data: orderRow }, { data: changeRow }] = await Promise.all([
+        db.from("commerce_orders").select("total_minor,service_name,scope").eq("id", id).maybeSingle(),
+        db.from("order_scope_changes").select("title,unit_price_minor,quantity").eq("id", changeId).maybeSingle(),
+      ]);
+      const photoPath = photo ? await storeExtraPhoto(id, changeId, photo) : null;
+      review = await runExtraReview(id, changeId, {
+        title: String(changeRow?.title ?? title), note, quantity: Number(changeRow?.quantity ?? quantity), unitPriceMinor: Number(changeRow?.unit_price_minor ?? unitPriceMinor),
+        fromCatalog: Boolean(addonId), orderTotalMinor: Number(orderRow?.total_minor ?? 0), serviceName: String(orderRow?.service_name ?? ""), scope: orderRow?.scope ?? null, imageDataUrl: photo?.dataUrl ?? null,
+      }, photoPath);
+    } catch (reviewError) {
+      logWarn("Extra review skipped.", { message: reviewError instanceof Error ? reviewError.message : "unknown" });
+    }
+    return NextResponse.json({ ok: true, changeId, review });
   }
   if (b.action === "report") {
     if (typeof b.reason !== "string" || b.reason.trim().length < 10 || b.reason.length > 2000 || !["safety", "complaint", "appeal", "no_show", "unreachable"].includes(b.kind)) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });

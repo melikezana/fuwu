@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Camera, Minus, Plus, Sparkles } from "lucide-react";
+import { shrinkImageToDataUrl } from "@/lib/browser/shrink-image";
 import type { CommerceOrder } from "@/lib/commerce/types";
 import { money } from "@/lib/commerce/display";
 
-export type ExtraChange = { id: string; scope: string; extra_minor: number; status: string; title?: string | null; quantity?: number | null; unit_price_minor?: number | null };
+export type ExtraReviewView = { verdict: "ok" | "high" | "out_of_scope" | "unclear"; customerNote: string; providerNote: string };
+export type ExtraChange = { id: string; scope: string; extra_minor: number; status: string; title?: string | null; quantity?: number | null; unit_price_minor?: number | null; photoUrl?: string | null; ai_review?: ExtraReviewView | null; flagged?: boolean };
 export type ExtraOption = { id: string; name: string; description?: string | null; price_minor: number; max_quantity: number };
 
 const statusLabel = (status: string, isProvider: boolean) =>
@@ -22,11 +24,12 @@ export function OrderExtras({ order, isProvider, changes, extrasMinor, options, 
   options: ExtraOption[];
   busy: boolean;
   loaded: boolean;
-  send: (body: object) => Promise<void>;
+  send: (body: object) => Promise<boolean | void>;
 }) {
   const [mode, setMode] = useState<"" | "catalog" | "custom">("");
   const [qty, setQty] = useState<Record<string, number>>({});
   const [title, setTitle] = useState(""), [price, setPrice] = useState(""), [count, setCount] = useState(1), [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null), [photoBusy, setPhotoBusy] = useState(false), [photoError, setPhotoError] = useState("");
   const pending = changes.find(change => change.status === "proposed");
   const canPropose = isProvider && order.status === "IN_PROGRESS" && !order.service_completed_at && !pending;
   if (!changes.length && !canPropose) return null;
@@ -34,8 +37,9 @@ export function OrderExtras({ order, isProvider, changes, extrasMinor, options, 
   const unitMinor = Math.round(Number(price.replace(",", ".")) * 100);
   const customValid = title.trim().length >= 3 && Number.isSafeInteger(unitMinor) && unitMinor >= 100 && unitMinor <= 5_000_000;
   async function propose(body: object) {
-    await send({ action: "extra", ...body });
-    setMode(""); setTitle(""); setPrice(""); setCount(1); setNote(""); setQty({});
+    const ok = await send({ action: "extra", ...body });
+    if (ok === false) return; // Hata mesajı panelde kalır; usta düzeltip yeniden gönderir.
+    setMode(""); setTitle(""); setPrice(""); setCount(1); setNote(""); setQty({}); setPhoto(null); setPhotoError("");
   }
 
   return (
@@ -51,6 +55,14 @@ export function OrderExtras({ order, isProvider, changes, extrasMinor, options, 
                 <span><strong>{change.title || change.scope}</strong>{(change.quantity ?? 1) > 1 ? ` × ${change.quantity}` : ""}<small>{statusLabel(change.status, isProvider)}</small></span>
                 <b>+{money(change.extra_minor)}</b>
               </div>
+              {(change.photoUrl || change.ai_review) && (
+                <div className={`order-extras-review${change.flagged ? " is-flagged" : ""}`}>
+                  {/* İmzalı, kısa ömürlü özel bağlantı: next/image optimize edemez. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {change.photoUrl && <a href={change.photoUrl} target="_blank" rel="noopener noreferrer"><img src={change.photoUrl} alt={`${change.title || "Ek iş"} fotoğrafı`} width={56} height={56} loading="lazy" /></a>}
+                  {change.ai_review && <p role={change.flagged ? "alert" : undefined}><Sparkles size={14} aria-hidden /> {isProvider ? change.ai_review.providerNote : change.ai_review.customerNote}</p>}
+                </div>
+              )}
               {!isProvider && change.status === "proposed" && (
                 <div className="order-extras-actions">
                   <button type="button" className="commerce-button" disabled={busy} onClick={() => void send({ action: "scope_change", changeId: change.id, accept: true })}>Onayla · +{money(change.extra_minor)}</button>
@@ -94,14 +106,31 @@ export function OrderExtras({ order, isProvider, changes, extrasMinor, options, 
         </div>
       )}
       {canPropose && mode === "custom" && (
-        <form className="order-extras-form" onSubmit={event => { event.preventDefault(); if (customValid) void propose({ title: title.trim(), unitPriceMinor: unitMinor, quantity: count, note: note.trim() || undefined }); }}>
+        <form className="order-extras-form" onSubmit={event => { event.preventDefault(); if (customValid && !photoBusy) void propose({ title: title.trim(), unitPriceMinor: unitMinor, quantity: count, note: note.trim() || undefined, photo: photo || undefined }); }}>
           <label className="commerce-field">Ne yapılacak?<input value={title} onChange={event => setTitle(event.target.value)} minLength={3} maxLength={80} required placeholder="Örn. Sifon değişimi (parça dahil)" /></label>
           <div className="order-extras-row">
             <label className="commerce-field">Birim fiyat (TL)<input inputMode="decimal" value={price} onChange={event => setPrice(event.target.value)} required placeholder="0" /></label>
             <label className="commerce-field">Adet<input type="number" min={1} max={20} value={count} onChange={event => setCount(Math.min(20, Math.max(1, Number(event.target.value) || 1)))} /></label>
           </div>
           <label className="commerce-field">Not <small>İsteğe bağlı</small><input value={note} onChange={event => setNote(event.target.value)} maxLength={200} placeholder="Örn. Eski sifon çatlak" /></label>
-          <button className="commerce-button" disabled={busy || !customValid}>{customValid ? `Müşteri onayına sun · +${money(unitMinor * count)}` : "Müşteri onayına sun"}</button>
+          <div className="order-extras-photo">
+            <label className="commerce-secondary"><Camera size={16} aria-hidden /> {photo ? "Fotoğrafı değiştir" : "Arızanın fotoğrafını ekle"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={async event => {
+                const file = event.target.files?.[0]; event.target.value = "";
+                if (!file) return;
+                setPhotoBusy(true); setPhotoError("");
+                try { setPhoto(await shrinkImageToDataUrl(file, 1280, 0.82)); }
+                catch { setPhotoError("Fotoğraf okunamadı; başka bir fotoğraf dene."); }
+                finally { setPhotoBusy(false); }
+              }} /></label>
+            {/* Yerel veri bağlantısı (önizleme) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {photo && <img src={photo} alt="Seçilen ek iş fotoğrafı" width={56} height={56} />}
+            {photo && <button type="button" className="commerce-text-link" onClick={() => setPhoto(null)}>Kaldır</button>}
+          </div>
+          <p className="commerce-help"><Sparkles size={14} aria-hidden /> Fuwi kalemi ve fiyatı kontrol eder; müşteri fotoğrafla birlikte görür. Fotoğraf itirazı azaltır.</p>
+          {photoError && <p role="alert" className="commerce-error">{photoError}</p>}
+          <button className="commerce-button" disabled={busy || photoBusy || !customValid}>{customValid ? `Müşteri onayına sun · +${money(unitMinor * count)}` : "Müşteri onayına sun"}</button>
           <div className="order-extras-links">
             {options.length > 0 && <button type="button" className="commerce-text-link" onClick={() => setMode("catalog")}>Hazır listeden seç</button>}
             <button type="button" className="commerce-text-link" onClick={() => setMode("")}>Vazgeç</button>

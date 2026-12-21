@@ -39,6 +39,8 @@ const errors: Record<string, [number, string]> = {
   already_rated: [409, "Bu siparişi zaten puanladın."],
   scope_approval_required: [409, "Ek iş önerisi müşteri tarafından yanıtlanmalı."],
   extra_pending: [409, "Önceki ek iş için müşterinin yanıtını bekle."],
+  extra_out_of_scope: [400, "Bu kalem ev hizmeti kapsamında değil; FUWU üzerinden eklenemez."],
+  image_invalid: [400, "Fotoğraf okunamadı. JPEG, PNG ya da WebP (en fazla 2 MB) seç."],
   completion_code_locked: [429, "Bir süre bekleyip tekrar dene."],
   code_locked: [429, "Bir süre bekleyip tekrar dene."],
   too_many_holds: [429, "Mevcut siparişini tamamlayıp tekrar dene."],

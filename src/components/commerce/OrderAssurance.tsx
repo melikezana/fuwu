@@ -39,17 +39,18 @@ export function OrderAssurance({ order, isProvider, readOnly }: { order: Commerc
   }).catch(() => { if (!controller.signal.aborted) setLoaded(false); });
   return () => controller.abort();
  }, [order.id, order.status, readOnly]);
- async function send(body: object) {
-  if (busy) return; setBusy(true); setMessage("");
+ async function send(body: object): Promise<boolean> {
+  if (busy) return false; setBusy(true); setMessage("");
   try { const response = await fetch(`/api/commerce/orders/${order.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const data = await response.json();
    if (!response.ok) {
     setMessage("action" in body && body.action === "service_code" && data.error === "code_locked" && !code
      ? "Kod bu sipariş için az önce oluşturuldu. Bu cihazda görünmüyorsa süresi dolunca (en geç 15 dakika) yeni kod oluşturabilirsin."
      : data.message || "İşlem tamamlanamadı.");
-    return;
+    return false;
    }
    if (data.code && /^\d{6}$/.test(data.code)) { setCode(data.code); setExpires(data.expires_at); try { window.localStorage.setItem(codeKey(order.id), JSON.stringify({ code: data.code, expires: data.expires_at })); } catch { /* depolama kapalı */ } } else { setMessage(data.caseNo ? `Kaydın alındı. Vaka numaran: ${data.caseNo}. Ekibimiz 24 saat içinde döner; yazışırken bu numarayı belirt.` : "İşlemin kaydedildi."); await load(); router.refresh(); }
-  } catch { setMessage("Bağlantı kurulamadı. Yeniden dene."); } finally { setBusy(false); }
+   return true;
+  } catch { setMessage("Bağlantı kurulamadı. Yeniden dene."); return false; } finally { setBusy(false); }
  }
  // Müşteri: iki taraf yan yana gelince kapı kodu kendiliğinden belirir (Martı TAG kalıbı).
  const asked = useRef(false);
