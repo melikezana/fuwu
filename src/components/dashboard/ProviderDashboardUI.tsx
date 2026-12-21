@@ -225,7 +225,7 @@ export function ProviderDashboardShell({
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0 cursor-default select-none">
               <p className="text-xs font-medium uppercase text-[var(--brand-orange-dark)]">
-                FUWU PARTNER
+                FUWU USTA
               </p>
               <h1 className="mt-1 text-2xl font-bold leading-tight text-[var(--brand-navy)] sm:text-4xl">
                 {title}
