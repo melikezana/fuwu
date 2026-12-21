@@ -39,10 +39,10 @@ export function LocationGate({ active, children }: { active: boolean; children: 
 
   if (!active || state === "ok" || state === "checking") return <>{children}</>;
   const text = state === "denied"
-    ? "Tarayıcı ya da uygulama ayarlarından bu site için Konum iznini aç, sonra Tekrar dene'ye bas."
+    ? "Ayarlardan bu site için Konum iznini aç, sonra Tekrar dene."
     : state === "off"
       ? "Telefonunun konum servisi kapalı görünüyor. Konumu açıp Tekrar dene'ye bas."
-      : "İş sürerken müşterin seni canlı izler ve kapı kodu ikinizin konumuyla açılır. Devam etmek için konumunu aç.";
+      : "Müşterin seni canlı izler. Devam etmek için konumunu aç.";
   return <div className="commerce-page commerce-order-page">
     <section className="commerce-panel" role="alert" aria-live="assertive">
       <h2><MapPin size={20} aria-hidden /> İş sürerken konum açık olmalı</h2>
