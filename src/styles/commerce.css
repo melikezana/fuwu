@@ -130,3 +130,5 @@
 .order-extras-form{display:grid;gap:10px}
 .order-extras-row{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px}
 .order-extras-links{display:flex;flex-wrap:wrap;gap:16px;margin-top:4px}
+/* İkincil sipariş bilgileri: varsayılan kapalı, tek dokunuşla açılır */
+.order-more{padding:0}.order-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 21px;cursor:pointer;font-weight:700;font-size:16px;letter-spacing:-.02em}.order-more>summary::-webkit-details-marker{display:none}.order-more>summary span{display:flex;flex-direction:column;gap:2px}.order-more>summary small{font-size:12px;font-weight:500;color:var(--commerce-muted,#66645e)}.order-more>summary svg{flex-shrink:0;transition:transform .2s}.order-more[open]>summary svg{transform:rotate(180deg)}.order-more-body{padding:0 21px 21px;display:grid;gap:14px}.order-more-body>.commerce-panel{border:0;padding:0;border-radius:0;background:transparent}.order-more-body>.commerce-panel+.commerce-panel{border-top:1px solid var(--commerce-border,#e7e5df);padding-top:16px}.order-more-body>.commerce-panel>h2{font-size:16px;margin-bottom:12px}

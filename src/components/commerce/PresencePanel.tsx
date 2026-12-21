@@ -116,15 +116,15 @@ export function PresencePanel({ orderId, status, isProvider, onPresence }: { ord
   return <div className="commerce-code" aria-live="polite">
     <h3><MapPin size={18} aria-hidden /> Konum doğrulaması</h3>
     <p>{status_text}</p>
-    <p className="commerce-help">{isProvider
-      ? `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda müşteride belirir. Kodu girerken ve "işi bitirdim" derken iş adresinde, konumun açık olmalı.`
-      : `Kapı kodu, ikinizin de konumu açıkken ve ${presence?.radius_m ?? 200} metre içinde yan yana olduğunuzda burada belirir. Hizmeti onaylarken de iş adresinde ve konumun açık olmalı.`}</p>
     {!sharing && <button type="button" className="commerce-button" onClick={() => setSharing(true)}>Konumumu aç</button>}
+    <details className="commerce-fallback"><summary>Nasıl çalışır?</summary><p className="commerce-help">{isProvider
+      ? `İkiniz de ${presence?.radius_m ?? 200} m içindeyken kapı kodu müşteride belirir. Kodu girerken ve işi bitirirken konumun açık olmalı.`
+      : `Usta ${presence?.radius_m ?? 200} m içine gelince kapı kodu burada belirir. Hizmeti onaylarken de konumun açık olmalı.`} Karşı taraf koordinatını değil yalnızca aradaki mesafeyi görür; sipariş kapanınca konum silinir.</p></details>
     {sharing && !closed && isProvider && (() => {
       const age = sentAt ? Math.max(0, Math.round((now - sentAt) / 1000)) : null;
       const stale = age === null ? false : age > 30;
       return <p className={stale ? "commerce-warning" : "commerce-help"} role="status" data-testid="provider-location-status">
-        {age === null ? "Konumun gönderiliyor…" : stale ? `Konum ${age} sn'dir gönderilemiyor: bağlantını ve konum iznini kontrol et; bu sayfa açık kalsın.` : `Konumun paylaşılıyor · son gönderim ${age} sn önce. Yoldayken ekran açık kalır.`}
+        {age === null ? "Konumun gönderiliyor…" : stale ? `Konum ${age} sn'dir gönderilemiyor; bağlantını ve konum iznini kontrol et.` : `Konumun paylaşılıyor · ${age} sn önce`}
       </p>;
     })()}
     {problem && <p role="alert" className="commerce-error">{problem}</p>}
