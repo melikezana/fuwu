@@ -19,6 +19,9 @@ function collect(page: Page): Collected {
     const text = message.text();
     // Geliştirme sunucusunun bilinen gürültüsü (hidrasyon uyarısı değil, ağ iptali) dışarıda tutulur.
     if (/net::ERR_ABORTED|Failed to load resource: the server responded with a status of 4\d\d/.test(text)) return;
+    // Chromium otomatik doldurma önizlemesi hidrasyondan önce girdiye `caret-color: transparent` ekler; React bunu uyuşmazlık
+    // olarak raporlar. Ürün kodunda caret-color yoktur (grep); yalnızca bu tek öznitelikli fark yok sayılır, başka hidrasyon farkları sayılır.
+    if (/hydrated but some attributes/.test(text) && /caret-color:\s*"?transparent/.test(text) && (text.match(/^\s*[-+]\s/gm) ?? []).length <= 1) return;
     // Hidrasyon uyuşmazlığında hangi öznitelik/bileşen olduğu mesajın sonunda yazar: tamamı tutulur.
     const flat = text.replace(/\s+/g, " ");
     // Hidrasyon mesajında asıl bilgi sondadır (+/- öznitelik satırları): baş 300 + son 2500 karakter tutulur.
