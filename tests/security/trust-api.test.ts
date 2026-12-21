@@ -29,8 +29,16 @@ describe("trust server boundaries", () => {
    { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5_000_001 },
    { action: "extra", title: "Sifon değişimi", unitPriceMinor: 12.5 },
    { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, note: "x".repeat(201) },
+   // Fuwi ek iş kontrolü, 1. katman: ev hizmeti dışı kalem ve bozuk fotoğraf veritabanına ulaşmadan reddedilir.
+   { action: "extra", title: "Araba lastik değişimi", unitPriceMinor: 5000 },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, note: "arabanın egzozu" },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, photo: "data:image/jpeg;base64,AAAA" },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, photo: "https://evil.invalid/x.jpg" },
+   { action: "extra", title: "Sifon değişimi", unitPriceMinor: 5000, photo: "data:image/png;base64," + Buffer.from("<svg onload=alert(1)>".repeat(8)).toString("base64") },
   ]) expect((await POST(request(body), params)).status).toBe(400);
   expect(rpc).not.toHaveBeenCalled();
+  const scoped = await POST(request({ action: "extra", title: "Web site kurulumu", unitPriceMinor: 5000 }), params);
+  expect(await scoped.json()).toMatchObject({ error: "extra_out_of_scope" });
   rpc.mockResolvedValueOnce({ data: "fa000000-0000-4000-8000-0000000000c1", error: null });
   expect((await POST(request({ action: "extra", addonId: addon, quantity: 2, title: "ucuz", unitPriceMinor: 100 }), params)).status).toBe(200);
   expect(rpc).toHaveBeenLastCalledWith("commerce_propose_extra", { p_order_id: id, p_addon_id: addon, p_quantity: 2, p_title: null, p_unit_price_minor: null, p_note: null });
