@@ -16,7 +16,7 @@ test.describe('CTO launch verification',()=>{
   const context=await browser.newContext(),adminContext=await browser.newContext(),publicContext=await browser.newContext();
   try {
    const page=await context.newPage();await loginWithEmailMagicLink(page,{email,nextPath:'/provider-application'});
-   const form=page.getByRole('form', { name: 'FUWU Partner başvurusu', exact: true });await expect(form.getByRole('button',{name:'Başvurumu gönder',exact:true})).toBeEnabled();
+   const form=page.getByRole('form', { name: 'FUWU Usta başvurusu', exact: true });await expect(form.getByRole('button',{name:'Başvurumu gönder',exact:true})).toBeEnabled();
    await form.getByLabel('Ad soyad',{exact:true}).fill('E2E Launch Partner '+owner.slice(0,8));await form.getByLabel('Cep telefonu',{exact:true}).fill(phone);await form.locator('[name="categoryId"]').selectOption({label:'Çilingir'});await form.locator('[name="districtId"]').selectOption({label:'Kadıköy'});
    await submitProviderApplication(page,form,owner);
    await expect(page.getByRole('heading',{name:'Başvurun değerlendirmede',exact:true})).toBeVisible({timeout:30_000});

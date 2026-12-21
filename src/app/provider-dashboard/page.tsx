@@ -14,7 +14,7 @@ import { SellerInfoNotice } from "@/components/dashboard/SellerInfoNotice";
 import { LaunchReadyCard } from "@/components/dashboard/LaunchReadyCard";
 import { listDevices } from "@/services/trust/passkeys";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "FUWU Partner | İşin burada." };
+export const metadata = { title: "FUWU Usta | İşin burada." };
 export default async function ProviderDashboardPage() {
  const access = await getProviderDashboardAccess();
  if (!access.ok && access.reason === "missing-session") redirect(buildLoginRedirectUrl(appRoutes.providerDashboard));

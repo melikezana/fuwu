@@ -12,7 +12,7 @@ test.describe("auth-required form restoration", () => {
   }) => {
     await page.goto("/provider-application");
     await page.waitForLoadState("domcontentloaded");
-    const form=page.getByRole("form", { name: "FUWU Partner başvurusu", exact: true });
+    const form=page.getByRole("form", { name: "FUWU Usta başvurusu", exact: true });
     await expect(form).toBeVisible();
     await expect(
       form.getByRole('button',{name:'Başvurumu gönder',exact:true}),

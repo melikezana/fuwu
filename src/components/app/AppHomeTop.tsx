@@ -88,7 +88,7 @@ export function AppHomeTop({ districts, suggestions }: { districts: string[]; su
           </form>
           {dictation.error ? <p className="app-search-error" role="alert">{dictation.error}</p> : null}
           <button className="app-hero-ai" onClick={() => window.dispatchEvent(new CustomEvent("fuwu:open-assistant", { detail: null }))} type="button">
-            <Sparkles aria-hidden size={15} />Emin değil misin? Fotoğrafla sor, Fuwi AI bulsun
+            <Sparkles aria-hidden size={15} />Emin değil misin? Fotoğrafla sor, Fuwi bulsun
           </button>
         </div>
       </div>

@@ -57,9 +57,9 @@ export function AppFuwiCard() {
         <span aria-hidden className="app-fuwi-mark"><Sparkles size={20} /></span>
         <div className="app-fuwi-text">
           <h2 id="app-fuwi-title">Hangisi lazım, emin değil misin?</h2>
-          <p>Yaz ya da fotoğraf çek; Fuwi AI doğru hizmeti bulsun.</p>
+          <p>Yaz ya da fotoğraf çek; Fuwi doğru hizmeti bulsun.</p>
         </div>
-        <OpenAssistantButton className="app-fuwi-button" label="Fuwi AI’ya sor" />
+        <OpenAssistantButton className="app-fuwi-button" label="Fuwi’ye sor" />
       </div>
       <p className="app-footnote">Fuwi bir yapay zekâ asistanıdır. Acil durumda 112’yi, gaz kokusunda 187’yi ara.</p>
     </section>
