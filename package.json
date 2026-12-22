@@ -59,7 +59,7 @@
     "ai:eval": "node scripts/ai/build-dataset.mjs && vitest run --config vitest.ai-eval.config.ts"
   },
   "dependencies": {
-    "@sentry/nextjs": "11.12.0",
+    "@sentry/nextjs": "11.27.0",
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.1.0",
     "@supabase/ssr": "^0.10.3",
