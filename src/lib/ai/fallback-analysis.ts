@@ -129,7 +129,7 @@ function detectExplicitServiceIntent(haystack: string): AssistantCategory | null
   // Kombi ve şofben cihaz servisi (FUWU: Klima & Beyaz Eşya); petek/kalorifer hattı tesisat kalır.
   if (/\b(kombi|sofben|termosifon)\w*/.test(haystack)) return "white_goods";
   // Cihaz adı geçiyorsa su/koku sözcükleri cihazı tesisata çevirmez ("bulaşık makinesi altta su bırakıyor").
-  if (/(bulasik|camasir|kurutma) makin|buzdolab|derin dondurucu/.test(haystack)) return "white_goods";
+  if (/(bulasik|camasir|kurutma) makin|buzdolab|derin dondurucu/.test(haystack) && !/(tasi|tasin|nakliy|koli|montaj|kurulum)/.test(haystack)) return "white_goods";
   if (/\b(saç|sac) boya/.test(haystack)) return "unknown";
   if (/\bklima\w*/.test(haystack) && /(damlat|su |sizint|bakim|kacir)/.test(haystack)) return "white_goods";
   if (/\b(televizyon\w*|tv)\b/.test(haystack) && /(duvar\w*|montaj)/.test(haystack) && /(as\w*|montaj|tak\w*)/.test(haystack)) return "furniture";

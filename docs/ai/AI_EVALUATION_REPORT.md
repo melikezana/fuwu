@@ -1,6 +1,6 @@
 # Fuwi Değerlendirme Raporu (kural katmanı, modelsiz)
 
-Üretim: 2026-12-22 20:07 UTC · Veri seti: fuwi-eval-v1 (sentetik, 1172 satır, aile bazlı bölme) · Bilgi tabanı: 10 kategori, 42 arıza kaydı, 51 kavram, 29 kaynak (sürüm 2026-12-22)
+Üretim: 2026-12-22 20:08 UTC · Veri seti: fuwi-eval-v1 (sentetik, 1172 satır, aile bazlı bölme) · Bilgi tabanı: 10 kategori, 42 arıza kaydı, 51 kavram, 29 kaynak (sürüm 2026-12-22)
 
 Bu rapor `npm run ai:eval` ile otomatik üretilir; sayılar ölçümdür, hedef değildir. Hedefler ve açıklar en altta.
 
