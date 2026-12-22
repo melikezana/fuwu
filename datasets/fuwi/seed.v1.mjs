@@ -127,7 +127,7 @@ export const families = [
   F("wg-washer", "white_goods", ["Makine suyu boşaltmıyor", "çamaşır makinesi sıkmıyor", "camasir makinasi cok ses yapiyor zipliyor", "makinenin kapağı açılmıyor"], {
     kb: "washer", risk: "LOW", questions: ["Hangi aşamada duruyor?", "Alt filtreyi temizledin mi?"], service: "beyaz-esya-servisi",
   }),
-  F("wg-dishwasher", "white_goods", ["Bulaşık makinesi yıkamıyor", "bulaşıklar kirli çıkıyor", "bulasik makinesi su bosaltmiyor altinda su kaliyor"], {
+  F("wg-dishwasher", "white_goods", ["Bulaşık makinesi yıkamıyor", "bulaşıklar kirli çıkıyor", "bulasik makinesi su bosaltmiyor altinda su kaliyor", "bulaşık makinesi altta su bırakıyor ve kokuyor", "çamaşır makinesi altından su sızdırıyor"], {
     kb: "dishwasher", risk: "LOW", service: "beyaz-esya-servisi",
   }),
   F("wg-fridge", "white_goods", ["Buzdolabı soğutmuyor", "buzdolabının arkası buz tuttu", "dolap sürekli çalışıyor durmuyor", "buzdolabı altına su akıtıyor"], {
