@@ -26,14 +26,14 @@
 .commerce-service-card{overflow:hidden;border:1px solid var(--commerce-border);border-radius:18px;background:white;display:flex;flex-direction:column;box-shadow:0 4px 22px #25242105}
 .commerce-service-photo{display:block;position:relative;aspect-ratio:1.55;overflow:hidden;background:#eeece6}
 .commerce-service-photo img{object-fit:cover;transition:transform .25s}.commerce-service-photo:hover img{transform:scale(1.03)}
-.commerce-photo-label{position:absolute;left:14px;bottom:14px;padding:6px 10px;border-radius:7px;background:#fffffff2;color:#252421;font-size:11px;font-weight:650}
+.commerce-photo-label{position:absolute;left:14px;bottom:14px;padding:6px 10px;border-radius:7px;background:#fffffff2;color:#252421;font-size:12px;font-weight:650}
 .commerce-service-body{padding:22px;display:flex;flex-direction:column;flex:1}
 .commerce-service-body h2{font-size:21px;letter-spacing:-.035em;font-weight:700;margin:0 0 8px}
 .commerce-service-body>p{color:var(--commerce-muted);font-size:13px;line-height:1.75;margin-bottom:12px}
 .commerce-service-body .commerce-service-scope{font-size:12px;flex:1;color:#76736b}
 .commerce-meta{display:flex;align-items:center;gap:6px;color:var(--commerce-muted);font-size:11px;line-height:1.7}
 .commerce-price-row{display:flex;align-items:end;justify-content:space-between;gap:12px;border-top:1px solid var(--commerce-border);padding-top:16px;margin:16px 0}
-.commerce-price-row small{display:block;color:var(--commerce-muted);font-size:11px;margin-bottom:4px}.commerce-price-row strong{display:block;font-size:17px;font-weight:700}.commerce-price-row>span{font-size:11px;color:var(--commerce-muted);white-space:nowrap}
+.commerce-price-row small{display:block;color:var(--commerce-muted);font-size:12px;margin-bottom:4px}.commerce-price-row strong{display:block;font-size:17px;font-weight:700}.commerce-price-row>span{font-size:11px;color:var(--commerce-muted);white-space:nowrap}
 .commerce-notice{padding:15px 18px;border:1px solid #e8d7b9;background:#fff9ef;color:#775022;border-radius:12px;font-size:13px;line-height:1.75;margin:16px 0;display:flex;gap:8px;align-items:start}
 .commerce-error{padding:12px 15px;background:#fff1ed;color:#9a2d16;border:1px solid #f2c6bb;border-radius:10px;font-size:13px;line-height:1.7;margin:14px 0}
 .commerce-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:46px 24px;gap:14px;border:1px dashed #d8d4ca;border-radius:16px;margin:26px 0;background:#faf9f6}.commerce-empty h2,.commerce-empty h3{font-weight:700;font-size:20px}.commerce-empty p{font-size:13px;line-height:1.8;color:#6a675f;max-width:46ch}.commerce-empty.compact{padding:28px 20px}
@@ -135,3 +135,6 @@
 /* Ek iş: fotoğraf ve Fuwi kontrol satırı */
 .order-extras-photo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}.order-extras-photo label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.order-extras-photo img,.order-extras-review img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--commerce-border,#e7e5df)}
 .order-extras-review{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;line-height:1.5;color:var(--commerce-muted,#66645e)}.order-extras-review p{margin:0;display:flex;align-items:start;gap:6px}.order-extras-review svg{flex-shrink:0;margin-top:3px}.order-extras-review.is-flagged p{color:#75522c}
+
+/* Persona denetimi (22 Aralık): kart başlığı tam genişlik, en az 44px dokunma; satışa kapalı kartta iki eylem */
+.commerce-service-body h3 a{display:block;min-height:44px;padding:6px 0;margin:-6px 0}.catalog-card-actions{display:grid;gap:8px}.catalog-card-actions .commerce-secondary,.catalog-card-actions .commerce-button{width:100%;justify-content:center}

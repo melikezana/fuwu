@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { createCommerceFixture, ensureTestUserRole, getTestAdminClient, loginWithEmailMagicLink, skipUnlessLocalSupabase, uniqueE2EEmail } from "./helpers";
 import { snap } from "./snap";
+import { uxAudit } from "./ux-audit";
 
 /**
  * Sanal eşleştirme: sentetik müşteri + sentetik usta + admin, izole yerel Supabase.
@@ -59,6 +60,7 @@ async function crawl(page: Page, who: string, routes: string[], bag: Collected) 
     // Yatay taşma masaüstünde de olmamalı.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 2) problems.push(`${who} ${route}: ${overflow}px yatay taşma`);
+    await uxAudit(page, who, route);
   }
   for (const item of bag.pageErrors) problems.push(`${who} sayfa hatası: ${item}`);
   for (const item of bag.apiFailures) problems.push(`${who} API: ${item}`);
@@ -177,6 +179,16 @@ test.describe("sanal eşleştirme: her rol, her sayfa, tam yaşam döngüsü", (
       const customerRoutes = ["/account", "/account?view=messages", "/account?view=settings", "/account/notifications", "/account/requests", "/account/applications", "/orders", `/orders/${order.id}`, `/orders/${order.id}/belgeler`, "/dashboard", "/dashboard/requests", "/request", "/services", "/providers", `/providers/${prepared.provider.id}`, "/guven", "/sss", "/hesap-silme"];
       const providerRoutes = ["/provider-dashboard", "/provider-dashboard/orders", "/provider-dashboard/calendar", "/provider-dashboard/messages", "/provider-dashboard/notifications", "/provider-dashboard/earnings", "/provider-dashboard/payment-info", "/provider-dashboard/profile", "/provider-dashboard/requests", "/provider-dashboard/reviews", "/provider-dashboard/store", "/provider-dashboard/documents", `/orders/${order.id}`];
       const adminRoutes = ["/admin", "/admin/audit", "/admin/catalog", "/admin/interest", "/admin/investor", "/admin/marketplace", "/admin/notifications", `/admin/orders/${order.id}`, "/admin/payments", "/admin/provider-applications", "/admin/providers", `/admin/providers?id=${prepared.provider.id}`, "/admin/revenue", "/admin/reviews", "/admin/service-requests", "/admin/settings", "/admin/setup", "/admin/support", "/admin/users", `/admin/users/${customerId}`, "/admin/verifications"];
+      // Misafir (telefon): ilk izlenim sayfaları; persona denetimi için (sorun listesine girmez, yalnızca ölçüm + görüntü).
+      const gCtx = await browser.newContext(phone);
+      const g = await gCtx.newPage();
+      try {
+        for (const route of ["/", "/services", `/services/e2e-${prepared.serviceId}`, "/providers", `/providers/${prepared.provider.id}`, "/provider-application", "/login", "/guven", "/sss", "/iletisim"]) {
+          await g.goto(route, { waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => null);
+          await g.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => undefined);
+          await uxAudit(g, "misafir", route);
+        }
+      } finally { await gCtx.close(); }
       const problems = [
         ...await crawl(c, "müşteri", customerRoutes, cBag),
         ...await crawl(p, "usta", providerRoutes, pBag),

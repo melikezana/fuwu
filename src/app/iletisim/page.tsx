@@ -40,7 +40,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           </ul>
           <p className="commerce-help mt-4 flex items-center gap-2"><Clock3 aria-hidden size={16} /> Mesajlarını sırayla okuyor, en kısa sürede dönüyoruz.</p>
           <h3 className="mt-6">Hızlı bağlantılar</h3>
-          <ul className="mt-2 grid gap-3 text-sm font-semibold [&_a]:text-[var(--brand-orange-dark)] [&_a]:underline [&_a]:underline-offset-4">
+          <ul className="mt-2 grid gap-1 text-sm font-semibold [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:text-[var(--brand-orange-dark)] [&_a]:underline [&_a]:underline-offset-4">
             <li><Link href={appRoutes.faq}>Sık sorulan sorular</Link></li>
             <li><Link href={appRoutes.orders}>Siparişlerim</Link></li>
             <li><Link href={appRoutes.providerApplication}>Usta başvurusu</Link></li>
