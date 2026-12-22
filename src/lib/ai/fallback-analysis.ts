@@ -1,4 +1,6 @@
 import { matchOutOfScopeDomain, matchStrongOutOfScope, outOfScopeSummary, type OutOfScopeDomain } from "@/lib/ai/out-of-scope";
+import { matchSmallJob, smallJobAnalysis } from "@/lib/ai/small-jobs";
+import { parseMatchPreference, priorityLabel } from "@/lib/ai/match-preference";
 import type { AssistantAnalysis, AssistantCategory } from "@/lib/ai/assistant-schema";
 import { matchPlaybook, playbookAnalysis } from "@/lib/ai/home-playbooks";
 
@@ -23,9 +25,9 @@ const turkishKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> 
   ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kirli", "kirlen", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "sonrasi her yer toz", "her yer toz", "kuf", "rutubet", "yikama", "yikat"]],
   ["painting", ["boya", "badana", "duvarda catlak", "duvar catla", "rotus", "alci", "tavan lekesi", "su lekesi", "sari leke", "boya dokul", "siva dokul", "alci dokul", "boya kabar", "macun", "catlak"]],
   ["furniture", ["mobilya", "montaj", "duvara as", "duvara monte", "dolap", "gardirop", "ikea", "kurulum", "raf", "masa kurulumu", "tv duvara", "televizyon", "kornis", "ayna", "yatak", "baza"]],
-  ["moving", ["nakliye", "tasima", "tasinma", "tasit", "tasinacak", "esya tasi", "evden eve", "koli"]],
+  ["moving", ["nakliye", "tasima", "tasinma", "tasit", "tasinacak", "tasiyacag", "tasinacag", "tasinmak", "ev tasi", "esya tasi", "evden eve", "koli"]],
   ["pool_garden", ["havuz", "bahce", "cim", "agac", "budama", "budat", "sulama", "yaprak", "peyzaj"]],
-  ["renovation", ["tadilat", "fayans", "seramik", "parke", "mutfak yenile", "banyo yenile", "yenilemek", "seramik yap", "kartonpiyer", "laminant", "laminat", "zemin kapla", "zemin dose", "dosetmek", "gicird", "fayans"]],
+  ["renovation", ["tadilat", "fayans", "seramik", "parke", "mutfak yenile", "banyo yenile", "yenilemek", "seramik yap", "kartonpiyer", "laminant", "laminat", "zemin kapla", "zemin dose", "dosetmek", "gicird", "fayans", "cam kirildi", "cam degis", "camci", "pencere cami", "kirik cam"]],
 ];
 
 // Fuwi İngilizce, Arapça ve Rusça da konuşur: yapay zekâya ulaşılamadığında bu dillerde de doğru kategori ve
@@ -231,6 +233,9 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
   const category = detected === "unknown" && input.categoryHint && !outOfScope ? input.categoryHint : detected;
   const emergency = hasEmergencySignal(own !== "unknown" ? input.message : [input.message, ...(input.history ?? [])].join(" "));
   const known = category !== "unknown";
+  // Yalnızca tercih söylendi ("ucuz olsun", "en iyi puanlı"): tercih kaydedilir, iş sorulur; "anlayamadım" denmez.
+  const preference = !known && !emergency && !outOfScope ? parseMatchPreference(input.message) : { priority: null, maxPriceMinor: null };
+  const preferenceOnly = Boolean(preference.priority || preference.maxPriceMinor);
 
   // Sık görülen arızalar için uzman bilgisi (kombi basıncı, sigorta atması, tıkanıklık…): genel kategori
   // metni yerine o soruna özel güvenli adımlar. Son mesaj iş anlatmıyorsa ("evet", "Kadıköy") geçmişe bakılır.
@@ -238,6 +243,9 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
     // Geçmişte iş anlatan en son mesaj kullanılır (kategori seçimiyle aynı kural).
     const topic = own !== "unknown" || matchPlaybook(input.message) ? input.message
       : [...(input.history ?? [])].reverse().find(item => detectCategory(item) !== "unknown" || matchPlaybook(item)) ?? input.message;
+    // Küçük iş (ampul, kireç, kombi basıncı…): usta zorunlu değil, önce güvenli adımlar; büyük/riskli işler playbook'a.
+    const small = matchSmallJob(topic);
+    if (small) return smallJobAnalysis(small);
     const playbook = matchPlaybook(topic, category);
     if (playbook) return playbookAnalysis(playbook);
   }
@@ -249,7 +257,9 @@ export function buildFallbackAnalysis(input: { message: string; history?: string
         ? `Anlattıklarına göre bu bir “${issueByCategory[category].toLocaleLowerCase("tr-TR")}” gibi görünüyor. Aşağıdaki adımlar güvenle başlamanı sağlar; kesin değerlendirmeyi usta yerinde yapar.`
         : outOfScope
           ? outOfScopeSummary("tr", outOfScope)
-          : "Sorunu tam anlayamadım. Biraz daha ayrıntı yazarsan ya da fotoğraf eklersen doğru hizmete yönlendirebilirim.",
+          : preferenceOnly
+            ? `Tamam: ${preference.priority ? priorityLabel[preference.priority].toLocaleLowerCase("tr-TR") : "bütçene uygun"} ustaları öne alırım${preference.maxPriceMinor ? ` (bütçe ${Math.round(preference.maxPriceMinor / 100)} TL)` : ""}. Ne iş var? Bir cümle yeter.`
+            : "Sorunu tam anlayamadım. Biraz daha ayrıntı yazarsan ya da fotoğraf eklersen doğru hizmete yönlendirebilirim.",
     likelyIssue: emergency ? "Acil güvenlik riski olabilir (gaz, elektrik, su veya yapı)" : outOfScope ? "Ev hizmeti dışında bir istek" : issueByCategory[category],
     category,
     urgency: emergency ? "emergency" : known ? "medium" : "low",

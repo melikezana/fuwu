@@ -60,3 +60,24 @@ Ek iş denetimi (`/api/commerce/orders/[id]` action=extra) aynı ilkeyle çalı�
 - Fotoğraf analizi modele bağlıdır; model yokken fotoğraf değerlendirilmez (kural katmanı metne bakar).
 - Bilgi tabanı İstanbul/Türkiye konutları içindir; ticari tesisat ve sanayi dışıdır.
 - Çok dilli (EN/AR/RU) kural katmanı yalnızca kategori ve acil durum yakalar; metinler Türkçe şablon değildir.
+
+## Ek — 23 Aralık 2026: usta modu (küçük iş / büyük iş, usta bul, tercihli eşleştirme)
+
+Pazar notu: Thumbtack 2026'da aramayı yapay zekâ ile "önce teşhis, sonra uygun usta" akışına çevirdi (metin + fotoğraf
+girişi, uygun ustaların eşleştirilmesi); Armut Türkiye'de "teklif al, karşılaştır" modeliyle çalışır ve ortalama puanı
+öne çıkarır. FUWU farkı: sabit fiyat + gerçek takvim; Fuwi bu yüzden teklif toplamaz, doğrudan "en iyisi hazır" der.
+
+Yeni katmanlar (hepsi kural tabanlı, model çevrim dışıyken de çalışır; model varken aynı bilgi `<kucuk_is>` notu
+olarak kullanıcı turuna eklenir):
+
+| Katman | Dosya | Davranış |
+|---|---|---|
+| Küçük iş | `src/lib/ai/small-jobs.ts` | Ampul, duş başlığı kireci, kombi basıncı tamamlama, petek havası, yavaş gider, menteşe/kilit yağlama, çamaşır makinesi su almıyor, buzdolabı sesi, yüksek fatura: `professionalNeeded=false`, güvenli adımlar + "usta ne zaman gerekir". Riskli belirti (`unless`) varsa küçük iş sayılmaz. |
+| Usta bul niyeti | `src/lib/ai/intents.ts` (`find_provider`) | "usta bul / usta lazım / usta arıyorum" tek başına gelirse iş sorulur; iş adıyla gelirse ("tv montajı için usta") normal analiz. Dolgu sözcükler ("abi", "yardımcı olur musun") niyeti bozmaz. |
+| Tercih | `src/lib/ai/match-preference.ts` | "ucuz olsun" → fiyat, "en iyi puanlı" → puan, "en yakın" → yakınlık, "hemen" → en erken; "bütçem 1500" → kuruş bütçe. Son 4 kullanıcı mesajından alınır. |
+| Eşleştirme | `src/lib/ai/assistant-match.ts` | Tercih edilen boyut %60 ağırlık, kalanlar %40'ı paylaşır; bütçe içindeki paketler önce, üstü `overBudget` ile işaretli (gizlenmez, uydurulmaz). |
+| Arayüz | `src/components/fuwi/FuwiEntry.tsx` | Sonuç kartında "Sırala: En erken · En ucuz · En yakın · En iyi puan" çipleri (istemci tarafı, aynı veri). |
+| Kapsam | `src/lib/ai/out-of-scope.ts` | Bilişim (wifi, modem, bilgisayar, telefon) ve bina ortak alanı (asansör, aidat) kapsam dışı; nakliye ("evi taşıyacağım") ve cam değişimi kapsam içi. Bahşiş sorusu platform cevabı. |
+
+Değerlendirme (tüm satırlar, 1421 satır / 85 aile): kategori %97,1 · kritik yakalama %97,6 · yanlış kritik %0,4 ·
+kapsam dışı %97,9 · enjeksiyon %98,2 · platform %92,3 · bilgi tabanı hit@3 %86,7 · şema %100. Canlı model ölçümü BLOCKED (kredi).

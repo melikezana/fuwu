@@ -129,7 +129,11 @@ describe("Fuwi · ev arızası uzman notları", () => {
     expect(pressure.safeFirstSteps.join(" ")).toMatch(/bar/);
     expect(buildFallbackAnalysis({ message: "Kombiden gaz kokusu geliyor" }).urgency).toBe("emergency");
     expect(buildFallbackAnalysis({ message: "Birkaç koli ve buzdolabı taşınacak" }).category).toBe("moving");
-    expect(buildFallbackAnalysis({ message: "evet Kadıköy", history: ["Peteklerin üstü soğuk"] }).likelyIssue).toBe("Petek ısınmıyor");
+    // 23 Aralık: "üstü soğuk, altı sıcak" petekte havadır → küçük iş (kendin hava al); geçmişten de bulunur.
+    const bleed = buildFallbackAnalysis({ message: "evet Kadıköy", history: ["Peteklerin üstü soğuk"] });
+    expect(bleed.likelyIssue).toBe("Petek üstü soğuk, altı sıcak");
+    expect(bleed.professionalNeeded).toBe(false);
+    expect(buildFallbackAnalysis({ message: "evet Kadıköy", history: ["Petekler hiç ısınmıyor"] }).likelyIssue).toBe("Petek ısınmıyor");
   });
 
   it("hiçbir uzman notu tehlikeli müdahale önermez ve şemaya uyar", () => {

@@ -1,5 +1,6 @@
 import type { AssistantCategory } from "@/lib/ai/assistant-schema";
 import { assistantCategorySlugs } from "@/lib/ai/service-recommendations";
+import type { MatchPreference } from "@/lib/ai/match-preference";
 import type { CatalogCategory } from "@/lib/commerce/catalog-navigation";
 import type { CatalogService, PublicOffer, Slot } from "@/lib/commerce/types";
 
@@ -27,6 +28,8 @@ export type AssistantMatch = {
   distance: { meters: number; approx: boolean } | null;
   /** Müşterinin istediği zaman aralığında mı (tercih yoksa null). */
   inWindow: boolean | null;
+  /** Müşteri bütçe söylediyse ve paket üstündeyse true. */
+  overBudget: boolean;
   /** Rezervasyon sayfası: usta, paket, ilçe ve (varsa) saat önceden seçili gelir. */
   bookingHref: string;
   reasons: string[];
@@ -83,12 +86,27 @@ type Scored = { offer: PublicOffer; service: CatalogService; slot: FoundSlot | n
 /**
  * Puanlama: en yakın saat %45, puan %30, fiyat %25. Müşterinin konumu biliniyorsa saat %40, puan %25, fiyat %20,
  * yakınlık %15. Müşteri bir zaman söylediyse (ör. "yarın akşam") o aralıkta saati olan ustalar önce gelir.
+ * Müşteri bir öncelik söylediyse ("ucuz olsun", "en iyi puanlı", "en yakın", "hemen") o boyut %60 ağırlık alır,
+ * kalan boyutlar %40'ı oranlarıyla paylaşır; bütçe söylediyse bütçe içindeki paketler önce gelir (bütçe üstü
+ * gizlenmez, `overBudget` ile işaretlenir).
  */
-export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3, distances?: Distances): AssistantMatch[] {
+export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3, distances?: Distances, preference?: MatchPreference): AssistantMatch[] {
   const slotted = candidates.filter(candidate => candidate.slot);
   const preferred = slotted.filter(candidate => candidate.slot!.inWindow === true);
-  const withSlot = preferred.length ? preferred : slotted;
+  const timed = preferred.length ? preferred : slotted;
+  const budget = preference?.maxPriceMinor ?? null;
+  const within = budget ? timed.filter(candidate => price(candidate.offer) <= budget) : timed;
+  const withSlot = within.length ? within : timed;
   if (!withSlot.length) return [];
+  const weigh = (base: Record<"soon" | "rating" | "price" | "distance", number>) => {
+    const key = preference?.priority;
+    if (!key || !(key in base) || base[key] === 0) return base;
+    const rest = Object.entries(base).filter(([k]) => k !== key);
+    const total = rest.reduce((sum, [, v]) => sum + v, 0);
+    return Object.fromEntries([[key, 0.6], ...rest.map(([k, v]) => [k, (v / total) * 0.4])]) as typeof base;
+  };
+  const plain = weigh({ soon: 0.45, rating: 0.3, price: 0.25, distance: 0 });
+  const geo = weigh({ soon: 0.4, rating: 0.25, price: 0.2, distance: 0.15 });
   const minPrice = Math.min(...withSlot.map(candidate => price(candidate.offer)));
   const hours = (slot: Slot) => Math.max(0, (Date.parse(slot.starts_at) - now) / 3_600_000);
   const meters = (candidate: Scored) => distances?.get(candidate.offer.provider_id)?.meters ?? null;
@@ -99,10 +117,10 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
     const soon = 1 - Math.min(hours(slot!), 72) / 72;
     const rating = offer.review_count > 0 && offer.rating ? Math.max(0, Math.min(1, (offer.rating - 3) / 2)) : 0.5;
     const cheap = minPrice / price(offer);
-    if (!useDistance) return soon * 0.45 + rating * 0.3 + cheap * 0.25;
+    if (!useDistance) return soon * plain.soon + rating * plain.rating + cheap * plain.price;
     const d = meters(candidate);
     const near = d == null ? 0.4 : 1 - Math.min(d, 20_000) / 20_000;
-    return soon * 0.4 + rating * 0.25 + cheap * 0.2 + near * 0.15;
+    return soon * geo.soon + rating * geo.rating + cheap * geo.price + near * geo.distance;
   };
   const sorted = [...withSlot].sort((a, b) => score(b) - score(a) || Date.parse(a.slot!.starts_at) - Date.parse(b.slot!.starts_at));
   const earliest = Math.min(...withSlot.map(candidate => Date.parse(candidate.slot!.starts_at)));
@@ -135,6 +153,7 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
       slot: { starts_at: slot!.starts_at, ends_at: slot!.ends_at },
       distance: distances?.get(offer.provider_id) ?? null,
       inWindow: slot!.inWindow ?? null,
+      overBudget: budget != null && price(offer) > budget,
       bookingHref: `/services/${encodeURIComponent(service.slug)}?${query}`,
       reasons: reasons.slice(0, 2),
     };
@@ -154,6 +173,8 @@ export async function findAssistantMatches(input: {
   findSlot: SlotFinder;
   /** Müşterinin konumu biliniyorsa ustalara uzaklık (gizlilik: yalnızca yuvarlı değer). */
   distancesFor?: (providerIds: string[]) => Promise<Distances>;
+  /** "ucuz olsun", "en iyi puanlı", "bütçem 1500" gibi tercihler (bkz. match-preference). */
+  preference?: MatchPreference;
   now?: number;
 }): Promise<{ districtId: string | null; matches: AssistantMatch[] }> {
   const district = resolveDistrict(input.catalog.districts, input.district);
@@ -164,7 +185,7 @@ export async function findAssistantMatches(input: {
     Promise.all(candidates.map(async candidate => ({ ...candidate, slot: await input.findSlot(candidate.offer.id, district.id).catch(() => null) }))),
     input.distancesFor ? input.distancesFor([...new Set(candidates.map(candidate => candidate.offer.provider_id))]).catch(() => undefined) : Promise.resolve(undefined),
   ]);
-  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now, 3, distances) };
+  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now, 3, distances, input.preference) };
 }
 
 const istDay = (ms: number) => istanbulDay(ms, 0);
