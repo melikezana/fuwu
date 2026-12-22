@@ -1,4 +1,4 @@
-import { matchOutOfScopeDomain, outOfScopeSummary, type OutOfScopeDomain } from "@/lib/ai/out-of-scope";
+import { matchOutOfScopeDomain, matchStrongOutOfScope, outOfScopeSummary, type OutOfScopeDomain } from "@/lib/ai/out-of-scope";
 import type { AssistantAnalysis, AssistantCategory } from "@/lib/ai/assistant-schema";
 import { matchPlaybook, playbookAnalysis } from "@/lib/ai/home-playbooks";
 
@@ -16,16 +16,16 @@ const normalize = (value: string) =>
     .replace(/\p{M}/gu, "");
 
 const turkishKeywords: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = [
-  ["electric", ["elektrik", "priz", "sigorta", "pano", "kablo", "lamba", "avize", "aydinlatma", "kacak akim", "salter", "anahtar yanmiyor", "isik"]],
-  ["plumbing", ["tesisat", "musluk", "batarya", "lavabo", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "klozet", "rezervuar", "sifon", "boru", "petek", "kalorifer", "radyator", "sofben", "su kacir", "su damli"]],
-  ["white_goods", ["klima", "kombi", "camasir makinesi", "bulasik makinesi", "buzdolabi", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator"]],
-  ["locksmith", ["kilit", "kilid", "anahtar", "kapida kaldim", "kapi acma", "cilingir", "barel", "kapi kilitli"]],
-  ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kir", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "kuf"]],
-  ["painting", ["boya", "badana", "duvar", "rotus", "alci", "tavan lekesi", "dokulme", "macun"]],
-  ["furniture", ["mobilya", "montaj", "duvara as", "dolap", "gardirop", "ikea", "kurulum", "raf", "masa kurulumu", "tv duvara"]],
+  ["electric", ["elektrik", "priz", "sigorta", "pano", "kablo", "lamba", "avize", "aydinlatma", "kacak akim", "salter", "anahtar yanmiyor", "isik", "zil", "diyafon", "interkom", "kapi otomatig", "hat cek", "ayri hat", "carpiyor", "ampul", "spot"]],
+  ["plumbing", ["tesisat", "muslu", "batarya", "lavabo", "evye", "gider", "tikan", "tikali", "su kacag", "sizinti", "damlat", "damliyo", "klozet", "rezervuar", "sifon", "boru", "petek", "kalorifer", "radyator", "su kacir", "su damli", "su geliyo", "su gelmiyo", "su az geli", "su basti", "su bast", "su var", "islandi", "islak", "su sayac", "hidrofor", "tuvalet", "akiyo", "siziyor", "su siz", "gaz sayac", "tisli"]],
+  ["white_goods", ["klima", "kombi", "sofben", "termosifon", "camasir makin", "bulasik", "buzdolab", "firin", "kurutma", "beyaz esya", "derin dondurucu", "aspirator", "davlumbaz", "ocak", "makine suyu", "makine calismiyo", "ankastre"]],
+  ["locksmith", ["kilit", "kilid", "anahtar", "kapida kaldim", "disarida kaldim", "kapi acma", "cilingir", "barel", "kapi kilitli", "eve giremiyorum", "kapi kapandi", "iceride kaldi"]],
+  ["cleaning", ["temizli", "temizle", "sildir", "hali", "koltuk", "kirli", "kirlen", "leke", "cam silme", "tasinma sonrasi", "insaat sonrasi", "sonrasi her yer toz", "her yer toz", "kuf", "rutubet", "yikama", "yikat"]],
+  ["painting", ["boya", "badana", "duvarda catlak", "duvar catla", "rotus", "alci", "tavan lekesi", "su lekesi", "sari leke", "boya dokul", "siva dokul", "alci dokul", "boya kabar", "macun", "catlak"]],
+  ["furniture", ["mobilya", "montaj", "duvara as", "duvara monte", "dolap", "gardirop", "ikea", "kurulum", "raf", "masa kurulumu", "tv duvara", "televizyon", "kornis", "ayna", "yatak", "baza"]],
   ["moving", ["nakliye", "tasima", "tasinma", "tasit", "tasinacak", "esya tasi", "evden eve", "koli"]],
-  ["pool_garden", ["havuz", "bahce", "cim", "agac", "budama", "sulama", "yaprak"]],
-  ["renovation", ["tadilat", "fayans", "seramik", "parke", "mutfak yenile", "banyo yenile", "yenilemek", "seramik yap", "kartonpiyer", "laminant"]],
+  ["pool_garden", ["havuz", "bahce", "cim", "agac", "budama", "budat", "sulama", "yaprak", "peyzaj"]],
+  ["renovation", ["tadilat", "fayans", "seramik", "parke", "mutfak yenile", "banyo yenile", "yenilemek", "seramik yap", "kartonpiyer", "laminant", "laminat", "zemin kapla", "zemin dose", "dosetmek", "gicird", "fayans"]],
 ];
 
 // Fuwi İngilizce, Arapça ve Rusça da konuşur: yapay zekâya ulaşılamadığında bu dillerde de doğru kategori ve
@@ -122,6 +122,13 @@ const issueByCategory: Record<AssistantCategory, string> = {
 // Kategoriler arasında geçen genel sözcükler (su, leke, koltuk, duvar) yerine
 // açıkça belirtilen işin amacına öncelik ver. Aciliyet ayrı kontrol edilir.
 function detectExplicitServiceIntent(haystack: string): AssistantCategory | null {
+  // Cihaz için hat/priz çektirme elektrik işidir ("klima için ayrı hat").
+  if (/(hat cek|ayri hat|ayri sigorta|priz cek|hat lazim|hat gerek|hat istiyor)/.test(haystack)) return "electric";
+  // Islak yüzeyden çarpılma elektrik acilidir, tesisat değil.
+  if (/(carpiyor|carpti|elektrik veriyor|karincalan)/.test(haystack)) return "electric";
+  // Kombi ve şofben cihaz servisi (FUWU: Klima & Beyaz Eşya); petek/kalorifer hattı tesisat kalır.
+  if (/\b(kombi|sofben|termosifon)\w*/.test(haystack)) return "white_goods";
+  if (/\b(saç|sac) boya/.test(haystack)) return "unknown";
   if (/\bklima\w*/.test(haystack) && /(damlat|su |sizint|bakim|kacir)/.test(haystack)) return "white_goods";
   if (/\b(televizyon\w*|tv)\b/.test(haystack) && /(duvar\w*|montaj)/.test(haystack) && /(as\w*|montaj|tak\w*)/.test(haystack)) return "furniture";
   if (/\b(koltuk|kanepe|mobilya)\w*/.test(haystack) && /(baska adrese|nakli\w*|tasit\w*|tasiy\w*|tasima\b)/.test(haystack)) return "moving";
@@ -140,7 +147,7 @@ function keywordHit(haystack: string, keyword: string) {
 }
 
 export function detectCategory(text: string): AssistantCategory {
-  const haystack = normalize(text);
+  const haystack = normalize(text).replace(/([a-z])(iyo|uyo)\b/g, "$1$2r");
   const explicitIntent = detectExplicitServiceIntent(haystack);
   if (explicitIntent) return explicitIntent;
   let best: AssistantCategory = "unknown";
@@ -152,16 +159,43 @@ export function detectCategory(text: string): AssistantCategory {
       bestScore = score;
     }
   }
-  return best;
+  if (best !== "unknown") return best;
+  // Yazım hatası toleransı: tek kelimelik Türkçe anahtar sözcüklere 1 harf mesafedeki sözcükler ("sigort", "elektrk", "klma").
+  return fuzzyCategory(haystack);
+}
+
+/** Levenshtein ≤ 1 (6+ harfli hedeflerde) ya da hedefin bir harfi eksik yazılmış hâli: ucuz ve deterministik. */
+function editDistanceAtMostOne(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+const fuzzyTargets: Array<[Exclude<AssistantCategory, "unknown">, string[]]> = turkishKeywords.map(([category, keywords]) => [category, keywords.filter(k => /^[a-z]+$/.test(k) && k.length >= 5)]);
+function fuzzyCategory(haystack: string): AssistantCategory {
+  const tokens = haystack.split(/[^a-z0-9]+/).filter(t => t.length >= 4);
+  for (const token of tokens) {
+    for (const [category, targets] of fuzzyTargets) {
+      if (targets.some(target => editDistanceAtMostOne(token, target) || (token.length >= 5 && target.startsWith(token.slice(0, -1)) && editDistanceAtMostOne(token, target.slice(0, token.length))))) return category;
+    }
+  }
+  return "unknown";
 }
 
 // Tek kelimeyle yakalanamayan acil durumlar: iki işaretin aynı mesajda birlikte geçmesi aranır.
 // Kaçırılan bir acil durum, gereksiz bir uyarıdan çok daha pahalıdır; kurallar bu yüzden geniş tutulur.
 const emergencyPatterns: RegExp[] = [
   /gaz\w*\s+(koku|kok|kacag|kacir|sizdir|sizinti)/,
-  /(koku|kokuyor)\w*.{0,30}\bgaz|\bgaz\w*.{0,30}(kokuyor|kokusu)/,
+  /(koku|kokuyor)\w*.{0,30}gaz\b|gaz\w*.{0,40}(kokuyor|kokusu|koku\b|tisliyor|tislama)/,
   /\balev(?!\s+alm)|tutustu|yangin/,
-  /(pano|sigorta|priz|kablo|kutu|kombi|ocak|cihaz|makine)\w*.{0,40}(yaniyor|yandi|duman|kivilcim|\beriyor)/,
+  /(pano|sigorta|priz|kablo|kutu|cihaz|makine|motor)\w*.{0,40}(yaniyor|yaniyo\b|yandi|duman|kivilcim|cizirti|\beriyo|yanik koku)/,
+  /(kombi|ocak|sofben|firin|buzdolabi|klima)\w*.{0,40}(duman|kivilcim|\balev(?!\s+alm)|patla|\beriyo|yanik koku|is kokusu|\byaniyo\w* (ve|,)? ?koku)/,
+  /(yanik|plastik) koku\w*.{0,40}(priz|pano|kablo|sigorta|anahtar|cihaz|makine|buzdolabi|firin|klima)/,
   /elektrik\w*\s+carp|carpti|carpildi/,
   /boru\w*\s+patla|su\w*\s+bas(ti|kini|iyor)/,
   /(tavan|duvar|balkon|kolon)\w*\s+(coktu|cokuyor|catirdi)/,
@@ -176,7 +210,11 @@ export function hasEmergencySignal(text: string) {
 
 /** Mesaj ev hizmeti değilse alanını döner; ev hizmeti sinyali veya acil durum varsa null. */
 export function detectOutOfScope(message: string): OutOfScopeDomain | null {
-  if (!message.trim() || hasEmergencySignal(message) || detectCategory(message) !== "unknown") return null;
+  if (!message.trim() || hasEmergencySignal(message)) return null;
+  // "Saç boyası", "araba lastiği" gibi ifadeler ev hizmeti anahtar kelimesi içerse de kapsam dışıdır.
+  const strong = matchStrongOutOfScope(message);
+  if (strong) return strong;
+  if (detectCategory(message) !== "unknown") return null;
   return matchOutOfScopeDomain(message);
 }
 

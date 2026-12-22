@@ -439,9 +439,11 @@ export function playbookAnalysis(playbook: HomePlaybook): AssistantAnalysis {
   };
 }
 
-/** Modele verilen kısa uzman notları: dayanak bilgisi, birebir kopyalanacak metin değil. */
+/**
+ * Modele verilen kısa uzman notları (sistem talimatında, sabit → önbelleklenir). Yalnızca başlık ve özet: adımlar ve
+ * kaçınılacaklar artık mesaja özel olarak bilgi tabanından (src/lib/ai/knowledge) kullanıcı turunda verilir; böylece
+ * her istekte ~12 bin karakter yerine ~4 bin karakter sabit metin gider.
+ */
 export function playbookPrompt() {
-  return homePlaybooks
-    .map(playbook => `- ${playbook.issue} [${playbook.category}]: ${playbook.summary} Güvenli adımlar: ${playbook.steps.join(" ")}${playbook.avoid.length ? ` Kaçın: ${playbook.avoid.join(" ")}` : ""}`)
-    .join("\n");
+  return homePlaybooks.map(playbook => `- ${playbook.issue} [${playbook.category}]: ${playbook.summary}`).join("\n");
 }

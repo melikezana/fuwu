@@ -187,6 +187,20 @@ export async function trustChecks(db, checks) {
  await as('postgres');assert.equal(await scalar("select count(*) from storage.buckets where id='order-extra-photos' and public=false"),'1','extra photo bucket is private');
  assert.equal(Number(await scalar("select count(*) from pg_policies where schemaname='storage' and tablename='objects' and qual ilike '%order-extra-photos%'")),0,'no client storage policy: photos only via signed URLs from the server');
  checks.push('Extra AI review: review/flag/photo columns are server-only, readable by the order parties, never alter the payable total; photo bucket private with no client policy');
+ // Fuwi geri bildirimi (20261222100000): istemci yazamaz, admin okur/düzeltir, özet RPC yalnızca admin; tabloda mesaj metni sütunu yok.
+ await as('authenticated',customer);await fails("insert into ai_feedback (user_id,verdict,detected_category) values ($1,'down','plumbing')",[customer],/permission denied|violates row-level security/);
+ await as('anon');await fails("insert into ai_feedback (verdict,detected_category) values ('up','plumbing')",[],/permission denied|violates row-level security/);
+ await as('service_role');const fb=await scalar("insert into ai_feedback (user_id,verdict,reason,detected_category,risk_level,knowledge_refs,prompt_version) values ($1,'down','yanlis_kategori','plumbing','LOW','{drain-clog}','test') returning id",[customer]);
+ await as('authenticated',customer);assert.equal(Number(await scalar('select count(*) from ai_feedback where id=$1',[fb])),0,'customer cannot read feedback rows');
+ await fails("select admin_ai_feedback_summary(30)",[],/forbidden/);
+ await as('authenticated',admin);assert.equal(Number(await scalar('select count(*) from ai_feedback where id=$1',[fb])),1,'admin reads feedback');
+ const summary=JSON.parse(await scalar('select admin_ai_feedback_summary(30)::text'));assert.ok(Number(summary.down)>=1 && Number(summary.pending_review)>=1,'summary counts the new down vote');
+ assert.ok(Number(await scalar('select count(*) from admin_ai_feedback_queue(10)'))>=1,'queue lists new down votes');
+ await db.query("update ai_feedback set corrected_category='white_goods',review_status='accepted',reviewed_by=$2,reviewed_at=now() where id=$1",[fb,admin]);
+ await fails("update ai_feedback set verdict='up' where id=$1",[fb],/permission denied/);
+ assert.equal(await scalar('select review_status from ai_feedback where id=$1',[fb]),'accepted');
+ assert.equal(Number(await scalar("select count(*) from information_schema.columns where table_name='ai_feedback' and column_name in ('message','text','user_input')")),0,'feedback table stores no message text');
+ checks.push('AI feedback: server-only insert, admin-only read/review (only review columns updatable), admin-only summary/queue RPCs, no message text column');
  checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
  await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);

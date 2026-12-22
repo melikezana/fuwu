@@ -80,7 +80,7 @@ export const fuwuFacts: Fact[] = [
     id: "payment",
     topic: "Ödeme",
     answer: pay => pay.how,
-    patterns: [/\bodeme(yi|ler)?\b/, /\bode(r|yecegim|yecek|nir|meli)\w*\b.{0,20}(nasil|ne zaman|kime|nereye)/, /(nasil|ne zaman|kime).{0,15}\bode/, /(kredi karti|kart(la|i)?|nakit|iban|havale|eft|taksit|pesin)\w*.{0,25}(gecer|kabul|olur|var mi|odeyebilir|ode|mi)/, /parayi (kime|ne zaman|nasil)/],
+    patterns: [/\bodeme(yi|ler)?\b/, /\bode(r|yecegim|yecek|nir|meli)\w*\b.{0,20}(nasil|ne zaman|kime|nereye)/, /(nasil|ne zaman|kime).{0,15}\bode/, /(kredi karti|kart(la|i)?|nakit|iban|havale|eft|taksit|pesin)\w*.{0,25}(gecer|kabul|olur|var mi|odeyebilir|ode|mi)/, /parayi (kime|ne zaman|nasil)/, /kapida mi (ode|odu|odeyecegim)|kapida (odeme|odenir|oduyorum)|odem\w* nasil (oluyor|olacak|yapiliyor)/],
   },
   {
     id: "extra-work",
@@ -99,7 +99,7 @@ export const fuwuFacts: Fact[] = [
     topic: "Kapı kodu",
     answer: () => "Kapı kodu, ustanın gerçekten yanında olduğunu doğrular. Usta kapıya gelip kayıtlı telefonunda Face ID ile onay verir; ikinizin konumu yan yana görününce 6 haneli kod sipariş ekranında kendiliğinden çıkar. Konum çalışmıyorsa sipariş ekranında “Konum çalışmıyor mu?” → “Usta yanımda, kodu göster”e dokun. Kodu yalnızca usta yanındayken söyle; hizmet bu kodla başlar.",
     action: ordersAction,
-    patterns: [/kapi kod|teslim kod|baslama kod|(6|alti) haneli/, /\bkod(u)?\b.{0,20}(gelmedi|cikmadi|nerede|gorunmuyor|nedir|ne ise|neden|niye|kime|soyle)/],
+    patterns: [/kapi kod|teslim kod|baslama kod|(6|alti) haneli/, /\bkod(u)?\b.{0,20}(gelmedi|cikmadi|nerede|gorunmuyor|nedir|ne ise|neden|niye|kime|soyle)/, /usta gelince (ne yap|ne olacak|kod)|kod mu verecegim|kodu mu verecegim/],
   },
   {
     id: "account",

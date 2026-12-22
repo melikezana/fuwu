@@ -25,6 +25,7 @@ import { resizeImage } from "@/components/ai/ImageUploader";
 import { useSpeaker } from "@/lib/hooks/useSpeaker";
 import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
 import { FuwiDot, RevealText } from "@/components/fuwi/FuwiDot";
+import { FuwiFeedback, type FeedbackMeta } from "@/components/fuwi/FuwiFeedback";
 import { PROVIDER_APPLICATION_NOTICE } from "@/lib/legal/notices";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { addThisDevice, faceSupported } from "@/lib/trust/passkey-client";
@@ -45,8 +46,9 @@ import { sanitizePhone } from "@/lib/validations/phone";
 type Option = { id: string; name: string };
 type Signed = Extract<UstaState, { signedIn: true }>;
 type AnalyzeBody = {
-  analysis?: { summary?: string; likelyIssue?: string; urgency?: string; emergencyMessage?: string | null; followUpQuestions?: string[]; safeFirstSteps?: string[] };
+  analysis?: { summary?: string; likelyIssue?: string; urgency?: string; category?: string; riskLevel?: string | null; knowledgeRefs?: string[]; emergencyMessage?: string | null; followUpQuestions?: string[]; safeFirstSteps?: string[] };
   degraded?: boolean;
+  conversationId?: string | null;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
   services?: { id: string; name: string; href: string; startingPriceMinor: number | null; offerCount?: number }[];
@@ -58,6 +60,7 @@ type Turn =
   | { id: number; kind: "emergency"; text: string }
   | { id: number; kind: "result"; title: string; best: Match; others: Match[] }
   | { id: number; kind: "services"; title: string; services: NonNullable<AnalyzeBody["services"]> }
+  | { id: number; kind: "feedback"; meta: FeedbackMeta }
   | { id: number; kind: "ask-district"; purpose: "usta" }
   | { id: number; kind: "ask-location" }
   | { id: number; kind: "ask-category" }
@@ -302,6 +305,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const rawIssue = (analysis.likelyIssue || "").replace(/[.\s]+$/, "");
       // Yapay zekâ geçici olarak yokken kalıp etiket yerine doğal bir giriş cümlesi kurulur.
       const issue = rawIssue && body.degraded ? t.understood(rawIssue) : rawIssue;
+      // Geri bildirim yalnızca arıza analizi dönen turlarda istenir (platform cevabı ve yönlendirmelerde değil).
+      const feedback: FeedbackMeta | null = analysis.category ? { category: analysis.category, riskLevel: analysis.riskLevel ?? null, knowledgeRefs: analysis.knowledgeRefs ?? [], degraded: Boolean(body.degraded), conversationId: body.conversationId ?? null, locale } : null;
       if (matches.length) { setExpanded(null); push({ kind: "result", title: issue ? `${issue}. ${t.bestReady}` : t.bestReady, best: matches[0], others: matches.slice(1) }); }
       else if (body.services?.length) {
         // Hizmet sayfası ilçeyi yeniden sormasın: bağlantılar seçili ilçeyle açılır.
@@ -312,6 +317,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         if (!anyPro && services[0]) push({ kind: "text", text: t.askUsText, link: { href: `/iletisim?konu=${encodeURIComponent(t.askUsTopic(services[0].name, district))}`, label: t.askUs } });
       }
       else say(analysis.followUpQuestions?.[0] || analysis.summary || t.followUp);
+      if (feedback && locale === "tr") push({ kind: "feedback", meta: feedback });
     } catch {
       say(t.offline);
     } finally {
@@ -719,6 +725,8 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
       return <p className="fuwi-bubble is-user" dir="auto">{turn.text}</p>;
     case "text":
       return <div className="fuwi-line"><p dir="auto"><RevealText text={turn.text} /></p>{turn.link && <Link className="fuwi-link" href={turn.link.href}>{turn.link.label} <ArrowRight size={16} aria-hidden /></Link>}</div>;
+    case "feedback":
+      return <FuwiFeedback meta={turn.meta} />;
     case "emergency":
       // Doğal gaz kokusunda doğru numara 187'dir (metin de onu söyler); 112 yine ikinci seçenek olarak durur.
       return <div className="fuwi-emergency" role="alert"><p>{turn.text}</p>{/\b187\b/.test(turn.text) && <a href="tel:187"><Phone size={18} aria-hidden /> {t.call187}</a>}<a href="tel:112" className={/\b187\b/.test(turn.text) ? "is-secondary" : undefined}><Phone size={18} aria-hidden /> {t.call112}</a></div>;

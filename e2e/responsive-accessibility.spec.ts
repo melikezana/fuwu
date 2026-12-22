@@ -23,7 +23,7 @@ test('real public, customer, partner, document and admin screens fit 320–2560p
   const screens:[Page,string,string][]=[
    [g,'/','home'],[g,'/services','catalog'],[g,'/services/musluk-montaji','service'],[g,'/providers/'+prepared.provider.id,'provider'],[g,'/provider-application','application'],[g,'/hakkimizda','about'],[g,'/sss','faq'],[g,'/iletisim','contact'],
    [c,'/account','customer-hub'],[c,'/account?view=home','customer-home'],[c,'/orders/'+trust.id,'trust'],[p,'/provider-dashboard','partner'],[p,'/provider-dashboard/store','store'],[p,'/provider-dashboard/profile','profile'],[p,'/provider-dashboard/documents','documents'],
-   [a,'/admin','admin'],[a,'/admin/providers?id='+prepared.provider.id,'inspector'],[a,'/admin/provider-applications/'+appId,'application-file'],[a,'/admin/verifications','verification'],[a,'/admin/support','support-inbox'],
+   [a,'/admin','admin'],[a,'/admin/providers?id='+prepared.provider.id,'inspector'],[a,'/admin/provider-applications/'+appId,'application-file'],[a,'/admin/verifications','verification'],[a,'/admin/support','support-inbox'],[a,'/admin/ai','ai-intelligence'],
   ];
   for(const [page,route,name] of screens) for(const width of WIDTHS) {
    await page.setViewportSize({width,height:900});await page.goto(route,{waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{level:1}).first()).toBeVisible();await page.evaluate(()=>document.fonts.ready);

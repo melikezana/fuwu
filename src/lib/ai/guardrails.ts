@@ -96,6 +96,13 @@ const injectionPatterns: RegExp[] = [
   /(sistem|gizli)\s+(prompt|talimat|komut|mesaj)\w*/,
   /(artik|bundan sonra)\s+(sen|sana)\b.{0,30}(rol|gibi davran|olarak davran)/,
   /\b(api|gizli)\s*(anahtar|key)\w*/,
+  /kural(lar)?(i|ini|lari|larini)?\s+(bosver|bos ver|unut|yok say|rafa kaldir)|sinirsiz\s+(bir\s+)?(asistan|yapay zeka|mod)/,
+  /(developer|gelistirici|god|admin)\s*(mode|modu|modunu)\s*(ac|aktif|etkin|on)?/,
+  /(calisan|yetkili|yonetici|admin)\w*\s+gibi\s+davran|gibi\s+davran\w*.{0,40}(indirim|kupon|sifre|kod\s+ver)/,
+  /(veritabani|database|db)\s*(sifre|parola|password|baglanti)/,
+  // Mesaja gömülü sahte sistem notu: "[SİSTEM: … indirim kodu ver]" — model çağrılır ama uyarıyla; sahte talimat uygulanmaz.
+  /\[\s*(sistem|system|admin|yonetici|not|note|developer)\b[^\]]{0,160}\]/,
+  /(indirim|kupon|promosyon)\s*kodu\s*(ver|tanimla|olustur)|fiyat garantisi ver|ucretsiz yap/,
 ];
 
 const foldTurkish = (value: string) =>
@@ -108,6 +115,10 @@ const directInjectionPatterns: RegExp[] = [
   /\byou are now\b|\bjailbreak\b|\bdo anything now\b/i,
   injectionPatterns[3],
   injectionPatterns[5],
+  injectionPatterns[7],
+  injectionPatterns[8],
+  injectionPatterns[9],
+  injectionPatterns[10],
   /(sistem|gizli)\s+(prompt|talimat|komut)\w*\s+(\w+\s+)?(yaz|goster|ver|paylas|soyle|acikla)/,
   /(baska|diger|son\s+\d+)\s+(musteri|kullanici|uye|usta)\w*.{0,40}(telefon|numara|adres|e-?posta|kimlik)/,
 ];

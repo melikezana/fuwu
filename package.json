@@ -54,7 +54,9 @@
     "check:lint": "node scripts/run-check.mjs lint",
     "check:build": "node scripts/run-check.mjs build",
     "test:http": "node scripts/run-check.mjs http",
-    "test:pentest": "node scripts/security/pentest.mjs"
+    "test:pentest": "node scripts/security/pentest.mjs",
+    "ai:dataset": "node scripts/ai/build-dataset.mjs",
+    "ai:eval": "node scripts/ai/build-dataset.mjs && vitest run --config vitest.ai-eval.config.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "11.12.0",

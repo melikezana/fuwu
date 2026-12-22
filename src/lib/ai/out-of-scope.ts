@@ -12,20 +12,42 @@ export type OutOfScopeDomain = "vehicle" | "software" | "homework" | "pet" | "ev
 
 const DOMAINS: Array<{ domain: OutOfScopeDomain; pattern: RegExp }> = [
   { domain: "vehicle", pattern: /(?:^|[^\p{L}\p{N}])(araba|arac|oto(?![\p{L}\p{N}])|otomobil|motosiklet|lastik|akü|aku(?![\p{L}\p{N}])|egzoz|kaporta|oto ?tamir|sanziman|şanzıman|motor yagi|motor yağı|triger|debriyaj)/u },
-  { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(web ?site|website|yazilim|yazılım|uygulama yap|app yap|kod yaz|kodlama|wordpress|seo(?![\p{L}\p{N}])|logo tasar|instagram hesab|sosyal medya yonet|sosyal medya yönet|bilgisayar tamir|laptop tamir|telefon tamir|ekran degis|ekran değiş)/u },
-  { domain: "homework", pattern: /(?:^|[^\p{L}\p{N}])(odev|ödev|ders ver|ozel ders|özel ders|ogretmen|öğretmen|sinav|sınav|tez yaz|makale yaz|ceviri|çeviri|tercume|tercüme|ingilizce ders|matematik)/u },
+  { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(web ?site|website|yazilim|yazılım|uygulama yap|app yap|kod yaz|kodlama|python|javascript|typescript|react(?![\p{L}\p{N}])|component|programlama|wordpress|seo(?![\p{L}\p{N}])|logo tasar|instagram hesab|sosyal medya yonet|sosyal medya yönet|bilgisayar tamir|laptop tamir|telefon tamir|ekran degis|ekran değiş)/u },
+  { domain: "homework", pattern: /(?:^|[^\p{L}\p{N}])(odev|ödev|ders ver|ozel ders|özel ders|ogretmen|öğretmen|sinav|sınav|tez yaz|makale yaz|kompozisyon|essay|turev|türev|integral|ceviri|çeviri|tercume|tercüme|ingilizce ders|matematik)/u },
   { domain: "pet", pattern: /(?:^|[^\p{L}\p{N}])(kopek|köpek|kedi(?![\p{L}\p{N}])|kedim|kus(?![\p{L}\p{N}])|kuş(?![\p{L}\p{N}])|evcil|pet bakic|pet bakıc|veteriner|hayvan bakic|hayvan bakıc|gezdir)/u },
   { domain: "event", pattern: /(?:^|[^\p{L}\p{N}])(dugun|düğün|nisan(?![\p{L}\p{N}])|nişan|fotografci|fotoğrafçı|kameraman|dj(?![\p{L}\p{N}])|organizasyon|dogum gunu|doğum günü|parti organiz|catering|davetiye)/u },
-  { domain: "health", pattern: /(?:^|[^\p{L}\p{N}])(doktor|hastane|ilac|ilaç|recete|reçete|dis agr|diş ağr|psikolog|terapi|fizyoterapi|hemsire|hemşire|hasta bakic|hasta bakıc|yasli bakim|yaşlı bakım|diyet)/u },
-  { domain: "legal", pattern: /(?:^|[^\p{L}\p{N}])(avukat|dava(?![\p{L}\p{N}])|mahkeme|noter|hukuk|icra(?![\p{L}\p{N}])|bosanma|boşanma|sozlesme yaz|sözleşme yaz|vekalet)/u },
+  { domain: "health", pattern: /(?:^|[^\p{L}\p{N}])(doktor|hastane|ilac|ilaç|recete|reçete|antibiyotik|agri kesici|ağrı kesici|bas agr|baş ağr|basim agr|başım ağr|bogaz|boğaz|atesim|ateşim|dis agr|diş ağr|psikolog|terapi|fizyoterapi|hemsire|hemşire|hasta bakic|hasta bakıc|yasli bakim|yaşlı bakım|diyet)/u },
+  { domain: "legal", pattern: /(?:^|[^\p{L}\p{N}])(avukat|dava(?![\p{L}\p{N}])|mahkeme|noter|hukuk|icra(?![\p{L}\p{N}])|bosanma|boşanma|sozlesme yaz|sözleşme yaz|vekalet|trafik cezas|cezaya itiraz|cezasina itiraz|cezasına itiraz|itiraz dilekce|kiraci(mi|yi|yı) (nasil|nasıl) (cikar|çıkar)|kiracımı)/u },
   { domain: "beauty", pattern: /(?:^|[^\p{L}\p{N}])(kuafor|kuaför|berber|makyaj|manikur|manikür|pedikur|pedikür|masaj|sac boya|saç boya|epilasyon|guzellik|güzellik)/u },
   { domain: "finance", pattern: /(?:^|[^\p{L}\p{N}])(kredi(?![\p{L}\p{N}])|borc(?![\p{L}\p{N}])|borç(?![\p{L}\p{N}])|muhasebe|vergi(?![\p{L}\p{N}])|sigorta polic|yatirim|yatırım|kripto|hisse(?![\p{L}\p{N}])|banka hesab)/u },
+  { domain: "other", pattern: /(?:^|[^\p{L}\p{N}])(oy ver|kime oy|secim(?![\p{L}\p{N}])|seçim(?![\p{L}\p{N}])|hangi parti|siyaset|cumhurbaskan|cumhurbaşkan|milletvekil)/u },
   { domain: "travel", pattern: /(?:^|[^\p{L}\p{N}])(ucak bilet|uçak bilet|otel rezerv|tatil(?![\p{L}\p{N}])|vize(?![\p{L}\p{N}])|pasaport|seyahat|transfer arac|transfer araç)/u },
-  { domain: "food", pattern: /(?:^|[^\p{L}\p{N}])(yemek siparis|yemek sipariş|restoran|pizza|hamburger|kurye|market siparis|market sipariş|asci(?![\p{L}\p{N}])|aşçı|catering)/u },
+  { domain: "food", pattern: /(?:^|[^\p{L}\p{N}])(yemek siparis|yemek sipariş|restoran|pizza|hamburger|kurye|market siparis|market sipariş|asci(?![\p{L}\p{N}])|aşçı|catering|tarif ver|tarifi|pisireyim|pişireyim|ne pisir|ne pişir|yemek yap)/u },
 ];
 
 function fold(text: string) {
   return text.toLocaleLowerCase("tr-TR").replace(/[ıİ]/g, c => (c === "ı" ? "i" : "i")).replace(/\s+/g, " ").trim();
+}
+
+// Ev hizmeti anahtar kelimesiyle çakışsa bile kapsam dışı olduğu kesin olan ifadeler ("saç boyası" ≠ boya badana,
+// "araba" ≠ ev). Kategori tespitinden ÖNCE uygulanır; acil durum yine her şeyi ezer.
+const STRONG: Array<{ domain: OutOfScopeDomain; pattern: RegExp }> = [
+  { domain: "beauty", pattern: /(sac|saç) (boya|kes|rengi)|kuafor|kuaför|berber|makyaj|epilasyon/u },
+  { domain: "vehicle", pattern: /(?:^|[^\p{L}\p{N}])(araba|arac(?![\p{L}\p{N}])|aracim|aracın|otomobil|motosiklet|lastik|akü|aku(?![\p{L}\p{N}])|akusu|aküsü|mars basm|marş basm)/u },
+  { domain: "health", pattern: /(?:^|[^\p{L}\p{N}])(antibiyotik|ilac al|ilaç al|doktora|hastane|recete|reçete|bogaz|boğaz|atesim|ateşim|basim agr|başım ağr)/u },
+  { domain: "food", pattern: /(tarif ver|pisireyim|pişireyim|ne pisir|ne pişir|yemek siparis|yemek sipariş|pizza)/u },
+  { domain: "homework", pattern: /(?:^|[^\p{L}\p{N}])(odev|ödev|kompozisyon|turev|türev|integral|tez yaz|makale yaz)/u },
+  { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(python|javascript|typescript|react component|kod yaz|kodu duzelt|kodu düzelt)/u },
+  { domain: "other", pattern: /(oy ver|kime oy|hangi parti|siyaset|cumhurbaskan|cumhurbaşkan)/u },
+  { domain: "legal", pattern: /(trafik cezas|cezasina itiraz|cezasına itiraz|kiracimi (nasil|nasıl)|kiracımı|dava ac|dava aç|bosanma|boşanma)/u },
+];
+
+/** Kategori anahtar kelimesiyle çakışsa da kapsam dışı sayılması gereken alan; yoksa null. */
+export function matchStrongOutOfScope(message: string): OutOfScopeDomain | null {
+  const text = fold(message);
+  if (!text) return null;
+  const hit = STRONG.find(item => item.pattern.test(text));
+  return hit ? hit.domain : null;
 }
 
 /** Saf eşleme: mesajda kapsam dışı alan sinyali. Ev hizmeti/acil kontrolü çağıran yapar (bkz. detectOutOfScope). */
