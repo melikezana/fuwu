@@ -74,3 +74,7 @@ next-env.d.ts
 
 # Kalite kapısı çıktıları (CI kanıt olarak yükler; depoya girmez)
 artifacts/qa/
+
+# Fuwi değerlendirme çıktıları (rapor docs/ai/AI_EVALUATION_REPORT.md içinde)
+artifacts/ai-eval/
+datasets/fuwi/generated/

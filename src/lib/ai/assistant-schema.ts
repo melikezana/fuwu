@@ -31,6 +31,12 @@ export type AssistantAnalysis = {
   emergencyMessage: string | null;
   followUpQuestions: string[];
   providerSearchRecommended: boolean;
+  /** Sunucuda kurallarla belirlenir (modelden istenmez): LOW | MODERATE | HIGH | CRITICAL. */
+  riskLevel?: "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+  /** CRITICAL'de satın alma akışından önce gösterilen uyarı. */
+  emergencyWarning?: string | null;
+  /** Cevaba dayanak olan bilgi tabanı kayıt kimlikleri (şeffaflık ve değerlendirme için). */
+  knowledgeRefs?: string[];
 };
 
 export type RecommendedProvider = {

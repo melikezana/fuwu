@@ -158,3 +158,9 @@
 .fuwi-presence.is-live:hover { border-color: var(--fuwu-orange); }
 .fuwi-presence.is-live:focus-visible { outline: 3px solid var(--fuwu-navy); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .fuwi-dot, .fuwi-dot[data-state] { animation: none; transition: none; transform: none; } .fuwi-dot[data-state="thinking"] { opacity: 0.8; } }
+
+/* Geri bildirim: tek satır, küçük çipler; cevabın altında sessizce durur */
+.fuwi-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -6px 0 4px; font-size: 13px; color: var(--fuwu-muted); }
+.fuwi-feedback button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--fuwu-border); border-radius: 16px; background: #fff; color: var(--fuwu-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.fuwi-feedback button:hover { border-color: var(--fuwu-navy); }
+.fuwi-feedback.is-done { margin-top: -4px; }

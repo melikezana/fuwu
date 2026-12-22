@@ -51,6 +51,8 @@ jobs:
       - run: npm run check:backend
       - run: npm run check:lint
       - run: npm run test:unit
+      # Fuwi kural katmanı değerlendirmesi: kategori/kritik risk/kapsam/enjeksiyon gerileme kapıları (modelsiz, deterministik)
+      - run: npm run ai:eval
       - run: npm run test:unit:coverage
       - run: npm run test:integration
       - run: npm run test:mock

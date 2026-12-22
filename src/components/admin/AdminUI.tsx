@@ -3,6 +3,7 @@ import { Suspense, type ComponentType, type ReactNode } from "react";
 import {
   AlertTriangle,
   Bell,
+  Sparkles,
   ClipboardList,
   CreditCard,
   FileCheck,
@@ -24,6 +25,7 @@ import { AdminNav, AdminNavView } from "@/components/admin/AdminNav";
 export { AdminActionButton, adminActionIcons } from "@/components/admin/AdminActions";
 
 type AdminNavKey =
+  | "ai"
   | "marketplace"
   | "dashboard"
   | "users"
@@ -64,7 +66,7 @@ type AdminSummaryCardProps = {
   href: string;
   icon: IconComponent;
   label: string;
-  value: number;
+  value: number | string;
 };
 
 type AdminEmptyStateProps = {
@@ -165,8 +167,8 @@ const allAdminNavItems: Array<{
   },
 ];
 
-const primaryAdminKeys = ["setup", "dashboard", "applications", "providers", "catalog", "support", "interest", "verifications", "health", "audit", "investor"];
-const adminNavItems = [...allAdminNavItems, { href: "/admin/interest", icon: Users, key: "interest" as const, label: "Müşteri İlgisi" }, { href: "/admin/marketplace?view=health", icon: ShieldAlert, key: "health" as const, label: "Sistem Sağlığı" }, { href: "/admin/setup", icon: ClipboardList, key: "setup" as const, label: "Kurulum Durumu" }, { href: "/admin/investor", icon: LineChart, key: "investor" as const, label: "Yatırımcı Görünümü" }].sort((a,b) => { const x = primaryAdminKeys.indexOf(a.key), y = primaryAdminKeys.indexOf(b.key); return (x < 0 ? 100 : x) - (y < 0 ? 100 : y); });
+const primaryAdminKeys = ["setup", "dashboard", "applications", "providers", "catalog", "support", "interest", "verifications", "health", "ai", "audit", "investor"];
+const adminNavItems = [...allAdminNavItems, { href: "/admin/interest", icon: Users, key: "interest" as const, label: "Müşteri İlgisi" }, { href: "/admin/marketplace?view=health", icon: ShieldAlert, key: "health" as const, label: "Sistem Sağlığı" }, { href: "/admin/setup", icon: ClipboardList, key: "setup" as const, label: "Kurulum Durumu" }, { href: "/admin/ai", icon: Sparkles, key: "ai" as const, label: "Yapay Zekâ" }, { href: "/admin/investor", icon: LineChart, key: "investor" as const, label: "Yatırımcı Görünümü" }].sort((a,b) => { const x = primaryAdminKeys.indexOf(a.key), y = primaryAdminKeys.indexOf(b.key); return (x < 0 ? 100 : x) - (y < 0 ? 100 : y); });
 export const adminQuickNavItems = adminNavItems.filter(item => ["marketplace", "providers", "applications", "catalog"].includes(item.key));
 
 
