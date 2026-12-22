@@ -42,3 +42,10 @@ Her kategori `sources` taşır: başlık, (varsa) adres, erişim tarihi, güveni
 1. Yeni kayıt: tüm zorunlu alanlar; unit test (`tests/unit/fuwi-knowledge-base.test.ts`) içerik kurallarını doğrular (fiyat rakamı yok, tehlikeli talimat yok, CRITICAL → emergency).
 2. Her değişiklikte `KNOWLEDGE_VERSION` ve `FUWI_PROMPT_VERSION` artar; `npm run ai:eval` çalıştırılır; rapor commit'e girer.
 3. Eskiyen bilgi: kaynak `accessed` tarihi 12 ayı geçen kategoriler admin panelinde uyarı adayıdır (yapılacak).
+
+## Küçük işler (23 Aralık)
+
+`src/lib/ai/small-jobs.ts` — bilgi tabanının "kendin yapabilirsin" katmanı. 9 kayıt: bulb, showerhead, combi-topup,
+washer-intake, fridge-noise, radiator-bleed, slow-drain, door-squeak, high-bill. Her kayıtta `unless` (riskli belirti
+varsa devre dışı) ve `callPro` (ustaya ne zaman bırakmalı) zorunludur. Kaynak: üretici kılavuzları ve FUWU güven ilkesi;
+hiçbir kayıt pano, gaz, cihaz içi ya da yüksekte çalışma içermez.

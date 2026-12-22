@@ -1,3 +1,4 @@
+import { matchSmallJob } from "@/lib/ai/small-jobs";
 import { detectCategory, detectOutOfScope, hasEmergencySignal } from "@/lib/ai/fallback-analysis";
 import { detectPromptInjection, isDirectInjectionAttempt } from "@/lib/ai/guardrails";
 import { isPlatformQuestion } from "@/lib/ai/fuwu-knowledge";
@@ -27,6 +28,9 @@ export function ruleDecision(message: string, categoryHint: AssistantCategory | 
   const emergency = hasEmergencySignal(message) || knowledgeEmergency(message);
   if (!emergency && isPlatformQuestion(message)) return { branch: "platform", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
   if (!emergency && detectOutOfScope(message)) return { branch: "out_of_scope", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
+  const small = matchSmallJob(message);
+  // Küçük iş: risk LOW, usta zorunlu değil; ilgili bilgi tabanı kaydı da dayanak olarak taşınır.
+  if (!emergency && small) return { branch: "analysis", injectionSuspected, category: small.category, urgency: "low", riskLevel: "LOW", knowledgeRefs: [`small:${small.id}`, ...retrieveKnowledge(message, small.category).map(r => r.fault.id)] };
   const category = categoryHint && categoryHint !== "unknown" ? categoryHint : detectCategory(message);
   const retrieved = retrieveKnowledge(message, category);
   const urgency: AssistantUrgency = emergency ? "emergency" : retrieved[0]?.fault.risk === "HIGH" ? "high" : retrieved[0]?.fault.risk === "MODERATE" ? "medium" : "low";

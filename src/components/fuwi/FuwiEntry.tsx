@@ -54,11 +54,22 @@ type AnalyzeBody = {
   services?: { id: string; name: string; href: string; startingPriceMinor: number | null; offerCount?: number }[];
 };
 type Match = AssistantMatch & { when: string };
+type SortKey = "soon" | "price" | "distance" | "rating";
+/** Sonuç kartındaki sıralama çipleri: sunucu sırası "soon" varsayılır; diğerleri istemcide yeniden sıralar (veri aynı, uydurma yok). */
+function sortMatches(list: Match[], key: SortKey): Match[] {
+  const by: Record<SortKey, (a: Match, b: Match) => number> = {
+    soon: (a, b) => Date.parse(a.slot?.starts_at ?? "") - Date.parse(b.slot?.starts_at ?? ""),
+    price: (a, b) => a.priceMinor - b.priceMinor,
+    distance: (a, b) => (a.distance?.meters ?? Number.MAX_SAFE_INTEGER) - (b.distance?.meters ?? Number.MAX_SAFE_INTEGER),
+    rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviewCount - a.reviewCount,
+  };
+  return [...list].sort(by[key]);
+}
 type Turn =
   | { id: number; kind: "user"; text: string }
   | { id: number; kind: "text"; text: string; link?: { href: string; label: string } }
   | { id: number; kind: "emergency"; text: string }
-  | { id: number; kind: "result"; title: string; best: Match; others: Match[] }
+  | { id: number; kind: "result"; title: string; best: Match; others: Match[]; sort?: SortKey }
   | { id: number; kind: "services"; title: string; services: NonNullable<AnalyzeBody["services"]> }
   | { id: number; kind: "feedback"; meta: FeedbackMeta }
   | { id: number; kind: "ask-district"; purpose: "usta" }
@@ -633,7 +644,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       <div className="fuwi-log" ref={log} role="log" aria-live="polite" aria-busy={busy}>
         {turns.map(turn => (
           <TurnView key={turn.id} turn={turn} districts={districts} categories={categories} busy={busy} t={t} locale={locale}
-            expanded={expanded === turn.id} onToggleMore={() => setExpanded(current => (current === turn.id ? null : turn.id))}
+            expanded={expanded === turn.id} onToggleMore={() => setExpanded(current => (current === turn.id ? null : turn.id))} onSort={key => setTurns(current => current.map(item => (item.id === turn.id && item.kind === "result" ? { ...item, sort: key } : item)))}
             locating={locating} locError={locError} onLocate={() => void shareLocation()} onPickDistrict={chooseDistrict}
             onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
             onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }}
@@ -713,9 +724,9 @@ function LocationPicker({ t, districts, locating, error, onLocate, onPick }: {
   );
 }
 
-function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate , payOptions}: {
+function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, onSort, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate , payOptions}: {
   turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
-  expanded: boolean; onToggleMore: () => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
+  expanded: boolean; onToggleMore: () => void; onSort: (key: SortKey) => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
   onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
   onBook: (match: Match) => void; order: OrderForm | null; onOrderChange: (patch: Partial<Omit<OrderForm, "match">>) => void; onOrderGo: () => void; onOrderLocate: () => void; payOptions: PayOptions;
 }) {
@@ -786,12 +797,22 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
       );
     }
     case "result": {
-      const best = turn.best;
+      const all = [turn.best, ...turn.others];
+      const sorted = turn.sort ? sortMatches(all, turn.sort) : all;
+      const best = sorted[0];
+      const others = sorted.slice(1);
       const change = changeHref(best.bookingHref);
+      const sortKeys: SortKey[] = ["soon", "price", ...(all.some(match => match.distance) ? ["distance" as const] : []), ...(all.some(match => match.rating) ? ["rating" as const] : [])];
       return (
         <div className="fuwi-result">
           <h2>{turn.title}</h2>
           {best.inWindow === false ? <p className="fuwi-window-note">{t.voice.windowMissed}</p> : null}
+          {all.length > 1 && (
+            <div className="fuwi-sort" role="group" aria-label={t.sortBy}>
+              {sortKeys.map(key => <button key={key} type="button" className={(turn.sort ?? "soon") === key ? "is-active" : undefined} aria-pressed={(turn.sort ?? "soon") === key} onClick={() => onSort(key)}>{t.sort[key]}</button>)}
+            </div>
+          )}
+          {best.overBudget ? <p className="fuwi-window-note">{t.overBudget}</p> : null}
           <article className="fuwi-card" aria-label={t.suggested(best.providerName)}>
             <div className="fuwi-card-top">
               {best.profileImageUrl ? <span className="fuwi-avatar" style={{ backgroundImage: `url(${JSON.stringify(best.profileImageUrl)})` }} aria-hidden /> : <span className="fuwi-avatar" aria-hidden>{initials(best.providerName)}</span>}
@@ -805,10 +826,10 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
             </dl>
             <button type="button" className="fuwi-primary" onClick={() => onBook(best)}>{t.confirm}</button>
           </article>
-          {turn.others.length > 0 && (
+          {others.length > 0 && (
             <div className="fuwi-more">
-              <button type="button" aria-expanded={expanded} onClick={onToggleMore}>{t.more(turn.others.length)} <ChevronDown size={18} aria-hidden /></button>
-              {expanded && <div className="fuwi-rows">{turn.others.map(match => <Link key={match.offerId} href={match.bookingHref}><span>{match.providerName}<small>{[match.when, match.rating ? `★ ${numberIn(locale, match.rating)}` : null, match.distance ? distanceIn(locale, match.distance.meters, match.distance.approx) : null].filter(Boolean).join(" · ")}</small></span><small>{money(match.priceMinor)}</small><ArrowRight size={16} aria-hidden /></Link>)}</div>}
+              <button type="button" aria-expanded={expanded} onClick={onToggleMore}>{t.more(others.length)} <ChevronDown size={18} aria-hidden /></button>
+              {expanded && <div className="fuwi-rows">{others.map(match => <Link key={match.offerId} href={match.bookingHref}><span>{match.providerName}<small>{[match.when, match.rating ? `★ ${numberIn(locale, match.rating)}` : null, match.distance ? distanceIn(locale, match.distance.meters, match.distance.approx) : null].filter(Boolean).join(" · ")}</small></span><small>{money(match.priceMinor)}</small><ArrowRight size={16} aria-hidden /></Link>)}</div>}
             </div>
           )}
         </div>

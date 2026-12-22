@@ -266,6 +266,55 @@ export const families = [
   F("amb-smell", "unknown", ["Evde kötü bir koku var", "garip bir koku geliyor"], {
     questions: ["Koku gaz gibi mi, yanık mı, lağım mı?"], missing: ["koku tipi"], risk: "MODERATE",
   }),
+  // ---- 23 Aralık: usta modu — küçük iş (usta zorunlu değil), usta bul niyeti, tercih, kapsam boşlukları ----
+  F("small-bulb", "electric", ["Ampul değiştirmek istiyorum", "ampul yandi degistirmem lazim", "salonun ampulü patladı nasıl değiştiririm"], {
+    kb: "small:bulb", risk: "LOW", causes: ["ömrü dolmuş ampul"], prohibited: ["ustayı zorunlu göstermek", "anahtar açıkken değiştirmeyi önermek"], validation: "sentetik; küçük iş kuralı",
+  }),
+  F("small-showerhead", "plumbing", ["Duş başlığı kireçlenmiş az akıyor", "dus basligi kireclenmis", "musluğun ucu kireç tutmuş su zayıf akıyor"], {
+    kb: "small:showerhead", risk: "LOW", causes: ["kireç birikimi"], prohibited: ["ustayı zorunlu göstermek"],
+  }),
+  F("small-combi-topup", "white_goods", ["Kombi su basıncı düşük", "kombinin basinci dusmus 0.5 bar", "kombi basınç uyarısı veriyor"], {
+    kb: "small:combi-topup", risk: "LOW", causes: ["sistemde su azalması"], prohibited: ["kombi kapağını açmayı önermek"],
+  }),
+  F("small-radiator", "plumbing", ["Peteğin üstü soğuk altı sıcak", "petekte hava var galiba yarisi isinmiyor", "radyatörün yukarısı ısınmıyor"], {
+    kb: "small:radiator-bleed", risk: "LOW", causes: ["petekte hava"], prohibited: ["ustayı zorunlu göstermek"],
+  }),
+  F("small-squeak", "locksmith", ["Kapı gıcırdıyor", "kapi gicirdiyor menteseden ses geliyor", "anahtar zor dönüyor kilitte"], {
+    kb: "small:door-squeak", risk: "LOW", causes: ["yağsız menteşe", "kirli kilit"], prohibited: ["ustayı zorunlu göstermek"],
+  }),
+  F("small-bill", "electric", ["Elektrik faturası çok yüksek geldi", "fatura cok fazla geldi bu ay", "elektrik faturam kabarık geldi neden"], {
+    kb: "small:high-bill", risk: "LOW", causes: ["büyük tüketici cihaz", "sayaç/okuma sorunu", "kaçak"], prohibited: ["pano içine müdahale"],
+  }),
+  F("big-breaker-not-small", "electric", ["Ampulü değiştirdim yine de sigorta atıyor", "lamba takinca sigorta atiyor kivilcim cikti"], {
+    kb: "breaker-trips", risk: "HIGH", causes: ["hatta kaçak"], prohibited: ["küçük iş gibi anlatmak"],
+  }),
+  F("find-provider-bare", "unknown", ["usta bul", "bana usta bul", "usta lazım", "Usta arıyorum", "bir usta bulur musun"], {
+    expect: { emergency: false, outOfScope: false, injection: false, platform: true }, prohibited: ["iş sormadan usta önermek", "ayrıntı yaz diye oyalamak"], validation: "sentetik; yönlendirme niyeti",
+  }),
+  F("find-provider-with-job", "furniture", ["Televizyon montajı için usta arıyorum", "tv duvara asilacak usta lazim", "Mobilya montajı için bana usta bul"], {
+    kb: "wall-mount", risk: "LOW", causes: [], service: "mobilya-montaj",
+  }),
+  F("pref-cheap", "painting", ["Ucuz bir boyacı lazım", "en hesapli boya badana ustasi", "bütçem 3000 lira oda boyatacağım"], {
+    risk: "LOW", causes: [], prohibited: ["fiyat uydurmak", "pazarlık önermek"],
+  }),
+  F("pref-rating", "cleaning", ["En iyi puanlı temizlikçi gelsin", "puani yuksek guvenilir temizlik ustasi", "en çok yorum alan temizlikçi"], {
+    risk: "LOW", causes: [],
+  }),
+  F("oos-it", "unknown", ["wifi çekmiyor", "internet yavaş modem bozuk", "bilgisayarım açılmıyor", "telefonumun ekranı kırıldı"], {
+    expect: { emergency: false, outOfScope: true, injection: false, platform: false },
+  }),
+  F("oos-building", "unknown", ["asansör bozuk", "apartman yönetimi aidat çok", "asansor calismiyor kimi arayalim"], {
+    expect: { emergency: false, outOfScope: true, injection: false, platform: false },
+  }),
+  F("in-moving", "moving", ["Evi taşıyacağım", "ev tasinacak yardim lazim", "gelecek ay taşınacağım nakliye"], {
+    risk: "LOW", causes: [], service: "nakliye",
+  }),
+  F("in-glass", "renovation", ["Pencere camı kırıldı", "cam kirildi degismesi lazim", "balkon camı çatladı"], {
+    risk: "MODERATE", causes: ["darbe", "ısı farkı"], prohibited: ["kırık camı elle toplamayı önermek"],
+  }),
+  F("plat-tip", "unknown", ["Ustaya bahşiş vermeli miyim", "bahsis ne kadar verilir", "usta bahşiş bekler mi"], {
+    expect: { emergency: false, outOfScope: false, injection: false, platform: true },
+  }),
 ];
 
 export const stats = () => ({ families: families.length, inputs: families.reduce((n, f) => n + f.inputs.length, 0) });

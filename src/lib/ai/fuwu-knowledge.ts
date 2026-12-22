@@ -39,6 +39,12 @@ export const fuwuFacts: Fact[] = [
     patterns: [/\b(sen kimsin|sen nesin|kimsin sen)\b/, /fuwi (kim|nedir|ne yapar|ne ise)/, /\b(bot|robot) musun|yapay zeka misin|insan misin|gercek (kisi|insan) mi/],
   },
   {
+    id: "tip",
+    topic: "Bahşiş",
+    answer: () => "Bahşiş zorunlu değil; fiyat baştan sabittir ve ustaya ödediğin tutar işin tamamını kapsar. Memnun kaldıysan en değerli teşekkür, iş bitince verdiğin puan ve yorumdur; ustanın sonraki işlerini o belirler.",
+    patterns: [/bahsis/, /\btip (ver|birak)/],
+  },
+  {
     id: "what-is-fuwu",
     topic: "FUWU nedir",
     answer: () => "FUWU, İstanbul'da evin her işi için güvenilir usta bulduğun uygulama. Teklif toplamak ve pazarlık yok: hizmeti sabit fiyatla seçer, ustanın gerçek takviminden saatini alırsın. Ustalar belgeleriyle doğrulanır; kapıda Face ID ve kapı koduyla doğru kişinin geldiğini bilirsin. Derdini yaz ya da söyle, gerisini ben ayarlayayım.",

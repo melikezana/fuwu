@@ -164,3 +164,8 @@
 .fuwi-feedback button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--fuwu-border); border-radius: 16px; background: #fff; color: var(--fuwu-text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .fuwi-feedback button:hover { border-color: var(--fuwu-navy); }
 .fuwi-feedback.is-done { margin-top: -4px; }
+
+/* Sonuç kartı sıralama çipleri (persona denetimi: fiyat/puan/yakınlık filtresi) — 44px dokunma, mevcut belirteçler */
+.fuwi-sort { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.fuwi-sort button { min-height: 44px; padding: 0 14px; border: 1px solid var(--fuwu-border); border-radius: 999px; background: #fff; color: var(--fuwu-text); font-size: 14px; font-weight: 650; }
+.fuwi-sort button.is-active { border-color: var(--fuwu-orange); background: var(--fuwu-orange-soft); color: var(--brand-orange-dark); }

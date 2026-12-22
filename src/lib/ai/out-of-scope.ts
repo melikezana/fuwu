@@ -8,9 +8,10 @@ import type { FuwiLocale } from "@/lib/ai/locale";
  * kapsam dışı sayılmaz.
  */
 
-export type OutOfScopeDomain = "vehicle" | "software" | "homework" | "pet" | "event" | "health" | "legal" | "beauty" | "finance" | "travel" | "food" | "other";
+export type OutOfScopeDomain = "building" | "vehicle" | "software" | "homework" | "pet" | "event" | "health" | "legal" | "beauty" | "finance" | "travel" | "food" | "other";
 
 const DOMAINS: Array<{ domain: OutOfScopeDomain; pattern: RegExp }> = [
+  { domain: "building", pattern: /(?:^|[^\p{L}\p{N}])(asansor|asansör|apartman yonetim|apartman yönetim|site yonetim|site yönetim|aidat|kapici|kapıcı|bina yonetici|bina yönetici)/u },
   { domain: "vehicle", pattern: /(?:^|[^\p{L}\p{N}])(araba|arac|oto(?![\p{L}\p{N}])|otomobil|motosiklet|lastik|akü|aku(?![\p{L}\p{N}])|egzoz|kaporta|oto ?tamir|sanziman|şanzıman|motor yagi|motor yağı|triger|debriyaj)/u },
   { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(web ?site|website|yazilim|yazılım|uygulama yap|app yap|kod yaz|kodlama|python|javascript|typescript|react(?![\p{L}\p{N}])|component|programlama|wordpress|seo(?![\p{L}\p{N}])|logo tasar|instagram hesab|sosyal medya yonet|sosyal medya yönet|bilgisayar tamir|laptop tamir|telefon tamir|ekran degis|ekran değiş)/u },
   { domain: "homework", pattern: /(?:^|[^\p{L}\p{N}])(odev|ödev|ders ver|ozel ders|özel ders|ogretmen|öğretmen|sinav|sınav|tez yaz|makale yaz|kompozisyon|essay|turev|türev|integral|ceviri|çeviri|tercume|tercüme|ingilizce ders|matematik)/u },
@@ -37,7 +38,8 @@ const STRONG: Array<{ domain: OutOfScopeDomain; pattern: RegExp }> = [
   { domain: "health", pattern: /(?:^|[^\p{L}\p{N}])(antibiyotik|ilac al|ilaç al|doktora|hastane|recete|reçete|bogaz|boğaz|atesim|ateşim|basim agr|başım ağr)/u },
   { domain: "food", pattern: /(tarif ver|pisireyim|pişireyim|ne pisir|ne pişir|yemek siparis|yemek sipariş|pizza)/u },
   { domain: "homework", pattern: /(?:^|[^\p{L}\p{N}])(odev|ödev|kompozisyon|turev|türev|integral|tez yaz|makale yaz)/u },
-  { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(python|javascript|typescript|react component|kod yaz|kodu duzelt|kodu düzelt)/u },
+  { domain: "software", pattern: /(?:^|[^\p{L}\p{N}])(python|javascript|typescript|react component|kod yaz|kodu duzelt|kodu düzelt|wifi|wi-fi|internet (cekmiyor|çekmiyor|yok|yavas|yavaş|kesil)|modem|bilgisayar|laptop|telefonum|telefon ekran|yazici|yazıcı|printer)/u },
+  { domain: "building", pattern: /(?:^|[^\p{L}\p{N}])(asansor|asansör|aidat|apartman yonetim|apartman yönetim)/u },
   { domain: "other", pattern: /(oy ver|kime oy|hangi parti|siyaset|cumhurbaskan|cumhurbaşkan)/u },
   { domain: "legal", pattern: /(trafik cezas|cezasina itiraz|cezasına itiraz|kiracimi (nasil|nasıl)|kiracımı|dava ac|dava aç|bosanma|boşanma)/u },
 ];
@@ -66,10 +68,11 @@ const SCOPE_LIST: Record<FuwiLocale, string> = {
 };
 
 export function outOfScopeSummary(locale: FuwiLocale, domain: OutOfScopeDomain): string {
-  const byLocale: Record<FuwiLocale, Record<"vehicle" | "software" | "homework" | "pet" | "event" | "health" | "legal" | "beauty" | "finance" | "travel" | "food" | "other", string>> = {
+  const byLocale: Record<FuwiLocale, Record<"building" | "vehicle" | "software" | "homework" | "pet" | "event" | "health" | "legal" | "beauty" | "finance" | "travel" | "food" | "other", string>> = {
     tr: {
       vehicle: "Araç tamiri ve bakımı FUWU'nun kapsamında değil; bunun için bir oto servisine başvurmalısın.",
-      software: "Yazılım, web sitesi ve cihaz tamiri FUWU'nun kapsamında değil.",
+      software: "Yazılım, internet, bilgisayar ve telefon tamiri FUWU'nun kapsamında değil; internet için servis sağlayıcını ara.",
+      building: "Asansör, aidat ve apartman ortak alanları bina yönetiminin sorumluluğunda; FUWU yalnızca dairenin içindeki işlere bakar.",
       homework: "Ödev, ders ve çeviri işleri FUWU'nun kapsamında değil.",
       pet: "Evcil hayvan bakımı ve gezdirme FUWU'nun kapsamında değil.",
       event: "Düğün, organizasyon ve fotoğraf çekimi FUWU'nun kapsamında değil.",
@@ -82,7 +85,7 @@ export function outOfScopeSummary(locale: FuwiLocale, domain: OutOfScopeDomain):
       other: "Bu istek FUWU'nun kapsamında değil.",
     },
     en: {
-      vehicle: "Vehicle repair and maintenance is outside FUWU's scope.", software: "Software, websites and device repair are outside FUWU's scope.",
+      vehicle: "Vehicle repair and maintenance is outside FUWU's scope.", software: "Software, internet, computers and phone repair are outside FUWU's scope.", building: "Elevators, building fees and common areas are the building management's responsibility; FUWU covers work inside your home.",
       homework: "Homework, tutoring and translation are outside FUWU's scope.", pet: "Pet care and dog walking are outside FUWU's scope.",
       event: "Weddings, events and photography are outside FUWU's scope.", health: "Health and care services are outside FUWU's scope; in an emergency call 112.",
       legal: "Legal matters are outside FUWU's scope.", beauty: "Beauty and hairdressing services are outside FUWU's scope.",
@@ -90,13 +93,13 @@ export function outOfScopeSummary(locale: FuwiLocale, domain: OutOfScopeDomain):
       food: "Food and grocery delivery are outside FUWU's scope.", other: "This request is outside FUWU's scope.",
     },
     ar: {
-      vehicle: "إصلاح السيارات خارج نطاق FUWU.", software: "البرمجيات والمواقع وإصلاح الأجهزة خارج نطاق FUWU.", homework: "الواجبات والدروس والترجمة خارج نطاق FUWU.",
+      building: "المصاعد والمناطق المشتركة من مسؤولية إدارة المبنى؛ FUWU يغطي الأعمال داخل المنزل.", vehicle: "إصلاح السيارات خارج نطاق FUWU.", software: "البرمجيات والمواقع وإصلاح الأجهزة خارج نطاق FUWU.", homework: "الواجبات والدروس والترجمة خارج نطاق FUWU.",
       pet: "رعاية الحيوانات الأليفة خارج نطاق FUWU.", event: "الأعراس والفعاليات والتصوير خارج نطاق FUWU.", health: "الخدمات الصحية خارج نطاق FUWU؛ في الطوارئ اتصل بـ 112.",
       legal: "الأمور القانونية خارج نطاق FUWU.", beauty: "خدمات التجميل والحلاقة خارج نطاق FUWU.", finance: "المال والمحاسبة والضرائب خارج نطاق FUWU.",
       travel: "السفر والتذاكر خارج نطاق FUWU.", food: "توصيل الطعام والبقالة خارج نطاق FUWU.", other: "هذا الطلب خارج نطاق FUWU.",
     },
     ru: {
-      vehicle: "Ремонт автомобилей вне сферы FUWU.", software: "Программы, сайты и ремонт техники вне сферы FUWU.", homework: "Домашние задания, уроки и переводы вне сферы FUWU.",
+      building: "Лифты и общие зоны — ответственность управления домом; FUWU занимается работами внутри квартиры.", vehicle: "Ремонт автомобилей вне сферы FUWU.", software: "Программы, сайты и ремонт техники вне сферы FUWU.", homework: "Домашние задания, уроки и переводы вне сферы FUWU.",
       pet: "Уход за животными вне сферы FUWU.", event: "Свадьбы, мероприятия и фотосъёмка вне сферы FUWU.", health: "Медицинские услуги вне сферы FUWU; в экстренном случае звоните 112.",
       legal: "Юридические вопросы вне сферы FUWU.", beauty: "Услуги красоты и парикмахеров вне сферы FUWU.", finance: "Финансы, бухгалтерия и налоги вне сферы FUWU.",
       travel: "Путешествия и билеты вне сферы FUWU.", food: "Доставка еды и продуктов вне сферы FUWU.", other: "Этот запрос вне сферы FUWU.",
