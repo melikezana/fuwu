@@ -1,4 +1,4 @@
-# FUWU — Bilinen Sorunlar ve Kod Denetimi (15 Aralık 2026)
+# FUWU — Bilinen Sorunlar ve Kod Denetimi (15 Aralık 2026; son ek 23 Aralık)
 
 Sınıflandırma: **P0** güvenlik/veri kaybı/lansman engeli · **P1** temel akış bozuk · **P2** performans/erişilebilirlik/dönüşüm · **P3** ikincil.
 Durum: AÇIK / KAPALI / KURUCU (yalnızca kurucu çözebilir) / KABUL (bilinçli karar).
@@ -49,3 +49,15 @@ Müşteri, usta ve admin uçtan uca akışları CI'da (45 e2e, seri + 2 işçi) 
 ## Kaldırılanlar / temizlik
 - 14 Aralık: gereksiz dosyalar silindi, `make-admin.mjs` scripts'e taşındı (e-posta kaldırıldı), `artifacts/qa` gitignore.
 - Ölü kod taraması: `knip`/`ts-prune` kurulmadı (ek bağımlılık); ESLint `no-unused-vars` + TypeScript `noUnusedLocals` geçiyor.
+
+## Ek — 22–23 Aralık (Fuwi zekâ katmanı + persona denetimi)
+
+Kapanan: Fuwi bilgi tabanı (10 kategori/42 arıza), acil durum/kapsam dışı/istem enjeksiyonu kuralları, geri bildirim döngüsü ve `/admin/ai` (PR #75–#76); hizmet kartlarında "Bana usta bul", 44px dokunma alanları, usta paneli nötr yükleme etiketi (PR #77, rapor: `docs/ux/PERSONA_AUDIT_2026-12-23.md`).
+
+| # | Sorun | Öncelik | Durum | Not |
+|---|---|---|---|---|
+| 11 | OpenAI kredisi bitti (`operations_health_checks.ai_openai` false, 22 Aralık), Anthropic anahtarı 401 → Fuwi yalnızca kural tabanlı; fotoğraf analizi yok | P1 | KURUCU | Kredi + Vercel'de anahtar yenileme; sonra canlı model değerlendirmesi yeniden koşulur |
+| 12 | Sitede telefon ya da WhatsApp bağlantısı yok (esnaf personası için güven açığı) | P2 | KURUCU | İş hattı / WhatsApp Business numarası verilince altbilgi, iletişim ve sipariş sayfasına eklenecek |
+| 13 | 5 usta başvurusu onay bekliyor → canlıda satışa açık hizmet yok, tüm kartlar "Bana usta bul" | P1 | KURUCU | Admin panelinden onay |
+| 14 | Ana sayfa kategori etiketleri 12,5px, dil çipleri 36px; usta başvurusu etiketleri 12px | P3 | AÇIK | Görsel temel değişikliği gerektirir |
+| 15 | `e2e/ux-audit.ts` ilk ekranda `<a>` biçimli ana düğmeyi saymıyor (yanlış negatif) | P3 | AÇIK | Ölçüm iyileştirmesi |
