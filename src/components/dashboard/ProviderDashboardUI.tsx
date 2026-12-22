@@ -48,7 +48,7 @@ type ProviderDashboardAccessReason =
   | "rejected-application";
 
 type ProviderDashboardApplicationStatus = "pending" | "approved" | "rejected";
-type ProviderDashboardStatusTone = "green" | "orange" | "red";
+type ProviderDashboardStatusTone = "green" | "orange" | "red" | "muted";
 
 type ProviderDashboardApplicationDetails = {
   category: string;
@@ -205,8 +205,9 @@ export function ProviderDashboardShell({
   children,
   description,
   providerName,
-  statusLabel = "Başvuru bekleniyor",
-  statusTone = "orange",
+  // Yükleme iskeletinde "Başvuru bekleniyor" gibi yanıltıcı bir durum göstermeyiz; sayfa veriyle gerçek durumu geçirir.
+  statusLabel = "Hesap durumu yükleniyor…",
+  statusTone = "muted",
   title,
 }: ProviderDashboardShellProps) {
   const statusToneClasses: Record<ProviderDashboardStatusTone, string> = {
@@ -215,6 +216,7 @@ export function ProviderDashboardShell({
     orange:
       "border-[rgba(255,138,0,0.28)] bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]",
     red: "border-red-200 bg-red-50 text-red-700",
+    muted: "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]",
   };
 
   const navOrder: ProviderDashboardNavKey[] = directPurchaseEnabled() ? ["overview", "orders", "messages", "calendar", "store", "profile"] : ["overview", "store", "calendar", "profile", "documents"];
@@ -478,6 +480,7 @@ export function ProviderStatusBadge({
     orange:
       "border-[rgba(255,138,0,0.25)] bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]",
     red: "border-red-200 bg-red-50 text-red-700",
+    muted: "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]",
   };
 
   return (

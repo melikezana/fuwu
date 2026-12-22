@@ -36,7 +36,12 @@ export function ServiceCatalog({ services, offers, unavailable, initialSearch = 
   const categoryNameFor = (service: CatalogService) => categories.find(item => item.id === service.category_id)?.name ?? getServiceForValue(previewCategoryFor(service))?.title ?? "";
   const categorySlugFor = (service: CatalogService) => categories.find(item => item.id === service.category_id)?.slug ?? previewCategoryFor(service);
   const search = searchCatalogServices(services.filter(service => service.is_active), query, categoryNameFor, categorySlugFor);
-  const visible = search.services.filter(service => (filter === "all" || service.pricing_type === filter) && (!saleOnly || offersForService(availableOffers, service.id, districtId).length > 0));
+  // Vatandaş önce alabileceği hizmeti görsün: satışa açık olanlar üste, sıra içinde ad sırası korunur.
+  const visible = search.services
+    .filter(service => (filter === "all" || service.pricing_type === filter) && (!saleOnly || offersForService(availableOffers, service.id, districtId).length > 0))
+    .map((service, index) => ({ service, index, open: offersForService(availableOffers, service.id, districtId).length > 0 }))
+    .sort((a, b) => Number(b.open) - Number(a.open) || a.index - b.index)
+    .map(item => item.service);
   const intentCategoryName = search.byIntent ? categories.find(item => search.intent.categorySlugs.includes(item.slug))?.name : undefined;
   const activeFilterCount = Number(filter !== "all") + Number(saleOnly);
   const serviceHref = (slug: string) => `/services/${slug}${district ? `?${new URLSearchParams({ district })}` : ""}`;
@@ -69,7 +74,9 @@ export function ServiceCatalog({ services, offers, unavailable, initialSearch = 
           <h3><Link href={serviceHref(service.slug)}>{service.name}</Link></h3><p>{service.description}</p><details className="catalog-scope"><summary>Hizmet kapsamı</summary><p>{service.scope}</p>{service.exclusions && <p><strong>Dahil olmayanlar:</strong> {service.exclusions}</p>}</details>
           {duration != null && <div className="commerce-meta"><Clock3 size={15} aria-hidden />{duration} dk itibarıyla</div>}
           <div className="commerce-price-row"><div><small>{min == null ? "Satış durumu" : available.every(offer => shown(offer) === min) ? "Her şey dahil fiyat" : "Başlangıç fiyatı · her şey dahil"}</small><strong>{min == null ? district && !unavailable ? "Bu ilçede satışa açık değil" : "Henüz satışa açılmadı" : money(min)}</strong></div>{available.length > 0 && <span>{new Set(available.map(offer => offer.provider_id)).size} usta</span>}</div>
-          <Link className={min == null ? "commerce-secondary" : "commerce-button"} href={serviceHref(service.slug)}>{min == null ? "Kapsamı İncele" : "Hizmeti Satın Al"}<ArrowRight size={17} aria-hidden /></Link>
+          {min == null
+            ? <div className="catalog-card-actions"><OpenAssistantButton className="commerce-button" label="Bana usta bul" message={`${service.name} için usta arıyorum${district ? ` (${district})` : ""}`} /><Link className="commerce-secondary" href={serviceHref(service.slug)}>Kapsamı incele<ArrowRight size={17} aria-hidden /></Link></div>
+            : <Link className="commerce-button" href={serviceHref(service.slug)}>Hizmeti Satın Al<ArrowRight size={17} aria-hidden /></Link>}
         </div>
       </article>;
     })}</div>
