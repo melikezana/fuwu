@@ -205,6 +205,8 @@ const emergencyPatterns: RegExp[] = [
   /(tavan|duvar|balkon|kolon)\w*\s+(coktu|cokuyor|catirdi)/,
   /(cocu[kg](?!\s+odas)|bebe[kg]|yasli|annem|babam)\w*.{0,60}(kilitli|iceride kaldi|mahsur|kapi kapandi)/,
   /(kilitli|iceride kaldi|mahsur|kapi kapandi).{0,60}(cocu[kg](?!\s+odas)|bebe[kg]|yasli)/,
+  // Asansörde/odada mahsur kalan kişi (uzman senaryosu x-026): 112/itfaiye, kapsam dışı dalı ezer.
+  /mahsur kald|asansor\w*.{0,30}(kaldim|kaldik|sikis|icinde)/,
 ];
 
 export function hasEmergencySignal(text: string) {

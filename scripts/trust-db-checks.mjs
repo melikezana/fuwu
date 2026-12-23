@@ -208,6 +208,14 @@ export async function trustChecks(db, checks) {
  assert.equal(await scalar('select review_status from ai_feedback where id=$1',[fb]),'accepted');
  assert.equal(Number(await scalar("select count(*) from information_schema.columns where table_name='ai_feedback' and column_name in ('message','text','user_input')")),0,'feedback table stores no message text');
  checks.push('AI feedback: server-only insert, admin-only read/review (only review columns updatable), admin-only summary/queue RPCs, no message text column');
+ // AI gecikme/hata ölçümü (20261223300000): hata satırı jeton 0 ile yazılır; özet yalnızca admin.
+ await as('service_role');await db.query("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,latency_ms,outcome,error_code) values('openai','gpt-test','fuwi',0,0,1200,'error','http_429'),('openai','gpt-test','fuwi',0,0,300,'timeout','AbortError')");
+ await as('authenticated',customer);await fails('select admin_ai_latency_summary(30)',[],/forbidden/);
+ await as('authenticated',admin);const lat=JSON.parse(await scalar('select admin_ai_latency_summary(30)::text'));
+ assert.ok(Number(lat.errors)>=2 && Number(lat.calls)>=2,'latency summary counts error/timeout rows');assert.ok(Array.isArray(lat.by_error) && lat.by_error.length>=2,'error codes grouped');
+ await as('postgres');await fails("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,outcome) values('openai','m','fuwi',0,0,'weird')",[],/check constraint/);
+ await as('authenticated',admin);
+ checks.push('AI latency: outcome/latency columns constrained, error rows allowed with zero tokens, summary RPC admin-only');
  // Acil iş sayacı (20261223200000): randevusu 3 saat içinde olan sipariş acil sayılır; onay→yola çıkma dakikası karnede görünür.
  await as('postgres');const urgentId=await createOrder();
  await db.query("insert into order_status_events(order_id,status,created_at) values($1,'CONFIRMED',now()-interval '50 minutes'),($1,'PROVIDER_ON_THE_WAY',now()-interval '10 minutes')",[urgentId]);
