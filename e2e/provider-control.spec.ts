@@ -93,8 +93,11 @@ test.describe("provider control: isolated real Supabase acceptance", () => {
   }
   const service = await admin.from("service_catalog").insert({ id: serviceId, category_id: category!.id, slug: `e2e-${serviceId}`, name: serviceName, description: "E2E dedicated service description.", scope: "E2E baseline scope.", image_url: "/test.png", pricing_type: "FIXED_PRICE", is_active: true }); expect(service.error).toBeNull();
   await loginWithEmailMagicLink(page, { email, role: "provider", nextPath: "/provider-dashboard/store" });
-  await page.goto("/provider-dashboard/store");
+  // Kök neden (CI 23 Aralık, 2 işçi): yardımcı zaten mağaza sayfasına gidiyor; ikinci goto ilk yükleme bitmeden başlayınca
+  // "scheduled navigation" sırasında tıklanan kontrollü onay kutusu durum değiştirmiyordu. Tek gezinti + ağ sakinliği beklenir.
+  await page.waitForLoadState("networkidle");
   const offering = page.locator(".commerce-store-offering").filter({ has: page.getByRole("heading", { name: serviceName, exact: true }) });
+  await expect(offering).toBeVisible();
   await offering.getByLabel("Fiyat (TL)").fill("850"); await offering.getByRole("combobox", { name: "Süre", exact: true }).selectOption("60");
   await offering.getByLabel("Hizmet kapsamı").fill("E2E provider-defined factual service scope."); await offering.getByRole("checkbox", { name: "Hazır", exact: true }).check();
   await page.getByRole("checkbox", { name: district!.name, exact: true }).check();
