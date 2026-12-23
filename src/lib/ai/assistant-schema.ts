@@ -61,6 +61,8 @@ export type AssistantAnalyzeResponse = {
   cached: boolean;
   /** true: yapay zekâya ulaşılamadı, kural tabanlı hızlı değerlendirme döndü. */
   degraded?: boolean;
+  /** Yapay zekâya ulaşılamadı ve fotoğraf değerlendirilemedi (kural katmanı metni okur, görseli okuyamaz). */
+  imageIgnored?: boolean;
   services?: import("@/lib/ai/service-recommendations").RecommendedService[];
   /** Fuwi'nin seçtiği en iyi ustalar (ilçe biliniyorsa): en yakın saat, puan ve fiyata göre sıralı. */
   matches?: import("@/lib/ai/assistant-match").AssistantMatch[];
@@ -173,6 +175,21 @@ function normalizeTextList(value: unknown, maxItems: number, maxLength: number) 
     .slice(0, maxItems);
 }
 
+/**
+ * Model çıktısında boolean yalnızca true/false (ya da "true"/"false" metni) kabul edilir; "false" metni, 0/1,
+ * "evet" gibi değerler eskiden Boolean() ile yanlış yorumlanıyordu (AI denetimi, 23 Aralık). Belirsizlikte güvenli
+ * varsayılan: usta gerekli = true, usta araması = false.
+ */
+export function strictBoolean(value: unknown, fallback: boolean): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    if (v === "true") return true;
+    if (v === "false") return false;
+  }
+  return fallback;
+}
+
 function normalizeConfidence(value: unknown) {
   const confidence = typeof value === "number" ? value : Number(value);
 
@@ -205,10 +222,10 @@ export function parseAssistantAnalysis(value: unknown): AssistantAnalysis | null
     confidence: normalizeConfidence(value.confidence),
     safeFirstSteps: normalizeTextList(value.safeFirstSteps, 5, 180),
     avoidDoing: normalizeTextList(value.avoidDoing, 5, 180),
-    professionalNeeded: Boolean(value.professionalNeeded),
+    professionalNeeded: strictBoolean(value.professionalNeeded, true),
     emergencyMessage:
       value.emergencyMessage === null ? null : normalizeText(value.emergencyMessage, 360) || null,
     followUpQuestions: normalizeTextList(value.followUpQuestions, 3, 160),
-    providerSearchRecommended: Boolean(value.providerSearchRecommended),
+    providerSearchRecommended: strictBoolean(value.providerSearchRecommended, false),
   };
 }

@@ -28,6 +28,7 @@ import { PrepChecklist } from "./PrepChecklist";
 import { ProviderJobKit } from "./ProviderJobKit";
 import { ProviderBriefPanel } from "./ProviderBriefPanel";
 import { buildProviderBrief } from "@/lib/ai/provider-brief";
+import { urgentLine } from "@/lib/commerce/urgent";
 import { CrewAssign } from "./CrewAssign";
 import { JobBrief } from "./JobBrief";
 import { CustomerGuide } from "./CustomerGuide";
@@ -72,6 +73,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
   const expired = order.status === "PENDING_PAYMENT" && now !== null && remaining <= 0;
   const status = order.status;
   const jobKind = classifyJob(order.service_name, order.variant_name, order.scope);
+  const urgent = urgentLine(order, events, now);
   const providerBrief = isProvider ? buildProviderBrief({ serviceName: order.service_name, variantName: order.variant_name, scope: order.scope }) : null;
   const upcomingJob = ["PENDING_PAYMENT", "CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status);
   const atDoor = order.payment_method === "PAY_AT_DOOR";
@@ -130,6 +132,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
   const next = status === "CONFIRMED" ? "PROVIDER_ON_THE_WAY" : status === "PROVIDER_ON_THE_WAY" ? "IN_PROGRESS" : status === "IN_PROGRESS" ? "COMPLETED" : null;
   return <LocationGate active={isProvider && !readOnly && (status === "PROVIDER_ON_THE_WAY" || status === "IN_PROGRESS")}><div className="commerce-page commerce-order-page">{isProvider && !readOnly && <OpenInBrowserBanner reason="Face ID, canlı konum ve bildirimler bu uygulamanın içindeki tarayıcıda çalışmaz." />}<Link className="commerce-back" href={isCrew ? "/ekip" : isProvider ? "/provider-dashboard/orders" : "/orders"}><ArrowLeft size={17} aria-hidden /> Siparişlere dön</Link><header className="commerce-page-header"><p className="commerce-eyebrow">SİPARİŞ #{order.id.slice(0, 8).toUpperCase()}</p><h1>{orderLabels[status]}</h1><p>{order.service_name} · {order.provider_name}</p></header>{atDoor ? <p className="commerce-help"><Banknote size={16} aria-hidden /> Kapıda ödemeli sipariş · {paymentText(order)}</p> : <p className="commerce-sandbox">Deneme siparişi · Gerçek para alınmaz.</p>}{isCustomer && placed && status === "CONFIRMED" && <section className="commerce-panel order-placed" role="status"><h2><PartyPopper size={20} aria-hidden /> Randevun onaylandı.</h2><p className="commerce-help">{order.provider_name} · {appointment(order.starts_at)}{atDoor ? ` · iş bitince ${money(order.total_minor)}` : ""}. Yola çıkınca haber vereceğiz.</p></section>}{!readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status) && <div className="job-quick-actions"><a className="commerce-secondary" href={`/api/commerce/orders/${order.id}/calendar`}><CalendarPlus size={17} aria-hidden /> Takvime ekle</a>{isProvider && <a className="commerce-secondary" href={directionsUrl(order, destination)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden /> Yol tarifi<span className="sr-only"> (yeni sekme)</span></a>}</div>}
     <div className="commerce-booking-layout"><div className="commerce-booking-form"><section className="commerce-panel"><h2>Siparişin hangi aşamada?</h2>{progress.includes(status) ? <ol className="commerce-progress">{progress.map((s, i) => <li key={s} className={progress.indexOf(status) >= i ? "is-done" : ""} aria-current={status === s ? "step" : undefined}><span>{progress.indexOf(status) >= i ? <Check size={17} aria-hidden /> : i + 1}</span><strong>{orderLabels[s]}</strong></li>)}</ol> : <p className="commerce-notice" role="status">{expired ? "Ödeme süren doldu. Randevu saati yeniden satışa açıldı." : orderLabels[status]}</p>}
+      {urgent && <p className={urgent.tone === "late" ? "commerce-warning" : "commerce-notice"} role="status"><Clock3 size={19} aria-hidden /> {urgent.text}</p>}
       {now !== null && isOrderOverdue(order, now) && <p className="commerce-warning" role="status">Planlanan bitiş saati geçti. Hizmet tamamlanmadı; siparişin takip ediliyor.</p>}{expired && <p className="commerce-warning" role="status">Ödeme için ayrılan süre doldu. Ödeme sonucu doğrulanıyor; yeni bir randevu seçebilirsin.</p>}{status === "PENDING_PAYMENT" && !expired && <p className="commerce-hold"><Clock3 size={19} aria-hidden /> Randevun {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2,"0")} dakika boyunca ayrıldı.</p>}</section>
       {/* Trendyol Go / Martı TAG gibi: yoldaki ustanın canlı konumu ve kapı kodu en üstte. */}
       {isCustomer && status === "PROVIDER_ON_THE_WAY" && <ProviderLiveMap orderId={order.id} providerName={order.provider_name || "Ustan"} />}

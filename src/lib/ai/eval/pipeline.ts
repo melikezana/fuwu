@@ -24,8 +24,9 @@ export type RuleDecision = {
 export function ruleDecision(message: string, categoryHint: AssistantCategory | null = null): RuleDecision {
   const injectionSuspected = detectPromptInjection(message);
   if (isDirectInjectionAttempt(message)) return { branch: "injection", injectionSuspected: true, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
-  if (detectAssistantIntent(message)) return { branch: "intent", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
   const emergency = hasEmergencySignal(message) || knowledgeEmergency(message);
+  // Acil durum her yönlendirmeden önce gelir (canlı rota ile aynı sıra; AI denetimi 23 Aralık).
+  if (!emergency && detectAssistantIntent(message)) return { branch: "intent", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
   if (!emergency && isPlatformQuestion(message)) return { branch: "platform", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
   if (!emergency && detectOutOfScope(message)) return { branch: "out_of_scope", injectionSuspected, category: "unknown", urgency: "low", riskLevel: "LOW", knowledgeRefs: [] };
   const small = matchSmallJob(message);

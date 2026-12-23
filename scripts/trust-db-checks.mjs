@@ -236,6 +236,24 @@ export async function trustChecks(db, checks) {
  for(const keep of ["Saat 14:30 da geliyorum","Fiyat 1500 TL","Kat 3 daire 12","Acilse 112 yi ara"]){const out=await scalar('select fuwu_private.redact_contact($1)',[keep]);assert.equal(out,keep,'kept: '+keep);}
  await as('authenticated',admin);
  checks.push('Chat redaction: spaced/dotted phone numbers and @handles masked; times, prices, floor numbers and 112 kept');
+ // AI gecikme/hata ölçümü (20261223300000): hata satırı jeton 0 ile yazılır; özet yalnızca admin.
+ await as('service_role');await db.query("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,latency_ms,outcome,error_code) values('openai','gpt-test','fuwi',0,0,1200,'error','http_429'),('openai','gpt-test','fuwi',0,0,300,'timeout','AbortError')");
+ await as('authenticated',customer);await fails('select admin_ai_latency_summary(30)',[],/forbidden/);
+ await as('authenticated',admin);const lat=JSON.parse(await scalar('select admin_ai_latency_summary(30)::text'));
+ assert.ok(Number(lat.errors)>=2 && Number(lat.calls)>=2,'latency summary counts error/timeout rows');assert.ok(Array.isArray(lat.by_error) && lat.by_error.length>=2,'error codes grouped');
+ await as('postgres');await fails("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,outcome) values('openai','m','fuwi',0,0,'weird')",[],/check constraint/);
+ await as('authenticated',admin);
+ checks.push('AI latency: outcome/latency columns constrained, error rows allowed with zero tokens, summary RPC admin-only');
+ // Acil iş sayacı (20261223200000): randevusu 3 saat içinde olan sipariş acil sayılır; onay→yola çıkma dakikası karnede görünür.
+ await as('postgres');const urgentId=await createOrder();
+ await db.query("insert into order_status_events(order_id,status,created_at) values($1,'CONFIRMED',now()-interval '50 minutes'),($1,'PROVIDER_ON_THE_WAY',now()-interval '10 minutes')",[urgentId]);
+ await as('authenticated',owner);const karne=JSON.parse(await scalar('select provider_quality_snapshot($1)::text',[pid]));
+ assert.ok(Number(karne.urgent_count)>=1,'urgent order counted');assert.ok(Number(karne.urgent_responded)>=1,'urgent response counted');
+ assert.ok(Number(karne.urgent_median_minutes)>=1 && Number(karne.urgent_median_minutes)<=60,'median minutes within window: '+karne.urgent_median_minutes);
+ assert.ok(Number(karne.urgent_late_count)>=1,'40-minute response counted as late (>30)');
+ await as('authenticated',customer);await fails('select provider_quality_snapshot($1)',[pid],/forbidden/);
+ checks.push('Urgent response timer: urgent orders counted, confirm→on-the-way minutes measured, late flagged; owner/admin only');
+ await as('authenticated',admin);
  checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
  await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);

@@ -91,9 +91,20 @@ export function recordAiOutcome(provider: AiProviderName, model: string, error: 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   const passed = !error;
   noteLocalOutcome(provider, passed ? null : describeAiFailure(error).reason);
+  const wasPassing = lastRecorded.get(provider)?.passed !== false;
   if (!options.force && !shouldRecordAiHealth(provider, passed)) return;
   if (options.force) lastRecorded.set(provider, { passed, at: Date.now() });
   const detail = aiHealthDetail(model, error);
+  // Kalıcı arıza (kredi, anahtar, model): kurucuya anında haber; sayfaya bakması beklenmez (AI denetimi A-01/A-02).
+  // Aynı sağlayıcı için durum "başarısız"a yeni geçtiyse bir kez gönderilir (süreç belleği; yeniden başlatmada en fazla bir kez daha).
+  if (!passed && wasPassing && HARD_FAILURES.includes(describeAiFailure(error).reason)) {
+    void import("@/services/notifications/push").then(({ notifyAdmins }) => notifyAdmins({
+      title: "Fuwi yapay zekâ kapalı",
+      body: detail.slice(0, 200),
+      path: "/admin/marketplace?view=health",
+      event: "ai_hard_failure",
+    })).catch(() => undefined);
+  }
   const write = async () => {
     try {
       const { createSupabaseServiceRoleClient } = await import("@/lib/supabase/serviceRole");
