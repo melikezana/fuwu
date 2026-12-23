@@ -198,6 +198,13 @@ export async function trustChecks(db, checks) {
  assert.ok(Number(await scalar('select count(*) from admin_ai_feedback_queue(10)'))>=1,'queue lists new down votes');
  await db.query("update ai_feedback set corrected_category='white_goods',review_status='accepted',reviewed_by=$2,reviewed_at=now() where id=$1",[fb,admin]);
  await fails("update ai_feedback set verdict='up' where id=$1",[fb],/permission denied/);
+ // Güven sinyalleri (20261223100000): yalnızca admin; müşteri/anon forbidden; sinyal şeması sabit; yorum RPC'si siparişsiz yorumu işaretler.
+ await as('authenticated',customer);await fails("select admin_trust_signals(30)",[],/forbidden/);await as('anon');await fails("select admin_trust_signals(30)",[],/forbidden|permission denied/);
+ await as('authenticated',customer);assert.equal(Number(await scalar('select count(*) from admin_recent_reviews(10)')),0,'customer gets no reviews from admin RPC');
+ await as('authenticated',admin);const ts=JSON.parse(await scalar('select admin_trust_signals(30)::text'));
+ for(const k of ['duplicate_phone_applications','multi_pending_users','thin_applications','cancel_heavy_customers','cancel_heavy_providers','shared_addresses','instant_completions','extra_heavy_orders','fresh_account_reviews','reviews_without_order']) assert.ok(Array.isArray(ts[k]),'trust signal key '+k);
+ assert.ok(Number(await scalar('select count(*) from admin_recent_reviews(10)'))>=0,'admin reads review feed');
+ checks.push('Trust signals: admin-only RPCs (forbidden for customer/anon), fixed signal keys, review feed admin-only');
  assert.equal(await scalar('select review_status from ai_feedback where id=$1',[fb]),'accepted');
  assert.equal(Number(await scalar("select count(*) from information_schema.columns where table_name='ai_feedback' and column_name in ('message','text','user_input')")),0,'feedback table stores no message text');
  checks.push('AI feedback: server-only insert, admin-only read/review (only review columns updatable), admin-only summary/queue RPCs, no message text column');

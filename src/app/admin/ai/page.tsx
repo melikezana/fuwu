@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AlertTriangle, BookOpen, Coins, MessageSquareWarning, Sparkles, ThumbsDown } from "lucide-react";
+import { AlertTriangle, BookOpen, Coins, MessageSquareWarning, ShieldAlert, Sparkles, ThumbsDown } from "lucide-react";
 import { AdminCardGrid, AdminPageShell, AdminSummaryCard, AdminTableWrap } from "@/components/admin/AdminUI";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { assistantCategories } from "@/lib/ai/assistant-schema";
 import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { getAdminAccess } from "@/services/admin";
 import { getAiIntelligence } from "@/services/admin/ai-intelligence";
+import { getTrustIntelligence } from "@/services/admin/trust-intelligence";
+import { riskKindLabel } from "@/lib/trust/risk-signals";
+import { flagLabel, themeLabel } from "@/lib/ai/review-analysis";
 import { reviewFeedbackAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +29,7 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
   if (!access.ok) return <AdminAccessGate access={access} />;
   const params = await searchParams;
   const days = params.days === "7" ? 7 : params.days === "90" ? 90 : 30;
-  const { usage, feedback, queue, knowledge, promptVersion } = await getAiIntelligence(days);
+  const [{ usage, feedback, queue, knowledge, promptVersion }, trust] = await Promise.all([getAiIntelligence(days), getTrustIntelligence(days)]);
   const satisfaction = feedback ? pct(feedback.up, feedback.total) : "—";
 
   return (
@@ -44,6 +47,7 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
           <AdminSummaryCard href="/admin/ai#kuyruk" icon={MessageSquareWarning} label="İnceleme bekleyen" value={feedback ? String(feedback.pendingReview) : "—"} />
           <AdminSummaryCard href="/admin/orders" icon={AlertTriangle} label="Kritik risk tespiti" value={feedback ? String(feedback.criticalAnalyses) : "—"} />
           <AdminSummaryCard href="/admin/orders" icon={BookOpen} label="İşaretli ek iş (Fuwi)" value={feedback ? String(feedback.flaggedExtras) : "—"} />
+          <AdminSummaryCard href="/admin/ai#guven" icon={ShieldAlert} label="Yüksek risk sinyali" value={trust ? String(trust.risk.high) : "—"} />
         </AdminCardGrid>
 
         <section className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -78,6 +82,46 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
               {usage && <p className="mt-2 text-[var(--muted)]">Önbellekten okunan girdi: {Intl.NumberFormat("tr-TR").format(usage.cached_input_tokens)} jeton ({pct(usage.cached_input_tokens, usage.input_tokens)} tasarruf).</p>}
             </div>
           </div>
+        </section>
+
+        <section id="guven" className="mt-8 rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)]">
+          <h2 className="text-base font-semibold text-[var(--brand-navy)]">Güven sinyalleri (kural tabanlı)</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">Sahte hesap, şüpheli iptal, anında “iş bitti”, ek ücret şişirme ve siparişsiz yorum kuralları. Otomatik yaptırım yok; karar senin.</p>
+          {!trust ? <p className="mt-3 text-sm text-[var(--muted)]">Veri yok (RPC okunamadı).</p> : trust.signals.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">Son {days} günde sinyal yok.</p> : (
+            <AdminTableWrap>
+              <table className="min-w-full text-sm">
+                <thead><tr className="text-left text-[var(--muted)]"><th className="py-2 pr-3">Seviye</th><th className="py-2 pr-3">Kural</th><th className="py-2 pr-3">Konu</th><th className="py-2">Neden</th></tr></thead>
+                <tbody>{trust.signals.slice(0, 50).map(s => (
+                  <tr key={`${s.kind}-${s.subject.id}`} className="border-t border-[var(--border)] align-top">
+                    <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.severity === "high" ? "bg-red-50 text-red-700" : s.severity === "medium" ? "bg-[var(--brand-orange-soft)] text-[var(--brand-orange-dark)]" : "bg-[var(--surface)] text-[var(--muted)]"}`}>{s.severity === "high" ? "Yüksek" : s.severity === "medium" ? "Orta" : "Düşük"}</span></td>
+                    <td className="py-2 pr-3">{riskKindLabel[s.kind] ?? s.kind}</td>
+                    <td className="py-2 pr-3"><code className="text-xs">{s.subject.type} {s.subject.id.slice(0, 8)}</code></td>
+                    <td className="py-2">{s.reason}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </AdminTableWrap>
+          )}
+          {trust && (
+            <div className="mt-5 grid gap-4 text-sm md:grid-cols-2">
+              <div>
+                <p className="font-semibold">Yorum analizi (son {trust.reviews.summary.total} yorum)</p>
+                <p className="mt-1 text-[var(--muted)]">Olumlu {trust.reviews.summary.positive} · Olumsuz {trust.reviews.summary.negative} · Takdir adayı {trust.reviews.summary.praise} · İnceleme gerektiren {trust.reviews.summary.needsHumanReview}</p>
+                <ul className="mt-2 space-y-1">{trust.reviews.summary.themes.map(t => <li key={t.theme} className="flex justify-between border-b border-[var(--border)] pb-1"><span>{themeLabel[t.theme]}</span><span>{t.count}</span></li>)}</ul>
+              </div>
+              <div>
+                <p className="font-semibold">İnceleme gerektiren yorumlar</p>
+                {trust.reviews.flagged.length === 0 ? <p className="mt-1 text-[var(--muted)]">Yok.</p> : (
+                  <ul className="mt-2 space-y-2">{trust.reviews.flagged.slice(0, 20).map(r => (
+                    <li key={r.id} className="rounded border border-[var(--border)] p-2">
+                      <p className="text-xs text-[var(--muted)]">{r.rating} yıldız · {r.hasOrder ? "siparişli" : "siparişsiz"} · {r.analysis.flags.map(f => flagLabel[f]).join(", ") || "düşük puan + güvenlik"}</p>
+                      <p className="mt-1">{r.excerpt || "(metin yok)"}</p>
+                    </li>
+                  ))}</ul>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         <section id="kuyruk" className="mt-8 rounded-lg border border-[var(--border)] bg-white p-5 shadow-[var(--shadow-card)]">
