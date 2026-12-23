@@ -71,6 +71,10 @@ describe("usta bul niyeti ve tercihler", () => {
     expect(budget[0].overBudget).toBe(false);
     const tight = rankMatches(candidates, "d1", now, 3, undefined, { priority: null, maxPriceMinor: 10000 });
     expect(tight.every(match => match.overBudget)).toBe(true);
+    // Yeniden rezervasyon: daha önce çalışılan usta öne çıkar ve gerekçe yazılır.
+    const again = rankMatches(candidates, "d1", now, 3, undefined, undefined, ["p-b"]);
+    expect(again[0].providerName).toBe("Usta b");
+    expect(again[0].reasons).toContain("Daha önce çalıştığın usta");
   });
 });
 
@@ -82,5 +86,17 @@ describe("kapsam boşlukları", () => {
     expect(buildFallbackAnalysis({ message: "evi taşıyacağım" }).category).toBe("moving");
     expect(buildFallbackAnalysis({ message: "pencere camı kırıldı" }).category).toBe("renovation");
     expect(ruleDecision("ustaya ne kadar bahşiş vereyim").branch).toBe("platform");
+  });
+});
+
+describe("usta için Fuwi notu", () => {
+  it("hizmet adı ve kapsamdan bilgi tabanı kaydını bulur; belirsizse null", async () => {
+    const { buildProviderBrief } = await import("@/lib/ai/provider-brief");
+    const brief = buildProviderBrief({ serviceName: "Gider ve tıkanıklık açma", scope: "Mutfak lavabosu tıkandı, su geç gidiyor" });
+    expect(brief).not.toBeNull();
+    expect(brief!.likelyCauses.length).toBeGreaterThan(0);
+    expect(brief!.priceFactors.length).toBeGreaterThan(0);
+    expect(brief!.plainForCustomer).toMatch(/onayını alırım/);
+    expect(buildProviderBrief({ serviceName: "Genel hizmet", scope: "ayrıntı yok" })).toBeNull();
   });
 });

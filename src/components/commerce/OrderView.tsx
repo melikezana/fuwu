@@ -26,6 +26,8 @@ import { sandboxPaymentUrl } from "@/lib/commerce/payment";
 import { classifyJob } from "@/lib/jobs/job-kit";
 import { PrepChecklist } from "./PrepChecklist";
 import { ProviderJobKit } from "./ProviderJobKit";
+import { ProviderBriefPanel } from "./ProviderBriefPanel";
+import { buildProviderBrief } from "@/lib/ai/provider-brief";
 import { CrewAssign } from "./CrewAssign";
 import { JobBrief } from "./JobBrief";
 import { CustomerGuide } from "./CustomerGuide";
@@ -70,6 +72,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
   const expired = order.status === "PENDING_PAYMENT" && now !== null && remaining <= 0;
   const status = order.status;
   const jobKind = classifyJob(order.service_name, order.variant_name, order.scope);
+  const providerBrief = isProvider ? buildProviderBrief({ serviceName: order.service_name, variantName: order.variant_name, scope: order.scope }) : null;
   const upcomingJob = ["PENDING_PAYMENT", "CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status);
   const atDoor = order.payment_method === "PAY_AT_DOOR";
   const doorDue = atDoor && order.payment_status === "UNPAID" && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"].includes(status);
@@ -146,6 +149,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
         {isCustomer && upcomingJob && <PrepChecklist orderId={order.id} kind={jobKind} />}
         {isCustomer && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && <CustomerGuide orderId={order.id} />}
         {isCustomer && <SafeVisitShare orderCode={order.id.slice(0, 8).toUpperCase()} service={order.service_name} providerName={order.provider_name} when={appointment(order.starts_at)} />}
+        {isProvider && !readOnly && (upcomingJob || status === "IN_PROGRESS") && providerBrief && <ProviderBriefPanel brief={providerBrief} />}
         {isProvider && !readOnly && (upcomingJob || status === "IN_PROGRESS") && <ProviderJobKit kind={jobKind} />}
         {isProvider && !readOnly && <JobBrief orderId={order.id} />}
         {trust && <OrderTrust trust={trust} isProvider={isProvider} />}

@@ -90,10 +90,11 @@ type Scored = { offer: PublicOffer; service: CatalogService; slot: FoundSlot | n
  * kalan boyutlar %40'ı oranlarıyla paylaşır; bütçe söylediyse bütçe içindeki paketler önce gelir (bütçe üstü
  * gizlenmez, `overBudget` ile işaretlenir).
  */
-export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3, distances?: Distances, preference?: MatchPreference): AssistantMatch[] {
+export function rankMatches(candidates: Scored[], districtId: string, now = Date.now(), limit = 3, distances?: Distances, preference?: MatchPreference, preferredProviderIds: string[] = []): AssistantMatch[] {
+  const preferred = new Set(preferredProviderIds);
   const slotted = candidates.filter(candidate => candidate.slot);
-  const preferred = slotted.filter(candidate => candidate.slot!.inWindow === true);
-  const timed = preferred.length ? preferred : slotted;
+  const inWindowOnly = slotted.filter(candidate => candidate.slot!.inWindow === true);
+  const timed = inWindowOnly.length ? inWindowOnly : slotted;
   const budget = preference?.maxPriceMinor ?? null;
   const within = budget ? timed.filter(candidate => price(candidate.offer) <= budget) : timed;
   const withSlot = within.length ? within : timed;
@@ -117,10 +118,12 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
     const soon = 1 - Math.min(hours(slot!), 72) / 72;
     const rating = offer.review_count > 0 && offer.rating ? Math.max(0, Math.min(1, (offer.rating - 3) / 2)) : 0.5;
     const cheap = minPrice / price(offer);
-    if (!useDistance) return soon * plain.soon + rating * plain.rating + cheap * plain.price;
+    // Yeniden rezervasyon: müşterinin daha önce iş yaptırdığı usta +0,2 (Urban Company "tercih motoru" bulgusu: tanıdık usta sadakati).
+    const known = preferred.has(candidate.offer.provider_id) ? 0.2 : 0;
+    if (!useDistance) return known + soon * plain.soon + rating * plain.rating + cheap * plain.price;
     const d = meters(candidate);
     const near = d == null ? 0.4 : 1 - Math.min(d, 20_000) / 20_000;
-    return soon * geo.soon + rating * geo.rating + cheap * geo.price + near * geo.distance;
+    return known + soon * geo.soon + rating * geo.rating + cheap * geo.price + near * geo.distance;
   };
   const sorted = [...withSlot].sort((a, b) => score(b) - score(a) || Date.parse(a.slot!.starts_at) - Date.parse(b.slot!.starts_at));
   const earliest = Math.min(...withSlot.map(candidate => Date.parse(candidate.slot!.starts_at)));
@@ -129,6 +132,7 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
   return sorted.slice(0, limit).map(candidate => {
     const { offer, service, slot } = candidate;
     const reasons: string[] = [];
+    if (preferred.has(offer.provider_id)) reasons.push("Daha önce çalıştığın usta");
     if (nearest != null && meters(candidate) === nearest) reasons.push("En yakın");
     if (Date.parse(slot!.starts_at) === earliest) reasons.push("En erken müsait");
     if (bestRated > 0 && offer.review_count > 0 && offer.rating === bestRated) reasons.push("En yüksek puan");
@@ -175,6 +179,8 @@ export async function findAssistantMatches(input: {
   distancesFor?: (providerIds: string[]) => Promise<Distances>;
   /** "ucuz olsun", "en iyi puanlı", "bütçem 1500" gibi tercihler (bkz. match-preference). */
   preference?: MatchPreference;
+  /** Müşterinin daha önce tamamlanmış sipariş verdiği ustalar (yeniden rezervasyon: tanıdık usta önce gelir). */
+  preferredProviderIds?: string[];
   now?: number;
 }): Promise<{ districtId: string | null; matches: AssistantMatch[] }> {
   const district = resolveDistrict(input.catalog.districts, input.district);
@@ -185,7 +191,7 @@ export async function findAssistantMatches(input: {
     Promise.all(candidates.map(async candidate => ({ ...candidate, slot: await input.findSlot(candidate.offer.id, district.id).catch(() => null) }))),
     input.distancesFor ? input.distancesFor([...new Set(candidates.map(candidate => candidate.offer.provider_id))]).catch(() => undefined) : Promise.resolve(undefined),
   ]);
-  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now, 3, distances, input.preference) };
+  return { districtId: district.id, matches: rankMatches(withSlots, district.id, input.now, 3, distances, input.preference, input.preferredProviderIds) };
 }
 
 const istDay = (ms: number) => istanbulDay(ms, 0);

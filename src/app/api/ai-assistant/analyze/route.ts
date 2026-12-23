@@ -1198,6 +1198,18 @@ function distanceFinder(point: GeoPoint, districts: { id: string; name: string }
   };
 }
 
+/** Giriş yapmış müşterinin tamamlanmış sipariş verdiği ustalar (yeniden rezervasyon önceliği). Oturum yoksa boş; hata olursa boş. */
+async function preferredProvidersForViewer(deadline: AbortSignal): Promise<string[]> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return [];
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+    const { data } = await supabase.from("commerce_orders").select("provider_id").eq("customer_id", user.id).eq("status", "COMPLETED").order("created_at", { ascending: false }).limit(20).abortSignal(deadline);
+    return [...new Set((data ?? []).map(row => String((row as { provider_id: string }).provider_id)))];
+  } catch { return []; }
+}
+
 async function recommendCatalogServices(analysis: AssistantAnalysis, parsedRequest: ParsedAssistantRequest) {
   if (analysis.urgency === "emergency") return { services: [], matches: [] };
   try {
@@ -1206,6 +1218,7 @@ async function recommendCatalogServices(analysis: AssistantAnalysis, parsedReque
     const services = recommendServices(analysis.category, catalog, 3, parsedRequest.message);
     const deadline = AbortSignal.timeout(6000);
     const point = customerPoint(parsedRequest);
+    const preferredProviderIds = await preferredProvidersForViewer(deadline);
     // İlçe söylenmediyse konumdan (en yakın ilçe merkezi) bulunur.
     const nearestSlug = point && !resolveDistrict(catalog.districts, parsedRequest.district) ? nearestDistrictSlug(point) : null;
     const district = nearestSlug ? catalog.districts.find(item => foldPlace(item.name) === nearestSlug)?.name ?? parsedRequest.district : parsedRequest.district;
@@ -1220,6 +1233,7 @@ async function recommendCatalogServices(analysis: AssistantAnalysis, parsedReque
       distancesFor: point ? distanceFinder(point, catalog.districts, deadline) : undefined,
       // "Ucuz olsun", "en iyi puanlı", "bütçem 1500": sıralama ağırlığı ve bütçe (son 4 mesaj).
       preference: latestMatchPreference(userMessages.slice(-4)),
+      preferredProviderIds,
     }).catch(() => ({ matches: [] }));
     return { services, matches: found.matches };
   } catch {

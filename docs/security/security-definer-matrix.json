@@ -938,6 +938,22 @@
       "guard": "admin",
       "search_path": "\"\"",
       "note": "WHERE current_user_is_admin(); yalnızca 'down' + 'new' kayıtlar, mesaj metni tabloda yok."
+    },
+    {
+      "function": "admin_trust_signals(integer)",
+      "anon": false,
+      "authenticated": true,
+      "guard": "admin",
+      "search_path": "\"\"",
+      "note": "Gövdede current_user_is_admin(); kural tabanlı risk sinyalleri, yalnızca sayaç ve kimlik, metin/telefon/adres yok."
+    },
+    {
+      "function": "admin_recent_reviews(integer)",
+      "anon": false,
+      "authenticated": true,
+      "guard": "admin",
+      "search_path": "\"\"",
+      "note": "WHERE current_user_is_admin(); yorum analizi için son yorumlar (metin dahil), limit 500."
     }
   ]
 }
