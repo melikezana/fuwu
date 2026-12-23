@@ -9,9 +9,15 @@ import type { AiProviderName, AiUsage } from "./model-gateway";
  * admin `app_settings.ai_model_prices` ile USD/1M token girer; girilmemişse panel yalnızca token gösterir.
  * Yazma yanıtı beklemez; hata akışı etkilemez.
  */
-export function recordAiUsage(provider: AiProviderName, model: string, feature: string, usage: AiUsage | null) {
-  if (!usage) return;
-  const row = { provider, model: model.slice(0, 80), feature: feature.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "fuwi", input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cached_input_tokens: usage.cachedInputTokens };
+export type AiOutcome = "ok" | "error" | "timeout" | "fallback";
+export type AiCallMeta = { latencyMs?: number | null; outcome?: AiOutcome; errorCode?: string | null };
+
+/** Jeton kullanımı + gecikme/sonuç. Hata çağrıları jeton 0 ile yazılır ki hata oranı ölçülsün (AI denetimi, 23 Aralık). */
+export function recordAiUsage(provider: AiProviderName, model: string, feature: string, usage: AiUsage | null, meta: AiCallMeta = {}) {
+  const outcome = meta.outcome ?? "ok";
+  if (!usage && outcome === "ok") return;
+  const tokens = usage ?? { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
+  const row = { provider, model: model.slice(0, 80), feature: feature.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "fuwi", input_tokens: tokens.inputTokens, output_tokens: tokens.outputTokens, cached_input_tokens: tokens.cachedInputTokens, latency_ms: meta.latencyMs == null ? null : Math.max(0, Math.min(600_000, Math.round(meta.latencyMs))), outcome, error_code: meta.errorCode ? meta.errorCode.replace(/[^a-z0-9_.-]/gi, "").slice(0, 60) || null : null };
   const write = async () => {
     try {
       const db = createSupabaseServiceRoleClient();

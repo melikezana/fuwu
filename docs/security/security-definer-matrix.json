@@ -954,6 +954,14 @@
       "guard": "admin",
       "search_path": "\"\"",
       "note": "WHERE current_user_is_admin(); yorum analizi için son yorumlar (metin dahil), limit 500."
+    },
+    {
+      "function": "admin_ai_latency_summary(integer)",
+      "anon": false,
+      "authenticated": true,
+      "guard": "admin",
+      "search_path": "\"\"",
+      "note": "Gövdede current_user_is_admin(); gecikme ve hata sayaçları, metin yok."
     }
   ]
 }

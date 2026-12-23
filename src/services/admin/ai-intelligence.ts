@@ -62,7 +62,22 @@ export async function reviewAiFeedback(id: number, correctedCategory: string | n
   return error ? { ok: false as const, error: error.code } : { ok: true as const };
 }
 
-export async function getAiIntelligence(days = 30): Promise<{ usage: AiUsageSummary | null; feedback: AiFeedbackSummary | null; queue: AiFeedbackRow[]; knowledge: ReturnType<typeof knowledgeStats>; promptVersion: string }> {
-  const [usage, feedback, queue] = await Promise.all([getAiUsage(days), getAiFeedbackSummary(days), getAiFeedbackQueue(30)]);
-  return { usage, feedback, queue, knowledge: knowledgeStats(), promptVersion: FUWI_PROMPT_VERSION };
+export type AiLatencySummary = { calls: number; ok: number; errors: number; fallbacks: number; p50Ms: number | null; p95Ms: number | null; byError: { code: string; n: number }[] };
+
+/** Gecikme ve hata oranı (AI denetimi, 23 Aralık): admin_ai_latency_summary; okunamazsa null. */
+export async function getAiLatency(days = 30): Promise<AiLatencySummary | null> {
+  const { supabase, user, profile } = await getServerAuthContext();
+  if (!supabase || !user || !hasAdminRole(profile)) return null;
+  try {
+    const { data, error } = await supabase.rpc("admin_ai_latency_summary" as never, { p_days: days } as never).abortSignal(AbortSignal.timeout(8000));
+    const raw: unknown = data;
+    if (error || !record(raw)) return null;
+    const ms = (v: unknown) => (v == null ? null : Math.round(num(typeof v === "string" ? Number(v) : v)));
+    return { calls: num(raw.calls), ok: num(raw.ok), errors: num(raw.errors), fallbacks: num(raw.fallbacks), p50Ms: ms(raw.p50_ms), p95Ms: ms(raw.p95_ms), byError: rows(raw.by_error, r => ({ code: String(r.error_code ?? ""), n: num(r.n) })) };
+  } catch { return null; }
+}
+
+export async function getAiIntelligence(days = 30): Promise<{ usage: AiUsageSummary | null; feedback: AiFeedbackSummary | null; queue: AiFeedbackRow[]; latency: AiLatencySummary | null; knowledge: ReturnType<typeof knowledgeStats>; promptVersion: string }> {
+  const [usage, feedback, queue, latency] = await Promise.all([getAiUsage(days), getAiFeedbackSummary(days), getAiFeedbackQueue(30), getAiLatency(days)]);
+  return { usage, feedback, queue, latency, knowledge: knowledgeStats(), promptVersion: FUWI_PROMPT_VERSION };
 }

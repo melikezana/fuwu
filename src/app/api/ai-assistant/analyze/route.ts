@@ -656,6 +656,7 @@ async function callOpenAi(
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), deadline.timeoutFor(openAiTimeoutMs));
+    const startedAt = Date.now();
 
     try {
       const response = await fetch("https://api.openai.com/v1/responses", {
@@ -673,7 +674,7 @@ async function callOpenAi(
         try {
           const body = (await response.json()) as OpenAiResponsePayload;
           // Maliyet raporu (Yönetim › Yapay zekâ kullanımı): bu yol ağ geçidini kullanmadığı için kullanım burada yazılır.
-          recordAiUsage("openai", payload.model, "fuwi", extractUsage(body, "openai"));
+          recordAiUsage("openai", payload.model, "fuwi", extractUsage(body, "openai"), { latencyMs: Date.now() - startedAt, outcome: "ok" });
           return { payload: body, requestId };
         } catch (error) {
           throw new AssistantStructuredOutputError("openai-response-json-invalid", requestId, error);
@@ -686,6 +687,8 @@ async function callOpenAi(
       }
 
       const openAiError = await readOpenAiErrorBody(response);
+      // Hata oranı ölçümü: sağlayıcı hatası jeton 0 ile yazılır (AI denetimi, 23 Aralık).
+      recordAiUsage("openai", payload.model, "fuwi", null, { latencyMs: Date.now() - startedAt, outcome: response.status === 408 ? "timeout" : "error", errorCode: `http_${response.status}` });
 
       throw new OpenAiRequestError(
         getStringValue(openAiError?.message) ?? "openai-request-failed",
@@ -696,6 +699,12 @@ async function callOpenAi(
           type: getStringValue(openAiError?.type),
         },
       );
+    } catch (error) {
+      // Ağ/süre aşımı: fetch fırlattı (abort dahil). Hata zaten yukarıda yazıldıysa (OpenAiRequestError) tekrar yazılmaz.
+      if (!(error instanceof OpenAiRequestError) && !(error instanceof AssistantStructuredOutputError)) {
+        recordAiUsage("openai", payload.model, "fuwi", null, { latencyMs: Date.now() - startedAt, outcome: controller.signal.aborted ? "timeout" : "error", errorCode: error instanceof Error ? error.name : "unknown" });
+      }
+      throw error;
     } finally {
       clearTimeout(timeout);
     }
@@ -754,7 +763,11 @@ function includesEmergencySignal(parsedRequest: ParsedAssistantRequest) {
 function withRiskLevel(analysis: AssistantAnalysis, parsedRequest: ParsedAssistantRequest): AssistantAnalysis {
   const retrieved = retrieveKnowledge(parsedRequest.message, analysis.category);
   const riskLevel = riskLevelFor(analysis.urgency, parsedRequest.message, retrieved);
-  return { ...analysis, riskLevel, emergencyWarning: emergencyWarningFor(analysis, retrieved), knowledgeRefs: retrieved.map(r => r.fault.id) };
+  // Tutarlılık: risk CRITICAL ise urgency de "emergency" olur; usta araması ve satın alma kapanır, acil kart zorunlu.
+  const aligned: AssistantAnalysis = riskLevel === "CRITICAL" && analysis.urgency !== "emergency"
+    ? { ...analysis, urgency: "emergency", professionalNeeded: true, providerSearchRecommended: false, emergencyMessage: analysis.emergencyMessage || emergencyDefault[parsedRequest.locale] }
+    : analysis;
+  return { ...aligned, riskLevel, emergencyWarning: emergencyWarningFor(aligned, retrieved), knowledgeRefs: retrieved.map(r => r.fault.id) };
 }
 
 function applySafetyOverrides(
@@ -991,8 +1004,11 @@ export async function POST(request: NextRequest) {
     return assistantJson({ analysis: injectionGuardAnalysis(parsedRequest.locale), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
 
+  // Acil durum (gaz, kıvılcım, yangın…) her yönlendirmeden önce gelir: niyet, platform sorusu ve kapsam dışı dalları
+  // acil mesajda atlanır; mesaj modele/kurala gider ve applySafetyOverrides acil kartını zorlar (AI denetimi, 23 Aralık).
+  const emergencyFirst = includesEmergencySignal(parsedRequest);
   // Yönlendirme niyetleri (ör. "usta olmak istiyorum") yapay zekâya gitmeden, adım adım akışla yanıtlanır.
-  const intent = parsedRequest.message ? detectAssistantIntent(parsedRequest.message) : null;
+  const intent = !emergencyFirst && parsedRequest.message ? detectAssistantIntent(parsedRequest.message) : null;
   if (intent) {
     return assistantJson({ analysis: intent.analysis, action: intent.action, cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
@@ -1002,12 +1018,12 @@ export async function POST(request: NextRequest) {
   // Komisyon ve hizmet bedeli Admin › Ayarlar'dan: Fuwi pilot dönemde "yok" der, oran uydurmaz.
   const rates = await getPlatformRates();
   const knowledge: KnowledgeContext = { sms: isAuthSmsConfigured(), commission: rates.commission, customerFee: rates.customerFee };
-  const platform = parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message, undefined, knowledge) : null;
+  const platform = !emergencyFirst && parsedRequest.locale === "tr" && !parsedRequest.imageDataUrl && parsedRequest.message ? answerPlatformQuestion(parsedRequest.message, undefined, knowledge) : null;
   if (platform) {
     return assistantJson({ analysis: platform.analysis, ...(platform.action ? { action: platform.action } : {}), cached: false, conversationId: null, imageReference: null, providers: [], services: [] });
   }
   // Ev hizmeti dışı istek (araba, yazılım, ödev, evcil hayvan…): model çağrılmaz, usta aranmaz; net kapsam cevabı.
-  const outOfScope = !parsedRequest.imageDataUrl && parsedRequest.message ? detectOutOfScope(parsedRequest.message) : null;
+  const outOfScope = !emergencyFirst && !parsedRequest.imageDataUrl && parsedRequest.message ? detectOutOfScope(parsedRequest.message) : null;
   if (outOfScope) {
     const analysis = { ...buildFallbackAnalysis({ message: parsedRequest.message }), summary: outOfScopeSummary(parsedRequest.locale, outOfScope), category: "unknown" as const, professionalNeeded: false, providerSearchRecommended: false, safeFirstSteps: [], followUpQuestions: [] };
     trackProductEvent({ event: "ai_diagnosis_completed", category: "unknown", district: parsedRequest.district, source: "out_of_scope" });
@@ -1094,6 +1110,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Yapay zekâya ulaşılamasa da kullanıcı boş dönmez: kural tabanlı güvenli ilk değerlendirme.
+    recordAiUsage("openai", "rule-layer", "fuwi", null, { outcome: "fallback", errorCode: error instanceof Error ? error.message.slice(0, 60) : "unknown" });
     try {
       const analysis = finalizeAnalysis(
         buildFallbackAnalysis({
@@ -1119,6 +1136,7 @@ export async function POST(request: NextRequest) {
         cached: false,
         conversationId: parsedRequest.conversationId,
         degraded: true,
+        imageIgnored: Boolean(parsedRequest.imageDataUrl),
         imageReference: parsedRequest.imageReference,
         providers,
         services: extras.services,

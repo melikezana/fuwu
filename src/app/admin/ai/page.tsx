@@ -29,7 +29,7 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
   if (!access.ok) return <AdminAccessGate access={access} />;
   const params = await searchParams;
   const days = params.days === "7" ? 7 : params.days === "90" ? 90 : 30;
-  const [{ usage, feedback, queue, knowledge, promptVersion }, trust] = await Promise.all([getAiIntelligence(days), getTrustIntelligence(days)]);
+  const [{ usage, feedback, queue, latency, knowledge, promptVersion }, trust] = await Promise.all([getAiIntelligence(days), getTrustIntelligence(days)]);
   const satisfaction = feedback ? pct(feedback.up, feedback.total) : "—";
 
   return (
@@ -79,6 +79,7 @@ export default async function AdminAiPage({ searchParams }: { searchParams: Prom
               <p className="text-[var(--muted)]">Model bazında</p>
               <ul className="mt-2 space-y-1">{usage?.by_model.map(m => <li key={m.model} className="flex justify-between border-b border-[var(--border)] pb-1"><code>{m.model}</code><span>{m.calls} çağrı · {Intl.NumberFormat("tr-TR").format(m.tokens)} jeton</span></li>)}</ul>
               {usage && !usage.priced && <p className="mt-2 text-[var(--muted)]">Maliyet için Ayarlar › <code>ai_model_prices</code> girilmeli (USD / 1M jeton).</p>}
+              {latency && <p className="mt-2 text-[var(--muted)]">Gecikme p50 {latency.p50Ms == null ? "—" : `${latency.p50Ms} ms`} · p95 {latency.p95Ms == null ? "—" : `${latency.p95Ms} ms`} · hata {latency.calls ? pct(latency.errors, latency.calls) : "—"} ({latency.errors}) · kural katmanına düşüş {latency.fallbacks}{latency.byError.length ? ` · en sık: ${latency.byError.slice(0, 3).map(e => `${e.code} ×${e.n}`).join(", ")}` : ""}</p>}
               {usage && <p className="mt-2 text-[var(--muted)]">Önbellekten okunan girdi: {Intl.NumberFormat("tr-TR").format(usage.cached_input_tokens)} jeton ({pct(usage.cached_input_tokens, usage.input_tokens)} tasarruf).</p>}
             </div>
           </div>

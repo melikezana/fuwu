@@ -101,7 +101,8 @@ export async function resizeImage(file: File) {
     type: outputType,
   });
 
-  return candidate.size <= file.size || file.size > maxImageBytes ? candidate : file;
+  // Her zaman yeniden kodlanmış dosya: EXIF (konum, cihaz) atılır. Özgün dosya yalnızca kodlama başarısızsa gider (yukarıda).
+  return candidate;
 }
 
 function formatBytes(bytes: number) {

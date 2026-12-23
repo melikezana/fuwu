@@ -17,7 +17,7 @@ export const isRtl = (locale: FuwiLocale) => locale === "ar";
 const tr = {
   title: "Ne lazım?", hint: "Dokun ve söyle", listening: "Dinliyorum… Bitince bekle, kendim gönderirim.", transcribing: "Yazıya çevriliyor…",
   noVoice: "Derdini yaz, gerisini Fuwi halletsin.", placeholderIdle: "ya da yaz…", placeholderChat: "Yaz ya da konuş…",
-  photo: "Fotoğraf ekle", photoAdded: "Fotoğraf eklendi", photoRemove: "Fotoğrafı kaldır", photoAsk: "Fotoğraftaki sorunu değerlendirir misin?", photoFailed: "Fotoğraf okunamadı. JPEG ya da PNG bir fotoğraf seç.", micStart: "Konuşarak anlat", micStop: "Dinlemeyi durdur", send: "Gönder", restart: "Baştan başla", chat: "Fuwi sohbeti", search: "Fuwi'ye sor", input: "Ne lazım?", language: "Dil",
+  photo: "Fotoğraf ekle", photoAdded: "Fotoğraf eklendi", photoRemove: "Fotoğrafı kaldır", photoAsk: "Fotoğraftaki sorunu değerlendirir misin?", degradedNote: "Şu an yapay zekâ yanıt veremedi; bu cevap FUWU'nun kural tabanlı güvenlik katmanından geldi.", imageIgnored: "Fotoğraf bu sefer değerlendirilemedi; sorunu bir cümleyle yazarsan yardımcı olurum.", photoFailed: "Fotoğraf okunamadı. JPEG ya da PNG bir fotoğraf seç.", micStart: "Konuşarak anlat", micStop: "Dinlemeyi durdur", send: "Gönder", restart: "Baştan başla", chat: "Fuwi sohbeti", search: "Fuwi'ye sor", input: "Ne lazım?", language: "Dil",
   quick: [{ label: "Tesisat", message: "Tesisatta sorun var, usta lazım" }, { label: "Temizlik", message: "Ev temizliği istiyorum" }],
   ustaChip: "Usta ol", ustaMessage: "Usta olmak istiyorum",
   thinking: "Fuwi düşünüyor…", listeningShort: "Dinliyorum…", askDistrict: "Hangi ilçedesin? Sana en yakın ustayı bulayım.", districtSearch: "Başka ilçe ara",
@@ -79,7 +79,7 @@ export type FuwiText = typeof tr;
 const en: FuwiText = {
   title: "What do you need?", hint: "Tap and speak", listening: "Listening… Pause when you're done and I'll send it.", transcribing: "Transcribing…",
   noVoice: "Type your problem and let Fuwi handle the rest.", placeholderIdle: "or type…", placeholderChat: "Type or speak…",
-  photo: "Add a photo", photoAdded: "Photo added", photoRemove: "Remove photo", photoAsk: "Can you assess the problem in this photo?", photoFailed: "Couldn't read the photo. Choose a JPEG or PNG.", micStart: "Speak your request", micStop: "Stop listening", send: "Send", restart: "Start over", chat: "Fuwi chat", search: "Ask Fuwi", input: "What do you need?", language: "Language",
+  photo: "Add a photo", photoAdded: "Photo added", photoRemove: "Remove photo", photoAsk: "Can you assess the problem in this photo?", degradedNote: "The AI could not answer right now; this reply comes from FUWU's rule-based safety layer.", imageIgnored: "The photo could not be assessed this time; describe the problem in a sentence and I'll help.", photoFailed: "Couldn't read the photo. Choose a JPEG or PNG.", micStart: "Speak your request", micStop: "Stop listening", send: "Send", restart: "Start over", chat: "Fuwi chat", search: "Ask Fuwi", input: "What do you need?", language: "Language",
   quick: [{ label: "Plumbing", message: "I have a plumbing problem and need a pro" }, { label: "Cleaning", message: "I need home cleaning" }],
   ustaChip: "Become a pro", ustaMessage: "I want to become a pro",
   thinking: "Fuwi is thinking…", listeningShort: "Listening…", askDistrict: "Which district are you in? I'll find the nearest pro.", districtSearch: "Search another district",
@@ -139,7 +139,7 @@ const en: FuwiText = {
 const ar: FuwiText = {
   title: "ماذا تحتاج؟", hint: "اضغط وتحدّث", listening: "أستمع… توقّف عند الانتهاء وسأرسل تلقائيًا.", transcribing: "جارٍ التحويل إلى نص…",
   noVoice: "اكتب مشكلتك ودع فوي يتولى الباقي.", placeholderIdle: "أو اكتب…", placeholderChat: "اكتب أو تحدّث…",
-  photo: "أضف صورة", photoAdded: "تمت إضافة الصورة", photoRemove: "إزالة الصورة", photoAsk: "هل يمكنك تقييم المشكلة في هذه الصورة؟", photoFailed: "تعذّرت قراءة الصورة. اختر صورة JPEG أو PNG.", micStart: "تحدّث بطلبك", micStop: "إيقاف الاستماع", send: "إرسال", restart: "البدء من جديد", chat: "محادثة فوي", search: "اسأل فوي", input: "ماذا تحتاج؟", language: "اللغة",
+  photo: "أضف صورة", photoAdded: "تمت إضافة الصورة", photoRemove: "إزالة الصورة", photoAsk: "هل يمكنك تقييم المشكلة في هذه الصورة؟", degradedNote: "تعذّر على الذكاء الاصطناعي الرد الآن؛ هذا الرد من طبقة الأمان القائمة على القواعد في FUWU.", imageIgnored: "تعذّر تقييم الصورة هذه المرة؛ صف المشكلة بجملة وسأساعدك.", photoFailed: "تعذّرت قراءة الصورة. اختر صورة JPEG أو PNG.", micStart: "تحدّث بطلبك", micStop: "إيقاف الاستماع", send: "إرسال", restart: "البدء من جديد", chat: "محادثة فوي", search: "اسأل فوي", input: "ماذا تحتاج؟", language: "اللغة",
   quick: [{ label: "سباكة", message: "عندي مشكلة في السباكة وأحتاج فنيًا" }, { label: "تنظيف", message: "أحتاج تنظيف المنزل" }],
   ustaChip: "انضم كفني", ustaMessage: "أريد أن أصبح فنيًا",
   thinking: "فوي يفكّر…", listeningShort: "أستمع…", askDistrict: "في أي منطقة أنت؟ سأجد لك أقرب فني.", districtSearch: "ابحث عن منطقة أخرى",
@@ -199,7 +199,7 @@ const ar: FuwiText = {
 const ru: FuwiText = {
   title: "Что вам нужно?", hint: "Нажмите и говорите", listening: "Слушаю… Сделайте паузу, и я отправлю сам.", transcribing: "Распознаю…",
   noVoice: "Опишите проблему, остальное сделает Fuwi.", placeholderIdle: "или напишите…", placeholderChat: "Напишите или скажите…",
-  photo: "Добавить фото", photoAdded: "Фото добавлено", photoRemove: "Убрать фото", photoAsk: "Можешь оценить проблему на этом фото?", photoFailed: "Не удалось прочитать фото. Выбери JPEG или PNG.", micStart: "Сказать голосом", micStop: "Остановить", send: "Отправить", restart: "Начать заново", chat: "Чат Fuwi", search: "Спросить Fuwi", input: "Что вам нужно?", language: "Язык",
+  photo: "Добавить фото", photoAdded: "Фото добавлено", photoRemove: "Убрать фото", photoAsk: "Можешь оценить проблему на этом фото?", degradedNote: "ИИ сейчас не смог ответить; этот ответ — из правил безопасности FUWU.", imageIgnored: "Фото в этот раз оценить не удалось; опишите проблему одним предложением, и я помогу.", photoFailed: "Не удалось прочитать фото. Выбери JPEG или PNG.", micStart: "Сказать голосом", micStop: "Остановить", send: "Отправить", restart: "Начать заново", chat: "Чат Fuwi", search: "Спросить Fuwi", input: "Что вам нужно?", language: "Язык",
   quick: [{ label: "Сантехника", message: "Проблема с сантехникой, нужен мастер" }, { label: "Уборка", message: "Нужна уборка дома" }],
   ustaChip: "Стать мастером", ustaMessage: "Хочу стать мастером",
   thinking: "Fuwi думает…", listeningShort: "Слушаю…", askDistrict: "В каком вы районе? Найду ближайшего мастера.", districtSearch: "Найти другой район",

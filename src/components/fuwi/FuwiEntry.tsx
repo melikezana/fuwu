@@ -48,6 +48,7 @@ type Signed = Extract<UstaState, { signedIn: true }>;
 type AnalyzeBody = {
   analysis?: { summary?: string; likelyIssue?: string; urgency?: string; category?: string; riskLevel?: string | null; knowledgeRefs?: string[]; emergencyMessage?: string | null; followUpQuestions?: string[]; safeFirstSteps?: string[] };
   degraded?: boolean;
+  imageIgnored?: boolean;
   conversationId?: string | null;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
@@ -303,6 +304,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       if (!response.ok) { say(response.status === 429 ? t.rate : t.failed); return; }
       // Yapay zekâya ulaşılamayınca kural tabanlı yanıt Türkçe gelir; başka dilde yalnızca eşleşme ve kalıp metinler kullanılır.
       const analysis = body.degraded && locale !== "tr" ? { urgency: body.analysis?.urgency } as NonNullable<AnalyzeBody["analysis"]> : body.analysis ?? {};
+      // Şeffaflık: kural tabanlı yedek yanıt ve değerlendirilemeyen fotoğraf kullanıcıya açıkça söylenir (AI denetimi, 23 Aralık).
+      if (body.degraded) push({ kind: "text", text: body.imageIgnored ? `${t.degradedNote} ${t.imageIgnored}` : t.degradedNote });
       if (analysis.urgency === "emergency") { push({ kind: "emergency", text: analysis.emergencyMessage || t.emergency }); return; }
       if (body.action?.type === "provider_application") { void startUsta(); return; }
       if (body.action?.type === "orders" && body.action.href) { push({ kind: "text", text: locale === "tr" && analysis.summary ? analysis.summary : t.orders, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
