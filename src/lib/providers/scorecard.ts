@@ -2,6 +2,8 @@
 export type QualitySnapshot = {
   window_days: number; completed_count: number; cancelled_count: number; disputed_count: number;
   arrival_checked_count: number; on_time_count: number; rating_avg: number | null; review_count: number;
+  /** Acil iş sayacı (23 Aralık): randevusu 3 saat içinde olan işler; yanıt = onaydan "yola çıktım"a kadar dakika; hedef 30 dk. */
+  urgent_count?: number; urgent_responded?: number; urgent_median_minutes?: number | null; urgent_late_count?: number;
 };
 export type QualityTone = "good" | "watch" | "risk" | "empty";
 export type QualityMetric = { id: string; label: string; value: string; detail: string; tone: QualityTone; tip?: string };
@@ -31,6 +33,26 @@ export function qualityMetrics(s: QualitySnapshot): QualityMetric[] {
     rating == null || !s.review_count
       ? { id: "rating", label: "Müşteri puanı", value: "Henüz yorum yok", detail: "Yorumu yalnızca hizmeti tamamlanan müşteri yazar.", tone: "empty" }
       : { id: "rating", label: "Müşteri puanı", value: rating.toLocaleString("tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }), detail: `${s.review_count} değerlendirme`, tone: tone(rating, 4.5, 3.5), tip: rating < 4.5 ? "İş bitince kapsamı müşteriyle birlikte kontrol et, teslim kodunu sonra iste." : undefined },
+    urgentMetric(s),
     { id: "disputes", label: "Açık uyuşmazlık", value: String(s.disputed_count), detail: s.disputed_count ? "Sipariş ekranından yanıtla." : "Sorun bildirimi yok.", tone: s.disputed_count ? "risk" : "good" },
   ];
+}
+
+export const URGENT_TARGET_MINUTES = 30;
+
+/** Acil iş sayacı göstergesi: acil iş yoksa "empty", ortanca süre hedefin altındaysa "good", 2 katına kadar "watch", üstü "risk". */
+export function urgentMetric(s: QualitySnapshot): QualityMetric {
+  const count = s.urgent_count ?? 0;
+  const responded = s.urgent_responded ?? 0;
+  const median = s.urgent_median_minutes == null ? null : Number(s.urgent_median_minutes);
+  if (!count) return { id: "urgent", label: "Acil işe yanıt", value: "Henüz acil iş yok", detail: "Randevusu 3 saat içinde olan işlerde sayılır.", tone: "empty" };
+  if (median == null || !responded) return { id: "urgent", label: "Acil işe yanıt", value: `${count} acil iş`, detail: "Yola çıkma kaydı olmadan hesaplanamaz.", tone: "watch", tip: "Acil işte onaydan sonra 30 dakika içinde \"Yola çıktım\" de; müşteri bunu görür." };
+  const late = s.urgent_late_count ?? 0;
+  const toneValue: QualityTone = median <= URGENT_TARGET_MINUTES ? "good" : median <= URGENT_TARGET_MINUTES * 2 ? "watch" : "risk";
+  return {
+    id: "urgent", label: "Acil işe yanıt", value: `${median} dk`,
+    detail: `${responded}/${count} acil işte ortanca yola çıkma süresi · ${late} tanesi ${URGENT_TARGET_MINUTES} dakikayı aştı`,
+    tone: toneValue,
+    tip: toneValue === "good" ? undefined : `Acil işte hedef ${URGENT_TARGET_MINUTES} dakika: onay gelince hemen "Yola çıktım" de, gecikeceksen müşteriye yaz.`,
+  };
 }
