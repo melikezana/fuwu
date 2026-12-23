@@ -208,6 +208,16 @@ export async function trustChecks(db, checks) {
  assert.equal(await scalar('select review_status from ai_feedback where id=$1',[fb]),'accepted');
  assert.equal(Number(await scalar("select count(*) from information_schema.columns where table_name='ai_feedback' and column_name in ('message','text','user_input')")),0,'feedback table stores no message text');
  checks.push('AI feedback: server-only insert, admin-only read/review (only review columns updatable), admin-only summary/queue RPCs, no message text column');
+ // Acil iş sayacı (20261223200000): randevusu 3 saat içinde olan sipariş acil sayılır; onay→yola çıkma dakikası karnede görünür.
+ await as('postgres');const urgentId=await createOrder();
+ await db.query("insert into order_status_events(order_id,status,created_at) values($1,'CONFIRMED',now()-interval '50 minutes'),($1,'PROVIDER_ON_THE_WAY',now()-interval '10 minutes')",[urgentId]);
+ await as('authenticated',owner);const karne=JSON.parse(await scalar('select provider_quality_snapshot($1)::text',[pid]));
+ assert.ok(Number(karne.urgent_count)>=1,'urgent order counted');assert.ok(Number(karne.urgent_responded)>=1,'urgent response counted');
+ assert.ok(Number(karne.urgent_median_minutes)>=1 && Number(karne.urgent_median_minutes)<=60,'median minutes within window: '+karne.urgent_median_minutes);
+ assert.ok(Number(karne.urgent_late_count)>=1,'40-minute response counted as late (>30)');
+ await as('authenticated',customer);await fails('select provider_quality_snapshot($1)',[pid],/forbidden/);
+ checks.push('Urgent response timer: urgent orders counted, confirm→on-the-way minutes measured, late flagged; owner/admin only');
+ await as('authenticated',admin);
  checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
  await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);

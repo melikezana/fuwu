@@ -37,7 +37,7 @@ describe("usta güven karnesi", () => {
   });
   it("veri yoksa yargılamaz", () => {
     const m = qualityMetrics({ ...base, completed_count: 0, cancelled_count: 0, arrival_checked_count: 0, on_time_count: 0, rating_avg: null, review_count: 0 });
-    expect(m.filter(x => x.tone === "empty").length).toBe(3);
+    expect(m.filter(x => x.tone === "empty").length).toBe(4); // 23 Aralık: acil işe yanıt göstergesi de veri yokken "empty";
   });
   it("PostgreSQL numeric metin döndürse de kabul eder", () => {
     expect(isQualitySnapshot({ ...base, rating_avg: "4.50" })).toBe(true);
