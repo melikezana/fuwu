@@ -34,7 +34,7 @@ export async function auditAdvisorChecks(db, checks) {
 
   // 2) Politikasız RLS tablosu kalmamalı; yalnızca-sunucu tabloları API rollerine kapalı.
   assert.deepEqual((await rows("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and (not c.relrowsecurity or not exists(select 1 from pg_policy p where p.polrelid=c.oid)) order by 1")).map(row => row.relname), []);
-  const serverOnly = ["admin_provider_action_receipts", "commerce_settlement_operations", "customer_ratings", "launch_interest_consent_events", "order_call_requests", "order_depart_verifications", "order_messages", "order_reminders", "order_presence", "ai_usage", "order_sms_dispatches", "order_start_verifications", "product_events", "provider_passkeys", "provider_document_uploads", "provider_document_versions", "provider_publication_reviews", "webauthn_challenges"];
+  const serverOnly = ["admin_provider_action_receipts", "commerce_settlement_operations", "customer_ratings", "launch_interest_consent_events", "order_call_requests", "order_depart_verifications", "order_messages", "order_reminders", "order_presence", "ai_usage", "order_sms_dispatches", "order_start_verifications", "product_events", "provider_passkeys", "provider_document_uploads", "provider_document_versions", "provider_publication_reviews", "trust_reauth_intents", "webauthn_challenges"];
   const user = "ad000000-0000-4000-8000-000000000001", admin = "ad000000-0000-4000-8000-000000000002";
   await db.query("insert into auth.users(id,email) values($1,'audit-user@fuwu.test'),($2,'audit-admin@fuwu.test')", [user, admin]);
   assert.equal(await scalar("select role from public.profiles where id=$1", [user]), "customer");

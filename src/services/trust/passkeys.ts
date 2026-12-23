@@ -243,7 +243,8 @@ export async function verifyStart(request: Request, userId: string, orderId: str
   const now = new Date().toISOString();
   const client = db();
   const { error: keyError } = await client.from("provider_passkeys").update({ counter: result.authenticationInfo.newCounter, last_used_at: now }).eq("id", key.id);
-  const { error } = await client.from(step.table as "order_start_verifications").upsert({ order_id: orderId, passkey_id: key.id, verified_at: now, consumed_at: null }, { onConflict: "order_id" });
+  // Yöntem değişince method/user_id da güncellenir: önceki satır e-posta yoluysa passkey'e döner (güven denetimi I-03).
+  const { error } = await client.from(step.table as "order_start_verifications").upsert({ order_id: orderId, passkey_id: key.id, method: "passkey", user_id: userId, verified_at: now, consumed_at: null } as never, { onConflict: "order_id" });
   if (keyError || error) throw new PasskeyError("service_unavailable");
   await audit(userId, "order", orderId, step.action, { device: key.label });
   return { verified: true as const, purpose: step.purpose, device: key.label, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
@@ -278,6 +279,21 @@ const EMAIL_REAUTH_WINDOW_MS = 3 * 60_000;
  * sunucu auth.users.last_sign_in_at'ın son 3 dakikada olduğunu doğrular ve onayı method='email' ile yazar.
  * Kim: ustanın kendisi ya da işe atanan ekip üyesi (startableOrder aynı kuralı uygular). Denetim kaydı ayrı eylemle tutulur.
  */
+/**
+ * Yedek yol niyeti: kod gönderilmeden ÖNCE kaydedilir; sipariş + amaç + kullanıcıya bağlıdır, 10 dk geçerli, tek kullanımlık.
+ * Böylece "az önce herhangi bir sebeple giriş yapmış olmak" tek başına cihaz onayı sayılmaz (güven denetimi I-01).
+ */
+export async function createEmailReauthIntent(userId: string, orderId: string) {
+  const { step } = await startableOrder(userId, orderId);
+  const client = db();
+  await client.from("trust_reauth_intents" as never).delete().eq("user_id" as never, userId as never).is("consumed_at" as never, null as never).lt("expires_at" as never, new Date().toISOString() as never);
+  const { data, error } = await client.from("trust_reauth_intents" as never).insert({ user_id: userId, order_id: orderId, purpose: step.purpose } as never).select("id,expires_at").single();
+  if (error || !data) throw new PasskeyError("service_unavailable");
+  const row = data as unknown as { id: string; expires_at: string };
+  await audit(userId, "order", orderId, `${step.action}.email_intent`, { intent: row.id });
+  return { intent: row.id, purpose: step.purpose, expires_at: row.expires_at };
+}
+
 export async function verifyStartByEmail(userId: string, orderId: string) {
   const { step } = await startableOrder(userId, orderId);
   const client = db();
@@ -285,9 +301,15 @@ export async function verifyStartByEmail(userId: string, orderId: string) {
   if (error || !data.user) throw new PasskeyError("service_unavailable");
   const lastSignIn = data.user.last_sign_in_at ? Date.parse(data.user.last_sign_in_at) : 0;
   if (!lastSignIn || Date.now() - lastSignIn > EMAIL_REAUTH_WINDOW_MS) throw new PasskeyError("passkey_expired");
+  // Niyet: aynı kullanıcı + sipariş + amaç, süresi dolmamış, tüketilmemiş; yeniden giriş niyetten SONRA olmalı.
+  const { data: intent } = await client.from("trust_reauth_intents" as never).select("id,created_at").eq("user_id" as never, userId as never).eq("order_id" as never, orderId as never).eq("purpose" as never, step.purpose as never).is("consumed_at" as never, null as never).gt("expires_at" as never, new Date().toISOString() as never).order("created_at" as never, { ascending: false }).limit(1).maybeSingle();
+  const intentRow = intent as unknown as { id: string; created_at: string } | null;
+  if (!intentRow || lastSignIn < Date.parse(intentRow.created_at) - 5_000) throw new PasskeyError("passkey_expired");
+  const { data: consumed } = await client.from("trust_reauth_intents" as never).update({ consumed_at: new Date().toISOString() } as never).eq("id" as never, intentRow.id as never).is("consumed_at" as never, null as never).select("id").maybeSingle();
+  if (!consumed) throw new PasskeyError("passkey_expired");
   const now = new Date().toISOString();
   const { error: writeError } = await client.from(step.table as "order_start_verifications").upsert({ order_id: orderId, passkey_id: null, method: "email", user_id: userId, verified_at: now, consumed_at: null } as never, { onConflict: "order_id" });
   if (writeError) throw new PasskeyError("service_unavailable");
-  await audit(userId, "order", orderId, `${step.action}.email`, { device: EMAIL_DEVICE_LABEL });
+  await audit(userId, "order", orderId, `${step.action}.email`, { device: EMAIL_DEVICE_LABEL, intent: intentRow.id });
   return { verified: true as const, purpose: step.purpose, device: EMAIL_DEVICE_LABEL, valid_until: new Date(Date.now() + 10 * 60_000).toISOString() };
 }

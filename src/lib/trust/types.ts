@@ -33,7 +33,7 @@ export type TrustFunctions = {
  trust_document_access: { Args: { p_id: string }; Returns: string };
  trust_save_rule: { Args: { p_rule: Json; p_reason: string }; Returns: string };
  trust_issue_service_code: { Args: { p_order_id: string }; Returns: Json };
- trust_share_location: { Args: { p_order_id: string; p_lat: number; p_lng: number; p_accuracy: number }; Returns: Json };
+ trust_share_location: { Args: { p_order_id: string; p_lat: number; p_lng: number; p_accuracy: number; p_measured_at?: string | null }; Returns: Json };
  trust_presence: { Args: { p_order_id: string }; Returns: Json };
  order_chat_send: { Args: { p_order_id: string; p_body: string }; Returns: Json };
  order_chat_list: { Args: { p_order_id: string; p_after?: string }; Returns: Json };
