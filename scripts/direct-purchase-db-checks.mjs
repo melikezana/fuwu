@@ -183,10 +183,10 @@ export async function directPurchaseChecks(db, checks) {
    await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required');
    await as('postgres');assert.equal(await scalar('select failed_attempts from order_completion_codes where order_id=$1',[order.id]),0);
    await db.query("update order_presence set lat=$2,lng=$3,recorded_at=now() where order_id=$1 and side='provider'",[order.id,...near]);
-   // Eski (2 dk'dan eski) ya da kaba (doğruluk >150 m) konum doğrulama sayılmaz.
-   await db.query("update order_presence set recorded_at=now()-interval '3 minutes' where order_id=$1 and side='customer'",[order.id]);
+   // Eski (2 dk'dan eski) ya da kaba (doğruluk >150 m) konum doğrulama sayılmaz. Tazelik ölçüm zamanına (measured_at) bakar (23 Aralık).
+   await db.query("update order_presence set recorded_at=now()-interval '3 minutes', measured_at=now()-interval '3 minutes' where order_id=$1 and side='customer'",[order.id]);
    await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required','stale location rejected');
-   await as('postgres');await db.query("update order_presence set recorded_at=now(),accuracy_m=400 where order_id=$1 and side='customer'",[order.id]);
+   await as('postgres');await db.query("update order_presence set recorded_at=now(),measured_at=now(),accuracy_m=400 where order_id=$1 and side='customer'",[order.id]);
    await as('authenticated',owner);assert.equal((await scalar("select commerce_transition_order($1,'IN_PROGRESS',$2)",[order.id,code])).error,'presence_required','coarse location rejected');
    await as('postgres');await db.query("update order_presence set accuracy_m=25 where order_id=$1 and side='customer'",[order.id]);
    // Usta Face ID (passkey): profilde kayıtlı cihazla son 10 dakikada onay yoksa başlanamaz; bu da kod denemesi sayılmaz.

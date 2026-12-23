@@ -208,6 +208,34 @@ export async function trustChecks(db, checks) {
  assert.equal(await scalar('select review_status from ai_feedback where id=$1',[fb]),'accepted');
  assert.equal(Number(await scalar("select count(*) from information_schema.columns where table_name='ai_feedback' and column_name in ('message','text','user_input')")),0,'feedback table stores no message text');
  checks.push('AI feedback: server-only insert, admin-only read/review (only review columns updatable), admin-only summary/queue RPCs, no message text column');
+ // Yedek yol niyeti (20261223400000): istemci okuyamaz/yazamaz; amaç kısıtı; service role yazar.
+ await as('authenticated',owner);await fails("insert into trust_reauth_intents(user_id,order_id,purpose) values($1,$2,'depart')",[owner,id],/permission denied/);
+ await fails('select count(*) from trust_reauth_intents',[],/permission denied/);
+ await as('service_role');await fails("insert into trust_reauth_intents(user_id,order_id,purpose) values($1,$2,'login')",[owner,id],/check constraint/);
+ const intentId=await scalar("insert into trust_reauth_intents(user_id,order_id,purpose) values($1,$2,'depart') returning id",[owner,id]);assert.ok(intentId,'intent inserted by service role');
+ await as('authenticated',admin);
+ checks.push('Reauth intents: service-role only, purpose constrained, order/user bound');
+ // Konum ölçüm zamanı (20261223500000): 90 sn'den eski ölçüm reddedilir, gelecek zaman geçersiz; sıçrama (>50 m/sn) işaretlenir; tazelik ölçüm zamanına bakar.
+ await as('postgres');const locOrder=await createOrder();
+ await as('authenticated',customer);
+ assert.equal((await scalar("select trust_share_location($1,41.0,29.0,10,now()-interval '5 minutes')",[locOrder])).error,'stale_location','old GPS fix is not recorded as fresh');
+ await fails("select trust_share_location($1,41.0,29.0,10,now()+interval '10 minutes')",[locOrder],/invalid_selection/);
+ const first=await scalar("select trust_share_location($1,41.0,29.0,10,now()-interval '20 seconds')",[locOrder]);assert.equal(first.customer_shared,true,'fresh fix accepted');
+ await as('postgres');await db.query("update order_presence set recorded_at=now()-interval '10 seconds', measured_at=now()-interval '10 seconds' where order_id=$1 and side='customer'",[locOrder]);
+ await as('authenticated',customer);await scalar("select trust_share_location($1,41.5,29.0,10,now())",[locOrder]);
+ await as('postgres');assert.equal(await scalar("select suspicious from order_presence where order_id=$1 and side='customer'",[locOrder]),true,'55 km in 10 s flagged suspicious');
+ await db.query("update order_presence set recorded_at=now(), measured_at=now()-interval '3 minutes' where order_id=$1 and side='customer'",[locOrder]);
+ await as('authenticated',customer);assert.equal((await scalar('select trust_presence($1)',[locOrder])).customer_shared,false,'freshness uses measured_at, not server time');
+ await as('authenticated',admin);
+ checks.push('Presence timing: stale GPS fixes rejected, future time invalid, teleport flagged, freshness by measured_at');
+ // Sohbet maskeleme (20261223600000): ayraçlı rakamlar, nokta/tireli numara, @hesap; normal metin ve resmi numaralar korunur.
+ await as('postgres');
+ for(const [input,expect] of [["beni 0 5 5 5 1 2 3 4 5 6 7 den ara","[numara gizlendi]"],["0555.123.45.67 yaz","[numara gizlendi]"],["instagram @ustamehmet yaz","[hesap gizlendi]"],["+90 555 123 45 67","[numara gizlendi]"]]){
+  const out=await scalar('select fuwu_private.redact_contact($1)',[input]);assert.ok(out.includes(expect)&&!/\d{3}/.test(out.replace(/\[[^\]]+\]/g,'')),'redacted: '+input+' -> '+out);
+ }
+ for(const keep of ["Saat 14:30 da geliyorum","Fiyat 1500 TL","Kat 3 daire 12","Acilse 112 yi ara"]){const out=await scalar('select fuwu_private.redact_contact($1)',[keep]);assert.equal(out,keep,'kept: '+keep);}
+ await as('authenticated',admin);
+ checks.push('Chat redaction: spaced/dotted phone numbers and @handles masked; times, prices, floor numbers and 112 kept');
  checks.push('On-site extras: only the assigned provider proposes, catalog addon price and quantity limit enforced server-side, foreign addon rejected, one pending proposal blocks completion, only the customer decides, accepted extras total visible only to the parties');
  await as('authenticated',customer);
  await fails("select commerce_transition_order($1,'COMPLETED')",[id],/transition_forbidden/);

@@ -12,7 +12,7 @@ const ACTIVE: OrderStatus[] = ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS"
 const SEND_EVERY_MS = 5_000;
 
 async function postLocation(orderId: string, position: GeolocationPosition) {
-  const response = await fetch(`/api/commerce/orders/${orderId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "location", lat: position.coords.latitude, lng: position.coords.longitude, accuracy: Math.round(position.coords.accuracy) }) });
+  const response = await fetch(`/api/commerce/orders/${orderId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "location", lat: position.coords.latitude, lng: position.coords.longitude, accuracy: Math.round(position.coords.accuracy), measuredAt: position.timestamp }) });
   const data = await response.json().catch(() => ({}));
   return { ok: response.ok, presence: response.ok && data.presence ? (data.presence as Presence) : null, error: typeof data.error === "string" ? data.error : null };
 }

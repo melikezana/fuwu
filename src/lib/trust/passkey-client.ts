@@ -44,6 +44,11 @@ export async function verifyFaceForOrder(orderId: string) {
 }
 
 /** Yedek yol: az önce e-posta koduyla yeniden giriş yapıldıysa sunucu bunu cihaz onayı olarak yazar. */
+/** Yedek yol niyeti: kod gönderilmeden önce sunucuya "bu sipariş için e-posta doğrulaması yapacağım" denir. */
+export async function startEmailReauth(orderId: string) {
+  return call<{ intent: string; purpose: string; expires_at: string }>(`/api/commerce/orders/${orderId}/face`, { step: "email-intent" });
+}
+
 export async function verifyFaceByEmail(orderId: string) {
   return call<{ verified: true; device: string; valid_until: string }>(`/api/commerce/orders/${orderId}/face`, { step: "email" });
 }

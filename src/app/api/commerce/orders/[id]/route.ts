@@ -95,7 +95,9 @@ async function handlePOST(request: NextRequest, { params }: { params: Promise<{ 
   if (!isUuid(id) || !b) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
   if (b.action === "location") {
     if (![b.lat, b.lng, b.accuracy].every(value => typeof value === "number" && Number.isFinite(value))) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-    const { data, error } = await db.rpc("trust_share_location", { p_order_id: id, p_lat: b.lat, p_lng: b.lng, p_accuracy: b.accuracy });
+    // Ölçüm zamanı (cihazın GPS zamanı) sunucu kayıt zamanından ayrı gider; sunucu 90 sn üstü eski ölçümü reddeder (güven denetimi L-01).
+    const measuredAt = typeof b.measuredAt === "number" && Number.isFinite(b.measuredAt) && b.measuredAt > 0 ? new Date(b.measuredAt).toISOString() : null;
+    const { data, error } = await db.rpc("trust_share_location", { p_order_id: id, p_lat: b.lat, p_lng: b.lng, p_accuracy: b.accuracy, p_measured_at: measuredAt });
     const failure = data && typeof data === "object" && !Array.isArray(data) && "error" in data ? String(data.error) : null;
     // Usta yaklaşınca ve kapıya gelince müşteriye bildirim: aşama başına bir kez (12 saatlik tekil sayaç).
     const stage = !error && !failure ? arrivalStage(data as ArrivalPresence) : null;

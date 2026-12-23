@@ -4,7 +4,7 @@ import { MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getPublicErrorMessage } from "@/lib/errors";
-import { verifyFaceByEmail } from "@/lib/trust/passkey-client";
+import { verifyFaceByEmail, startEmailReauth } from "@/lib/trust/passkey-client";
 import { signInWithEmailMagicLink, verifyEmailOtp } from "@/services/auth";
 
 /**
@@ -25,7 +25,7 @@ export function FaceEmailFallback({ orderId, onVerified }: { orderId: string; on
   async function send() {
     if (!email || busy) return;
     setBusy(true); setNote(null);
-    try { await signInWithEmailMagicLink(email, `${window.location.origin}/auth/callback`); setSent(true); setNote(`Kod ${email} adresine gönderildi. Gelmediyse gereksiz (spam) klasörüne bak.`); }
+    try { await startEmailReauth(orderId); await signInWithEmailMagicLink(email, `${window.location.origin}/auth/callback`); setSent(true); setNote(`Kod ${email} adresine gönderildi. Gelmediyse gereksiz (spam) klasörüne bak.`); }
     catch (error) { setNote(getPublicErrorMessage(error, "Kod gönderilemedi. Biraz sonra tekrar dene.")); }
     finally { setBusy(false); }
   }

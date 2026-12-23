@@ -892,12 +892,12 @@
       "note": "Gövdede auth.uid() ile oturum ve kayıt sahipliği kontrolü."
     },
     {
-      "function": "trust_share_location(uuid,double precision,double precision,double precision)",
+      "function": "trust_share_location(uuid,double precision,double precision,double precision,timestamp with time zone)",
       "anon": false,
       "authenticated": true,
       "guard": "session",
       "search_path": "\"\"",
-      "note": "Gövdede auth.uid() ile müşteri/usta kontrolü; yalnızca aktif siparişte ve randevu penceresinde son konumu yazar; koordinat döndürmez."
+      "note": "Gövdede auth.uid() ile müşteri/usta kontrolü; yalnızca aktif siparişte ve randevu penceresinde son konumu yazar; koordinat döndürmez. 23 Aralık: ölçüm zamanı (p_measured_at) doğrulanır, 90 sn üstü eski ölçüm reddedilir, şüpheli sıçrama işaretlenir."
     },
     {
       "function": "withdraw_launch_interest()",
