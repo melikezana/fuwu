@@ -138,7 +138,7 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
    await startButton.click(step);
    await expect.poll(status, step).toBe("IN_PROGRESS");
    // İş başladı: atama kapanır, usta "kim gidecek?" seçimini artık görmez; gelecek kişi kayıtlı kalır.
-   await o.reload(step);
+   await o.goto(`/orders/${id}`, step);
    await expect(o.getByRole("heading", { name: "Hizmet devam ediyor", exact: true })).toBeVisible(step);
    await expect(o.getByRole("heading", { name: "Bu işe kim gidecek?" })).toHaveCount(0);
    await expect(o.getByText("Gelecek kişi", { exact: true })).toBeVisible(step);
