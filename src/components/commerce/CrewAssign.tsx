@@ -25,7 +25,7 @@ export function CrewAssign({ orderId }: { orderId: string }) {
 
   if (!choices) return null;
   if (!choices.members.length) {
-    return <section className="commerce-panel crew-assign"><h2><UsersRound size={19} aria-hidden /> Bu işe kim gidecek?</h2><p className="commerce-help">İşi çırağına ya da kalfana göndermek için önce onu ekibine ekle. Ekip üyesi kendi telefonunda Face ID kaydeder; müşteri gelecek kişiyi adıyla görür.</p><Link className="commerce-secondary" href="/provider-dashboard/profile#ekip">Ekibimi yönet</Link></section>;
+    return <section className="commerce-panel crew-assign"><h2><UsersRound size={19} aria-hidden /> Bu işe kim gidecek?</h2><p className="commerce-help">İşi çırağına ya da kalfana göndermek için önce onu ekibine ekle. Ekip üyesi kendi telefonunda Face ID kaydeder; müşteri gelecek kişiyi adıyla görür.</p><Link className="commerce-secondary" href="/provider-dashboard/team#ekip">Ekibimi yönet</Link></section>;
   }
 
   async function save(next: string) {

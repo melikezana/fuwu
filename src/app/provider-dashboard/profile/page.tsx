@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AlertTriangle, CheckCircle2, FileCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileCheck, ScanFace } from "lucide-react";
 import { PartnerProfileForms } from "@/components/dashboard/PartnerProfileForms";
 import Link from "next/link";
-import { ProviderPasskeys } from "@/components/dashboard/ProviderPasskeys";
 import { ProviderBaseLocation } from "@/components/dashboard/ProviderBaseLocation";
-import { ProviderTeam } from "@/components/dashboard/ProviderTeam";
 import { AccountDeletionRequest } from "@/components/commerce/AccountDeletionRequest";
 import { GalleryManager } from "@/components/dashboard/GalleryManager";
 import { ProfileImageUploader } from "@/components/dashboard/ProfileImageUploader";
@@ -294,8 +292,11 @@ export default async function ProviderDashboardProfilePage({
           reason={providerAccess.reason}
         />
       )}
-      <ProviderPasskeys />
-      <ProviderTeam />
+      <section className="commerce-panel doc-link-card" id="face-id" aria-labelledby="team-link-title">
+        <h2 id="team-link-title"><ScanFace size={20} aria-hidden /> Ekip ve Face ID</h2>
+        <p>Telefonlarını Face ID için kaydet, çırak ya da kalfanı ekibine ekle. Her kişi kendi telefonuyla doğrulanır; müşteri kimin geleceğini görür.</p>
+        <Link className="commerce-button" href={appRoutes.providerDashboardTeam}>Ekip ve Face ID sayfasına git</Link>
+      </section>
       <ProviderBaseLocation />
       <section className="commerce-panel doc-link-card" id="documents">
         <FileCheck aria-hidden size={22} />

@@ -14,7 +14,7 @@ export function LaunchReadyCard({ hasFaceId }: { hasFaceId: boolean }) {
         <div className="commerce-code" role="status">
           <h3><ScanFace size={18} aria-hidden /> Face ID / parmak izi kaydı</h3>
           <p>Kapıda işe başlarken Face ID istenir. 30 saniyede ekle.</p>
-          <Link className="commerce-button" href="/provider-dashboard/profile#face-id">Telefonumu ekle</Link>
+          <Link className="commerce-button" href="/provider-dashboard/team#face-id">Telefonumu ekle</Link>
         </div>
       )}
       <h3><BellRing size={18} aria-hidden /> Yeni işten anında haberdar ol</h3>

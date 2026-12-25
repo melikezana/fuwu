@@ -49,6 +49,8 @@
 .fusion-provider-purchase{border-top:1px solid #e4dfd6;margin-top:16px;padding-top:16px;font-size:13px;line-height:1.8}.fusion-provider-purchase .commerce-button{width:100%;margin-top:12px}
 .operations-order-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0}
 .operations-order-card .operations-order-provider{display:flex;justify-content:flex-start;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+/* Ekip ataması: kartta kimin gideceği tek satırda (usta ve müşteri aynı bilgiyi görür). */
+.operations-order-card .operations-order-crew{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--brand-navy)}
 .operations-order-provider img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 .operations-order-card .operations-order-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px}
 .operations-order-card .operations-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:16px;border-top:1px solid var(--border)}

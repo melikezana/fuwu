@@ -236,6 +236,36 @@ export async function trustChecks(db, checks) {
  for(const keep of ["Saat 14:30 da geliyorum","Fiyat 1500 TL","Kat 3 daire 12","Acilse 112 yi ara"]){const out=await scalar('select fuwu_private.redact_contact($1)',[keep]);assert.equal(out,keep,'kept: '+keep);}
  await as('authenticated',admin);
  checks.push('Chat redaction: spaced/dotted phone numbers and @handles masked; times, prices, floor numbers and 112 kept');
+ // Ekip / çırak (20261208000100): üye kendi hesabı ve kendi Face ID'siyle usta tarafı olur; ücret ve müşteri kimliği görmez;
+ // yabancı ve atanmamış üye hiçbir şey göremez; müşteri gelecek kişinin adını ve Face ID hazır mı bilgisini görür.
+ await as('postgres');const crewUser=randomUUID(),strayUser=randomUUID();
+ await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'trust-crew@example.invalid',now()),($2,'trust-stray@example.invalid',now())",[crewUser,strayUser]);
+ await fails("insert into provider_team_members(provider_id,user_id,display_name,status) values($1,$2,'X',  'active')",[pid,crewUser],/check constraint/);
+ const memberId=await scalar("insert into provider_team_members(provider_id,user_id,display_name,status,joined_at) values($1,$2,'TEST Cirak Ali','active',now()) returning id",[pid,crewUser]);
+ await fails("insert into provider_team_members(provider_id,user_id,display_name,status,joined_at) values($1,$2,'TEST Ikinci','active',now())",[pid,crewUser],/duplicate key/);
+ const crewOrder=await createOrder();
+ await as('authenticated',crewUser);await fails('select count(*) from provider_team_members',[],/permission denied/);await fails('select count(*) from order_crew_assignments',[],/permission denied/);
+ assert.equal(await scalar('select crew_order_view($1)',[crewOrder]),null,'unassigned member sees nothing');
+ assert.equal(await scalar('select fuwu_private.is_order_crew($1)',[crewOrder]).catch(()=>false),false,'is_order_crew hidden/false for unassigned');
+ await as('postgres');await db.query("insert into order_crew_assignments(order_id,member_id,assigned_by) values($1,$2,$3)",[crewOrder,memberId,owner]);
+ await as('authenticated',customer);const whoComes=await scalar('select commerce_order_crew($1)',[crewOrder]);
+ assert.equal(whoComes.name,'TEST Cirak Ali','customer sees crew name');assert.equal(whoComes.face_ready,false,'no passkey yet → face not ready');
+ await as('postgres');await db.query("insert into provider_passkeys(provider_id,member_id,credential_id,public_key,label,created_by) values($1,$2,'test-credential-crew-0001','pQECAyYgASFYIAAAAAAAAAAAAAAB','TEST cirak telefon',$3)",[pid,memberId,crewUser]);
+ await as('authenticated',customer);assert.equal((await scalar('select commerce_order_crew($1)',[crewOrder])).face_ready,true,'crew passkey makes face ready');
+ await as('authenticated',crewUser);const crewView=await scalar('select crew_order_view($1)',[crewOrder]);
+ assert.equal(crewView.member_name,'TEST Cirak Ali');assert.equal(crewView.order.customer_id,null,'crew does not see customer id');
+ for(const k of ['commission_minor','provider_gross_minor','idempotency_key']) assert.equal(k in crewView.order,false,'crew view hides '+k);
+ assert.ok(Array.isArray(await scalar('select crew_my_orders()')) && (await scalar('select crew_my_orders()')).some(o=>o.id===crewOrder),'crew list shows assigned job');
+ const crewMsg=await scalar("select order_chat_send($1,'Yoldayım, 10 dakikaya oradayım')",[crewOrder]);assert.equal(crewMsg.side,'provider','crew chats as provider side');
+ const crewLoc=await scalar('select trust_share_location($1,41.0,29.0,10,now())',[crewOrder]);assert.equal(crewLoc.side,'provider','crew shares location as provider side');
+ await as('authenticated',strayUser);assert.equal(await scalar('select crew_order_view($1)',[crewOrder]),null,'stranger sees nothing');await fails("select order_chat_send($1,'selam')",[crewOrder],/transition_forbidden/);
+ assert.equal(await scalar('select commerce_order_crew($1)',[crewOrder]),null,'stranger cannot learn who comes');
+ await as('postgres');await db.query("update provider_team_members set status='removed',removed_at=now(),user_id=user_id where id=$1",[memberId]);
+ await as('authenticated',crewUser);assert.equal(await scalar('select crew_order_view($1)',[crewOrder]),null,'removed member loses access');
+ await as('authenticated',customer);assert.equal(await scalar('select commerce_order_crew($1)',[crewOrder]),null,'removed member no longer shown to customer');
+ await as('postgres');await db.query("update provider_team_members set status='active',removed_at=null where id=$1",[memberId]);
+ await as('authenticated',admin);
+ checks.push('Crew/team: tables server-only, one active team per user, unassigned/stranger/removed member sees nothing, crew view hides money and customer id, crew chats and shares location as provider side, customer sees crew name and Face ID readiness');
  // AI gecikme/hata ölçümü (20261223300000): hata satırı jeton 0 ile yazılır; özet yalnızca admin.
  await as('service_role');await db.query("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,latency_ms,outcome,error_code) values('openai','gpt-test','fuwi',0,0,1200,'error','http_429'),('openai','gpt-test','fuwi',0,0,300,'timeout','AbortError')");
  await as('authenticated',customer);await fails('select admin_ai_latency_summary(30)',[],/forbidden/);
