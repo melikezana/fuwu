@@ -180,19 +180,21 @@ export async function assignCrew(userId: string, orderId: string, memberId: stri
   const { provider, order } = await ownedOrder(userId, orderId);
   if (!(ASSIGNABLE as string[]).includes(order.status) || order.arrival_verified_at) throw new TeamError("order_locked");
   if (memberId === null) {
+    const { data: previous } = await table("order_crew_assignments").select("member_id").eq("order_id", orderId).maybeSingle();
     await table("order_crew_assignments").delete().eq("order_id", orderId);
     await audit(userId, "order", orderId, "order.crew.unassigned", {});
-    return { assigned: null };
+    return { assigned: null, changed: Boolean(previous), member: null };
   }
-  const { data: member } = await table("provider_team_members").select("id,display_name").eq("id", memberId).eq("provider_id", provider.id).eq("status", "active").maybeSingle();
-  const row = member as unknown as { id: string; display_name: string } | null;
+  const { data: member } = await table("provider_team_members").select("id,display_name,user_id").eq("id", memberId).eq("provider_id", provider.id).eq("status", "active").maybeSingle();
+  const row = member as unknown as { id: string; display_name: string; user_id: string | null } | null;
   if (!row) throw new TeamError("not_found");
   const counts = await deviceCounts([row.id]);
   if (!counts.get(row.id)) throw new TeamError("face_not_registered");
+  const { data: previous } = await table("order_crew_assignments").select("member_id").eq("order_id", orderId).maybeSingle();
   const { error } = await table("order_crew_assignments").upsert({ order_id: orderId, member_id: row.id, assigned_by: userId, assigned_at: new Date().toISOString() } as never, { onConflict: "order_id" });
   if (error) throw new TeamError("service_unavailable");
   await audit(userId, "order", orderId, "order.crew.assigned", { member: row.display_name });
-  return { assigned: row.id };
+  return { assigned: row.id, changed: (previous as unknown as { member_id: string } | null)?.member_id !== row.id, member: { name: row.display_name, userId: row.user_id } };
 }
 
 export const teamMessages: Record<TeamError["code"], string> = {
@@ -208,3 +210,17 @@ export const teamMessages: Record<TeamError["code"], string> = {
   invalid_selection: "Geçersiz seçim.",
   service_unavailable: "Şu anda işlem yapılamıyor. Biraz sonra tekrar dene.",
 };
+
+/** Sipariş listesi için: sipariş → atanmış ekip üyesinin adı (yalnızca etkin üyeler). Sunucu tarafında, listeyi sahibi ya da müşterisi çağırır. */
+export async function crewNamesForOrders(orderIds: string[]): Promise<Record<string, string>> {
+  if (!orderIds.length) return {};
+  const client = createSupabaseServiceRoleClient();
+  if (!client) return {};
+  const { data } = await (client.from("order_crew_assignments" as never) as unknown as ReturnType<typeof client.from>).select("order_id,provider_team_members!inner(display_name,status)").in("order_id", orderIds.slice(0, 200));
+  const out: Record<string, string> = {};
+  for (const row of (data ?? []) as unknown as { order_id: string; provider_team_members: { display_name: string; status: string } | { display_name: string; status: string }[] }[]) {
+    const member = Array.isArray(row.provider_team_members) ? row.provider_team_members[0] : row.provider_team_members;
+    if (member?.status === "active") out[row.order_id] = member.display_name;
+  }
+  return out;
+}

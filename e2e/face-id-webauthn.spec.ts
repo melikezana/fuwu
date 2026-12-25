@@ -28,7 +28,7 @@ test("Face ID (gerçek WebAuthn) + konumsuz kapı kodu: usta kaydolur, doğrular
   await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
 
   await test.step("usta telefonunu ekler (Face ID kaydı)", async () => {
-   await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: owner, role: "provider", nextPath: "/provider-dashboard/profile#face-id" });
+   await loginWithEmailMagicLink(p, { email: providerEmail, existingUserId: owner, role: "provider", nextPath: "/provider-dashboard/team#face-id" });
    await expect(p.getByRole("heading", { name: "Face ID ile işe başlama" })).toBeVisible(step);
    // Sayfa etkileşime hazır olana kadar (cihaz listesi yüklenir) bekle; yazılan ad butonu açmalı.
    await expect(p.getByText("Cihazlar yükleniyor…")).toHaveCount(0, step);

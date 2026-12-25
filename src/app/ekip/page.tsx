@@ -20,7 +20,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const { user, supabase } = await getServerAuthContext();
   if (!user || !supabase) redirect(buildLoginRedirectUrl(davet ? `/ekip?davet=${encodeURIComponent(davet)}` : "/ekip"));
   const { data: own } = await supabase.from("providers").select("id").eq("user_id", user.id).limit(1).maybeSingle();
-  if (own && !davet) redirect("/provider-dashboard/profile#ekip");
+  if (own && !davet) redirect("/provider-dashboard/team#ekip");
 
   const member = await membership(user.id).catch(() => null);
   let invite: { name: string; provider: string } | null = null;

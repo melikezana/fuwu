@@ -32,6 +32,7 @@ export const appRoutes = {
   providerDashboardNotifications: "/provider-dashboard/notifications",
   providerDashboardCalendar: "/provider-dashboard/calendar",
   providerDashboardDocuments: "/provider-dashboard/documents",
+  providerDashboardTeam: "/provider-dashboard/team",
   services: "/services",
   about: "/hakkimizda",
   howItWorks: "/#how-it-works",

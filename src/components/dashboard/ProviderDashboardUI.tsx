@@ -13,6 +13,7 @@ import {
   Inbox,
   MessageCircle,
   LayoutDashboard,
+  ScanFace,
   ShieldCheck,
   Star,
   UserRound,
@@ -38,7 +39,8 @@ type ProviderDashboardNavKey =
   | "store"
   | "orders"
   | "documents"
-  | "messages";
+  | "messages"
+  | "team";
 
 type ProviderDashboardAccessReason =
   | "missing-session"
@@ -93,6 +95,7 @@ const providerNavItems: Array<{
   { href: "/provider-dashboard/orders", icon: Calendar, key: "orders", label: "Siparişler" },
   { href: appRoutes.providerDashboardMessages, icon: MessageCircle, key: "messages", label: "Mesajlar" },
   { href: appRoutes.providerDashboardDocuments, icon: FileCheck, key: "documents", label: "Belgelerim" },
+  { href: appRoutes.providerDashboardTeam, icon: ScanFace, key: "team", label: "Ekip ve Face ID" },
   {
     href: appRoutes.providerDashboard,
     icon: LayoutDashboard,

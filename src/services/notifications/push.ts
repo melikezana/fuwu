@@ -290,6 +290,31 @@ export function shouldSendChatPush(orderId: string, now = Date.now()) {
 }
 
 /** Mesaj yazılınca karşı tarafa bildirim: usta yazdıysa müşteriye, müşteri yazdıysa ustaya. İçerik bildirimde yer almaz. */
+/** Usta işi ekibinden birine atadı → müşteri gelecek kişinin adını önceden bilir (TaskRabbit ekip kalıbı). Ad dışında kişisel veri yok. */
+export function crewAssignedPush(serviceName: string, memberName: string, providerName: string, orderId: string): PushMessage {
+  return { title: "Bu işe kim gelecek?", body: `${shortService(serviceName)} için ${providerName} ekibinden ${memberName} gelecek. Kapıda Face ID ile doğrulanır.`, data: { orderId, path: `/siparis/${orderId}` } };
+}
+/** Usta atamayı kendine geri aldı → müşteri bunu da bilir. */
+export function crewUnassignedPush(serviceName: string, providerName: string, orderId: string): PushMessage {
+  return { title: "Gelecek kişi değişti", body: `${shortService(serviceName)} için ${providerName} kendisi gelecek.`, data: { orderId, path: `/siparis/${orderId}` } };
+}
+/** Ekip üyesine: sana iş atandı; ücret bilgisi yok. */
+export function crewJobPush(serviceName: string, startsAt: string | null, orderId: string): PushMessage {
+  const when = startsAt ? ` · ${clock(startsAt)}` : "";
+  return { title: "Sana iş atandı", body: `${shortService(serviceName)}${when}. Kapıda kendi telefonunla Face ID verirsin.`, data: { orderId, path: `/siparis/${orderId}`, webPath: `/orders/${orderId}` } };
+}
+
+export function notifyCrewAssigned(orderId: string, member: { name: string; userId: string | null } | null, actorId: string) {
+  runLater(async () => {
+    const db = createSupabaseServiceRoleClient();
+    if (!db) return;
+    const { data: order } = await db.from("commerce_orders").select("customer_id,service_name,provider_name,starts_at").eq("id", orderId).maybeSingle();
+    if (!order) return;
+    await sendToUser(order.customer_id, member ? crewAssignedPush(order.service_name, member.name, order.provider_name, orderId) : crewUnassignedPush(order.service_name, order.provider_name, orderId));
+    if (member?.userId && member.userId !== actorId) await sendToUser(member.userId, crewJobPush(order.service_name, order.starts_at, orderId));
+  });
+}
+
 export function notifyExtraProposed(orderId: string, actorId: string) {
   runLater(async () => {
     const order = await orderParties(orderId);

@@ -3,6 +3,7 @@ import { withCommerceApi } from "@/lib/commerce/api";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { isUuid } from "@/lib/utils/validation";
 import { getServerAuthContext } from "@/services/auth/server";
+import { notifyCrewAssigned } from "@/services/notifications/push";
 import { assignCrew, crewChoices, TeamError } from "@/services/trust/team";
 
 // "Bu işe kim gidecek?": usta siparişi ekibinden Face ID'si kayıtlı birine atar ya da kendine geri alır.
@@ -29,7 +30,12 @@ async function handlePOST(request: NextRequest, { params }: Context) {
   const raw = body?.memberId;
   const memberId = raw === null ? null : typeof raw === "string" && isUuid(raw) ? raw : undefined;
   if (memberId === undefined) return NextResponse.json({ error: "invalid_selection" }, { status: 400 });
-  try { return NextResponse.json(await assignCrew(user.id, id, memberId)); } catch (error) { return fail(error); }
+  try {
+    const result = await assignCrew(user.id, id, memberId);
+    // Müşteri gelecek kişiyi önceden bilir; ekip üyesi işi telefonunda görür (bildirim yardımcıdır, akışı bekletmez).
+    if (result.changed) notifyCrewAssigned(id, result.member, user.id);
+    return NextResponse.json({ assigned: result.assigned });
+  } catch (error) { return fail(error); }
 }
 
 export const GET = withCommerceApi(handleGET);
