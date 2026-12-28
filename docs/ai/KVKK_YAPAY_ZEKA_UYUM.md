@@ -20,8 +20,8 @@ Belge, 6698 sayılı Kanun çerçevesinde geliştirici/üretici/servis sağlayı
 | Hesap verebilirlik, kayıt | `ai_usage` (sürüm, gecikme, sonuç), `ai_feedback`, prompt sürümü; metin loglanmaz | Var | `src/lib/ai/usage.ts` |
 | Çalışanlara veri mahremiyeti eğitimi | Tek kişilik ekip; bu belge ve CLAUDE.md kuralları | Var |  |
 
-## Açılan işler (öncelik)
-1. P1 — Fotoğraf eklerken tek satır aydınlatma: "Fotoğraf yalnızca analiz için yapay zekâ sağlayıcısına gönderilir, saklanmaz."
-2. P1 — Özel nitelikli veri filtresi: kullanıcı sağlık/din/etnik ifade yazarsa modele gitmeden önce maskelenir, Fuwi "bunu yazmana gerek yok" der.
-3. P1 — "Fuwi sohbetlerimi sil" (cihaz + sunucu özetleri).
-4. P2 — Hukuk: OpenAI/Anthropic DPA ve yurt dışı aktarım dayanağı; aydınlatma metni güncellemesi; kısa DPIA (canlı konum + Face ID).
+## Açılan işler (öncelik) — 29 Aralık durumu
+1. ✅ Fotoğraf aydınlatma satırı: fotoğraf eklenince composer altında tek satır (4 dil) — `FuwiEntry.tsx`, `i18n.ts photoNotice`.
+2. ✅ Özel nitelikli veri filtresi: `redactSpecialCategories` (sağlık, inanç, köken, cinsel yönelim, siyasi/sendika/mahkûmiyet) model geçidinde ve analiz ucunda uygulanır; kullanıcıya `specialDataNote` gösterilir; metin loglanmaz. Testler: `tests/unit/special-category-redaction.test.ts`, `tests/security/ai-gateway-special-data.test.ts`.
+3. ✅ "Fuwi sohbet geçmişimi sil": `DELETE /api/ai-assistant/history` (yalnızca oturumdaki kullanıcı, aynı köken, oran sınırı, denetim kaydı sayısal); Fuwi başlığında çöp kutusu düğmesi. Test: `tests/security/ai-history-delete-api.test.ts`.
+4. ⏳ P2 — Hukuk: OpenAI/Anthropic DPA ve yurt dışı aktarım dayanağı; aydınlatma metni güncellemesi; kısa DPIA (canlı konum + Face ID). Mobil uygulamada aynı üç madde ayrı PR (mobil dal).
