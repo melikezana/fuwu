@@ -301,7 +301,7 @@ export function crewUnassignedPush(serviceName: string, providerName: string, or
 /** Ekip üyesine: sana iş atandı; ücret bilgisi yok. */
 export function crewJobPush(serviceName: string, startsAt: string | null, orderId: string): PushMessage {
   const when = startsAt ? ` · ${clock(startsAt)}` : "";
-  return { title: "Sana iş atandı", body: `${shortService(serviceName)}${when}. Kapıda kendi telefonunla Face ID verirsin.`, data: { orderId, path: `/siparis/${orderId}`, webPath: `/orders/${orderId}` } };
+  return { title: "Sana iş atandı", body: `${shortService(serviceName)}${when}. Kapıda kendi telefonunla Face ID verirsin.`, data: { orderId, path: `/usta-is/${orderId}`, webPath: `/orders/${orderId}` } };
 }
 
 export function notifyCrewAssigned(orderId: string, member: { name: string; userId: string | null } | null, actorId: string) {
