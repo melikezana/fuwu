@@ -337,5 +337,23 @@ export async function trustChecks(db, checks) {
  assert.equal((await db.query('select * from commerce_claim_due_reminders(200)')).rows.some(r=>r.order_id===remind),false,'reminder is sent once');
  await as('postgres');
  checks.push('Appointment reminders: only service_role can claim; orders 0-60 min away (booked >10 min earlier) are returned once with customer and provider ids');
+ // İş fotoğrafları (20261229100000): tablolar istemciye kapalı (müşteri/usta/anon okuyamaz, yazamaz); faz ve not kısıtları; özel kova; 30 gün saklama.
+ await as('authenticated',customer);
+ await fails('select count(*) from order_work_log',[],/permission denied/);
+ await fails('select count(*) from order_work_photos',[],/permission denied/);
+ await fails("insert into order_work_log(order_id,photo_consent_at,photo_consent_by) values($1,now(),$2)",[id,customer],/permission denied/);
+ await as('authenticated',owner);
+ await fails("insert into order_work_photos(order_id,phase,storage_path,uploaded_by) values($1,'start','x/y.jpg',$2)",[id,owner],/permission denied/);
+ await as('anon');await fails('select count(*) from order_work_photos',[],/permission denied/);
+ await as('service_role');
+ await db.query("insert into order_work_log(order_id,photo_consent_at,photo_consent_by) values($1,now(),$2)",[id,customer]);
+ await fails("update order_work_log set note='ok' where order_id=$1",[id],/check constraint/);
+ await fails("insert into order_work_photos(order_id,phase,storage_path,uploaded_by) values($1,'middle','x/y.jpg',$2)",[id,owner],/check constraint/);
+ const wp=await scalar("insert into order_work_photos(order_id,phase,storage_path,uploaded_by) values($1,'start','x/y.jpg',$2) returning id",[id,owner]);assert.ok(wp,'service role stores photo row');
+ assert.ok(Number(await scalar("select extract(epoch from (expires_at-created_at))/86400 from order_work_photos where id=$1",[wp]))>=29.9,'photo expires after 30 days');
  await as('postgres');
+ assert.equal(await scalar("select public from storage.buckets where id='order-work-photos'"),false,'work photo bucket is private');
+ assert.equal(Number(await scalar("select count(*) from storage.buckets where id='order-work-photos' and 3145728=file_size_limit")),1,'work photo bucket limited to 3 MB');
+ assert.equal(Number(await scalar("select count(*) from pg_policies where schemaname='storage' and tablename='objects' and qual like '%order-work-photos%'")),0,'no client storage policy for work photos');
+ checks.push('Work photos: tables server-only (restrictive deny for anon/authenticated), phase/note constraints, private 3 MB bucket without client policies, 30-day expiry');
 }

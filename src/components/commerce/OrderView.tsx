@@ -11,6 +11,7 @@ import { payoutLabels } from "@/lib/commerce/finance";
 import { isOrderOverdue } from "@/lib/commerce/order-state";
 import { BookingProgress } from "./BookingProgress";
 import { OrderAssurance } from "./OrderAssurance";
+import { OrderWorkPhotos } from "./OrderWorkPhotos";
 import { OrderContact } from "./OrderContact";
 import { CustomerRatingPanel } from "./CustomerRatingPanel";
 import { ProviderLiveMap } from "./ProviderLiveMap";
@@ -138,6 +139,7 @@ export function OrderView({ order, events, isProvider, paymentReady, finance, ha
       {isCustomer && status === "PROVIDER_ON_THE_WAY" && <ProviderLiveMap orderId={order.id} providerName={order.provider_name || "Ustan"} />}
       <section className="commerce-panel"><h2>Randevu bilgileri</h2><dl className="commerce-order-details"><div><dt><UserRound size={18} aria-hidden /> Usta</dt><dd><Link href={`/providers/${order.provider_id}`}>{order.provider_name}</Link></dd></div>{crew && <div><dt><ScanFace size={18} aria-hidden /> Gelecek kişi</dt><dd>{crew.name}<small>{order.provider_name} ekibinden · Face ID ile doğrulanır</small></dd></div>}<div><dt><Clock3 size={18} aria-hidden /> Gün ve saat</dt><dd>{appointment(order.starts_at)}{status === "CONFIRMED" && <small>Varış {slotTime(order.starts_at)}–{slotTime(new Date(Date.parse(order.starts_at) + 30 * 60_000).toISOString())}</small>}<small>{Math.round((Date.parse(order.ends_at) - Date.parse(order.starts_at))/60000)} dakika · Türkiye saati</small></dd></div><div><dt><MapPin size={18} aria-hidden /> Hizmet adresi</dt><dd>{order.address}<small>{order.district_name}, İstanbul</small></dd></div></dl><h3>Satın alınan hizmet kapsamı</h3><p className="commerce-help">{order.scope}</p>{extras.length > 0 && <><h3>Ekstralar</h3><ul className="order-extras">{extras.map(item => <li key={item.id}><span>{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ""}</span><strong>{money(item.total_minor)}</strong></li>)}</ul></>}{order.customer_note && <><h3>{isProvider ? "Müşterinin notu" : "Ustaya notun"}</h3><p className="commerce-help">{order.customer_note}</p></>}{order.exclusions && <><h3>Dahil olmayanlar</h3><p className="commerce-help">{order.exclusions}</p></>}</section>
       <OrderAssurance order={order} isProvider={isProvider} readOnly={readOnly} />
+      <OrderWorkPhotos order={order} isProvider={isProvider || isCrew} readOnly={readOnly} />
       {!readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY", "IN_PROGRESS", "COMPLETED", "DISPUTED"].includes(status) && <OrderContact orderId={order.id} status={status} isProvider={isProvider} otherName={isProvider ? "Müşterin" : order.provider_name} />}
       {isOwner && !readOnly && status === "COMPLETED" && <CustomerRatingPanel orderId={order.id} />}
       {isOwner && !readOnly && ["CONFIRMED", "PROVIDER_ON_THE_WAY"].includes(status) && !order.arrival_verified_at && <CrewAssign orderId={order.id} />}

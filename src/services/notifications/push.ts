@@ -50,8 +50,22 @@ export function notifyRescue(orderId: string) {
 }
 
 /** Usta işi bitirdi dedi: müşteriden onay istenir. */
-export function awaitingConfirmationPush(serviceName: string, orderId: string): PushMessage {
-  return { title: "Usta işi bitirdi", body: `${shortService(serviceName)} işini kontrol et ve onayla.`, data: { orderId, path: `/siparis/${orderId}` } };
+export function awaitingConfirmationPush(serviceName: string, orderId: string, options: { withPhotos?: boolean } = {}): PushMessage {
+  const body = options.withPhotos ? `${shortService(serviceName)} işinin fotoğrafları ve notu seni bekliyor; kontrol et ve onayla.` : `${shortService(serviceName)} işini kontrol et ve onayla.`;
+  return { title: "Usta işi bitirdi", body, data: { orderId, path: `/siparis/${orderId}` } };
+}
+
+/** Müşteri iş fotoğraflarına izin verince ustaya (ve ekip üyesine) haber: artık başlangıç/bitiş fotoğrafı çekebilir. */
+export function workPhotoConsentPush(serviceName: string, orderId: string): PushMessage {
+  return { title: "Fotoğraf izni verildi", body: `${shortService(serviceName)}: müşteri iş fotoğraflarına izin verdi. Başlarken 2, bitirince 2 fotoğraf çekebilirsin.`, data: { orderId, path: `/usta-is/${orderId}`, webPath: `/orders/${orderId}` } };
+}
+export function notifyWorkPhotoConsent(orderId: string, actorId: string) {
+  runLater(async () => {
+    const found = await orderProviderUsers(orderId);
+    if (!found) return;
+    const message = workPhotoConsentPush(found.order.service_name, orderId);
+    for (const userId of found.users) if (userId !== actorId) await sendToUser(userId, message);
+  });
 }
 
 const when = (startsAt: string | null | undefined) => {
@@ -220,6 +234,13 @@ export function notifyAdmins(alert: AdminAlert) {
   });
 }
 
+async function hasFinishPhotos(orderId: string) {
+  const db = createSupabaseServiceRoleClient();
+  if (!db) return false;
+  const { count } = await db.from("order_work_photos").select("id", { count: "exact", head: true }).eq("order_id", orderId).eq("phase", "finish");
+  return (count ?? 0) > 0;
+}
+
 async function orderParties(orderId: string) {
   const db = createSupabaseServiceRoleClient();
   if (!db) return null;
@@ -233,7 +254,7 @@ export function notifyOrderStatus(orderId: string, status: string, actorId: stri
     const order = await orderParties(orderId);
     if (!order || order.customer_id === actorId) return;
     // Usta "bitti" dediğinde durum IN_PROGRESS kalır: müşteriye "iş başladı" değil "onayla" gider.
-    const message = options.awaitingCustomer ? awaitingConfirmationPush(order.service_name, orderId) : orderStatusPush(status, order.service_name, orderId);
+    const message = options.awaitingCustomer ? awaitingConfirmationPush(order.service_name, orderId, { withPhotos: await hasFinishPhotos(orderId) }) : orderStatusPush(status, order.service_name, orderId);
     if (message) await sendToUser(order.customer_id, message);
   });
 }

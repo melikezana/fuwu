@@ -141,3 +141,12 @@
 
 /* Persona denetimi (22 Aralık): kart başlığı tam genişlik, en az 44px dokunma; satışa kapalı kartta iki eylem */
 .commerce-service-body h3 a{display:block;min-height:44px;padding:6px 0;margin:-6px 0}.catalog-card-actions{display:grid;gap:8px}.catalog-card-actions .commerce-secondary,.catalog-card-actions .commerce-button{width:100%;justify-content:center}
+/* İş fotoğrafları (başlangıç 2 + bitiş 2 + tek cümle not). Mevcut belirteçler; yeni renk yok. */
+.order-work h3{font-size:14px;margin:18px 0 8px}.order-work h2{display:flex;align-items:center;gap:8px}
+.order-work-gallery{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:12px}.order-work-gallery li{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.order-work-gallery img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--commerce-border,#e7e5df);display:block}
+.order-work-missing{display:inline-flex;width:96px;height:96px;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--commerce-muted,#66645e);border:1px dashed var(--commerce-border,#e7e5df);border-radius:12px;padding:6px}
+.order-work-capture{margin-top:10px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.order-work-note{display:grid;gap:8px}.order-work-note-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.order-work-note-row small{color:var(--commerce-muted,#66645e)}
+.order-work-note-text{margin:0;font-size:14px;line-height:1.7}.order-work-note-text q{font-style:italic}
+.commerce-help-list{margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.75;color:var(--commerce-muted,#66645e)}.commerce-help-list li{margin:4px 0}
