@@ -12,7 +12,7 @@ describe("model geçidi: sağlayıcıya giden metin", () => {
   it("sağlık/köken ifadeleri ve telefon maskelenir; ev sorunu metni aynen kalır", async () => {
     const userText = "Kanser hastasıyım, banyoya tutunma barı taktırmak istiyorum. Numaram 0532 123 45 67. Ben Kürdüm.";
     await requestStructuredJson(
-      { instructions: "test", maxOutputTokens: 64, schema: { type: "object" }, schemaDescription: "test", userText, feature: "test" },
+      { instructions: "test", maxOutputTokens: 64, schema: { type: "object" }, schemaDescription: "test", schemaName: "test", userText, feature: "test" },
       { fetchImpl: fetchImpl as never, providers: [{ provider: "openai", apiKey: "sk-test", model: "gpt-test" }], recordHealth: false, budget: false },
     ).catch(() => null);
     expect(sent.length).toBeGreaterThan(0);
