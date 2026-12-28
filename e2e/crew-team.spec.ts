@@ -85,12 +85,12 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
 
    // Usta sipariş listesinde de görür.
    await o.goto("/provider-dashboard/orders?view=active", step);
-   await expect(o.getByText(`Bu işe ${memberName} gidecek`)).toBeVisible(step);
+   await expect(o.getByText(`Bu işe ${memberName} gidecek`).first()).toBeVisible(step);
 
    const c = await customerContext.newPage();
    c.on("dialog", dialog => void dialog.accept());
    await loginWithEmailMagicLink(c, { email: customerEmail, existingUserId: customerId, nextPath: "/orders?view=active" });
-   await expect(c.getByText(`Gelecek kişi: ${memberName}`)).toBeVisible(step);
+   await expect(c.getByText(`Gelecek kişi: ${memberName}`).first()).toBeVisible(step);
    await c.goto(`/orders/${id}`, step);
    await expect(c.getByText("Gelecek kişi", { exact: true })).toBeVisible(step);
    await expect(c.getByText(memberName, { exact: false }).first()).toBeVisible(step);
