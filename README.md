@@ -130,6 +130,11 @@ npx eas-cli@latest login
 npx eas-cli@latest env:set --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value "<anahtar>" --environment production --environment preview --visibility plaintext
 # İsteğe bağlı, Android canlı harita için (yoksa sade konum şeması gösterilir):
 npx eas-cli@latest env:set --name GOOGLE_MAPS_ANDROID_API_KEY --value "<anahtar>" --environment production --visibility sensitive
+# İsteğe bağlı, crash izleme (Sentry). DSN yoksa izleme kapalı; uygulama aynen çalışır.
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SENTRY_DSN --value "<dsn>" --environment production --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name SENTRY_ORG --value "<org-slug>" --environment production --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name SENTRY_PROJECT --value "<proje-slug>" --environment production --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name SENTRY_AUTH_TOKEN --value "<token>" --environment production --environment preview --visibility sensitive
 
 npx eas-cli@latest build --platform android --profile preview      # test için .apk
 npx eas-cli@latest build --platform all --profile production       # Play Store (.aab) + App Store

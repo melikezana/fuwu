@@ -5,7 +5,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { Message } from "@/components/ui";
+import { startMonitoring, wrapRoot } from "@/lib/monitoring";
 import { openWebSignedIn } from "@/lib/web";
 import { pathFromNotification, providerOrderFromPath, registerForPush } from "@/lib/push";
 import { useAuth } from "@/store/auth";
@@ -13,6 +15,7 @@ import { useCatalog } from "@/store/catalog";
 import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+startMonitoring();
 
 // Beklenmeyen çalışma hatası: beyaz ekran yerine Türkçe açıklama ve "Tekrar dene". Hata metni kullanıcıya gösterilmez (Sentry'ye gider).
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
@@ -26,7 +29,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const init = useAuth((s) => s.init);
   const loadCatalog = useCatalog((s) => s.load);
@@ -78,6 +81,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
+      <OfflineBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "slide_from_right" }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="hosgeldin" options={{ animation: "fade", gestureEnabled: false }} />
@@ -91,3 +95,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

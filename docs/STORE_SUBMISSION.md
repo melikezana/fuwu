@@ -38,4 +38,4 @@ Reklam takibi yok (`NSPrivacyTracking=false`), üçüncü taraf SDK yalnızca Ex
 - [x] Hedef SDK: Expo SDK 58 (güncel iOS/Android hedefleri).
 - [ ] Ekran görüntüleri (6.7", 6.1", Android telefon) — build sonrası gerçek ekranlardan.
 - [ ] Apple/Google hesapları, EAS build, iç test — KURUCU.
-- [ ] Crash izleme (Sentry mobil) — DSN girilince.
+- [x] Crash izleme (Sentry mobil) kodda hazır — DSN, org/proje ve auth token EAS ortamına girilince aktif (README > Mağazaya çıkış).
