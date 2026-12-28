@@ -86,6 +86,47 @@ export function redactForModel(value: string) {
     .replace(urlPattern, "[bağlantı]");
 }
 
+/**
+ * Özel nitelikli kişisel veri (KVKK m.6: sağlık, din, etnik köken, cinsel hayat, siyasi görüş, sendika, ceza mahkûmiyeti).
+ * Ev hizmeti analizi için gerekmez; kullanıcı yazarsa modele gitmeden maskelenir ve Fuwi kibarca "gerek yok" der
+ * (KVKK yapay zekâ tavsiyeleri: özel nitelikli veride daha sıkı tedbir; asgari veri). Yalnızca kişiyi niteleyen
+ * kalıplar yakalanır: "kanser hastasıyım", "engelliyim", "hamileyim", "müslümanım", "kürdüm"… Ev sorunlarıyla çakışan
+ * sözcükler (kör nokta, hasta kombi, bel ağrısı veren koltuk) bilerek dışarıda bırakılır.
+ */
+const specialCategoryPatterns: RegExp[] = [
+  // Sağlık: hastalık adı + "hastası(yım)/tedavisi görüyorum/teşhisi kondu" ya da birinci tekil durum bildirimi.
+  /\b(kanser|diyabet|seker hastaligi|epilepsi|ms hastasi|hiv|aids|hepatit|astim|koah|kalp hastasi|bobrek hastasi|depresyon|bipolar|sizofreni|otizm|alzheimer|parkinson|felc|kemoterapi|diyaliz)\w*\s*(hastas\w*|tedavi\w*(\s+goruyor\w*)?|teshis\w*(\s+kondu)?|ilac\w*|gecir\w*|oldu\w*|var\b|im\b|yim\b|yum\b)/,
+  /\b(hamile|gebe|engelli|bedensel engel|gorme engelli|isitme engelli|tekerlekli sandalye|protez|psikolojik tedavi|psikiyatri|terapi goruyor)\w*/,
+  // Din ve inanç (kişiyi niteleyen birinci tekil ya da "biz … ız").
+  /\b(musluman|hristiyan|hiristiyan|yahudi|musevi|alevi|sunni|ateist|deist|hindu|budist)\w*\s*(im|yim|yiz|iz|uz|um|dir|degilim)\b|\b(ben|biz)\s+(musluman|hristiyan|yahudi|alevi|sunni|ateist)\w*/,
+  // Etnik köken (kişiyi niteleyen).
+  /\b(kurdum|kurduz|kurt(um|uz|uk)|ermeni(yim|yiz)|rumum|rumuz|arabim|arabiz|romanim|romaniz|cerkesim|cerkesiz|lazim\b(?! \w)|zazayim|suryaniyim|turkmenim|afganim|suriyeliyim|iranliyim)\b|\b(kurt|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|turkmen|afgan|suriyeli|iranli|afrikali)\s+(kokenli|asilli)\w*|\b(ben|biz|esim|ailem)\s+(kurt|kurd|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|suriyeli)\w*/,
+  // Cinsel yönelim, siyasi görüş, sendika, mahkûmiyet.
+  /\b(escinsel|gey|lezbiyen|biseksuel|trans birey|transim|lgbt)\w*/,
+  /\b(akp|chp|mhp|dem parti|hdp|iyi parti|zafer partisi|saadet)\w*\s*(li|liyim|uyesi|secmeni|oy ver)\w*|\b(parti uyesi|sendika uyesi|sendikali|sabika|mahkum oldu|hapis yatti|cezaevi)\w*/,
+];
+
+export type SpecialRedaction = { text: string; redacted: boolean };
+
+/** Özel nitelikli veri maskeler; eşleşme olup olmadığını da döner (Fuwi kullanıcıya not gösterir, metin loglanmaz). */
+export function redactSpecialCategories(value: string): SpecialRedaction {
+  const original = stripInvisible(value);
+  const folded = foldTurkish(original);
+  let redacted = false;
+  // Fold edilmiş metinde eşleşen aralıkları orijinal metinde maskelemek için karakter sayıları aynı tutulur (fold 1:1).
+  const chars = [...original];
+  for (const pattern of specialCategoryPatterns) {
+    const re = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");
+    for (const match of folded.matchAll(re)) {
+      if (match.index == null || !match[0]) continue;
+      redacted = true;
+      for (let i = match.index; i < match.index + match[0].length && i < chars.length; i++) chars[i] = "\u0000";
+    }
+  }
+  if (!redacted) return { text: original, redacted: false };
+  return { text: chars.join("").replace(/\u0000+/g, "[özel nitelikli veri]"), redacted: true };
+}
+
 // Doğrudan enjeksiyon denemelerinin yaygın Türkçe ve İngilizce kalıpları. Eşleşme isteği
 // reddettirmez (yanlış pozitif kullanıcıyı cezalandırmasın); kayda geçer ve modele ek uyarı gider.
 const injectionPatterns: RegExp[] = [

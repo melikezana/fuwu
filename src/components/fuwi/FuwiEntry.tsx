@@ -4,7 +4,7 @@ import { trackProductFunnel } from "@/services/analytics";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, Clock3, Loader2, LocateFixed, MapPin, Mic, Phone, ScanFace, Square, Volume2, VolumeX, X, Trash2 } from "lucide-react";
 import { getUstaState, type UstaState } from "@/app/fuwi/actions";
 import { submitProviderApplicationAction } from "@/app/provider-application/actions";
 import { LegalNoticeDisclosure } from "@/components/legal/LegalNoticeDisclosure";
@@ -49,6 +49,7 @@ type AnalyzeBody = {
   analysis?: { summary?: string; likelyIssue?: string; urgency?: string; category?: string; riskLevel?: string | null; knowledgeRefs?: string[]; emergencyMessage?: string | null; followUpQuestions?: string[]; safeFirstSteps?: string[] };
   degraded?: boolean;
   imageIgnored?: boolean;
+  specialDataRedacted?: boolean;
   conversationId?: string | null;
   action?: { type?: string; href?: string; label?: string } | null;
   matches?: AssistantMatch[];
@@ -306,6 +307,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       const analysis = body.degraded && locale !== "tr" ? { urgency: body.analysis?.urgency } as NonNullable<AnalyzeBody["analysis"]> : body.analysis ?? {};
       // Şeffaflık: kural tabanlı yedek yanıt ve değerlendirilemeyen fotoğraf kullanıcıya açıkça söylenir (AI denetimi, 23 Aralık).
       if (body.degraded) push({ kind: "text", text: body.imageIgnored ? `${t.degradedNote} ${t.imageIgnored}` : t.degradedNote });
+      // KVKK: özel nitelikli veri modele gitmeden maskelendi; kullanıcıya kibarca söylenir.
+      if (body.specialDataRedacted) push({ kind: "text", text: t.specialDataNote });
       if (analysis.urgency === "emergency") { push({ kind: "emergency", text: analysis.emergencyMessage || t.emergency }); return; }
       if (body.action?.type === "provider_application") { void startUsta(); return; }
       if (body.action?.type === "orders" && body.action.href) { push({ kind: "text", text: locale === "tr" && analysis.summary ? analysis.summary : t.orders, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
@@ -577,6 +580,18 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
   const hint = listening ? t.listening : dictation.transcribing ? t.transcribing : dictation.error || t.hint;
   const placeholders = t.usta.placeholders;
 
+  // KVKK silme hakkı: giriş yapmış kullanıcının sunucudaki Fuwi sohbetleri kalıcı silinir; misafir sohbeti zaten kaydedilmez.
+  const deleteHistory = async () => {
+    if (!window.confirm(t.deleteHistoryConfirm)) return;
+    try {
+      const response = await fetch("/api/ai-assistant/history", { method: "DELETE" });
+      if (response.status === 401) { say(t.historyDeleteSignIn); return; }
+      if (!response.ok) { say(t.historyDeleteFailed); return; }
+      reset();
+      window.setTimeout(() => say(t.historyDeleted), 0);
+    } catch { say(t.historyDeleteFailed); }
+  };
+
   const composer = (
     <form className="fuwi-composer" onSubmit={submit} role="search" aria-label={t.search}>
       <label className="sr-only" htmlFor="fuwi-input">{expect ? placeholders[expect] : t.input}</label>
@@ -601,6 +616,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       <button type="submit" className="fuwi-send" aria-label={t.send} disabled={busy || (!draft.trim() && !(photo && !expect))}><ArrowRight size={20} aria-hidden /></button>
     </form>
   );
+  // KVKK aydınlatma: fotoğraf eklendiğinde nereye gittiği tek satırla söylenir.
+  const photoNotice = photo && !expect ? <p className="fuwi-photo-notice" role="note">{t.photoNotice}</p> : null;
 
   if (!chatting) {
     return (
@@ -616,7 +633,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
           <p className="fuwi-hint" aria-live="polite">{listening && draft ? `“${draft}”` : dictation.supported ? hint : t.noVoice}</p>
         </div>
         <div className="fuwi-dock">
-          {composer}
+          {composer}{photoNotice}
           <div className="fuwi-chips">
             {t.quick.map(item => <button type="button" key={item.label} onClick={() => send(item.message)}>{item.label}</button>)}
             <button type="button" className="is-usta" onClick={() => send(t.ustaMessage)}>{t.ustaChip}</button>
@@ -637,6 +654,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
         <strong>Fuwi</strong>
         <div className="fuwi-head-tools">
           {districtName ? <button type="button" className="fuwi-place is-button" onClick={() => { if (!turns.some(turn => turn.kind === "ask-location")) push({ kind: "ask-location" }); }} aria-label={`${t.loc.change}: ${placeLabel}`}><MapPin size={14} aria-hidden /> {placeLabel}</button> : null}
+          <button type="button" className="fuwi-voice" aria-label={t.deleteHistory} title={t.deleteHistory} onClick={() => void deleteHistory()} disabled={busy}><Trash2 size={18} aria-hidden /></button>
           {speaker.supported && (
             <button type="button" className="fuwi-voice" aria-pressed={speaker.enabled} aria-label={speaker.enabled ? t.voice.mute : t.voice.unmute} title={speaker.enabled ? t.voice.mute : t.voice.unmute} onClick={() => speaker.setEnabled(!speaker.enabled)}>
               {speaker.enabled ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
@@ -661,7 +679,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
           <button type="button" className="fuwi-presence is-live" onClick={interrupt} aria-label={t.voice.interrupt}><FuwiDot state="speaking" size="inline" /><span>{t.voice.interrupt}</span></button>
         ) : null}
       </div>
-      {composer}
+      {composer}{photoNotice}
     </section>
   );
 }

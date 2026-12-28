@@ -63,6 +63,8 @@ export type AssistantAnalyzeResponse = {
   degraded?: boolean;
   /** Yapay zekâya ulaşılamadı ve fotoğraf değerlendirilemedi (kural katmanı metni okur, görseli okuyamaz). */
   imageIgnored?: boolean;
+  /** Mesajda özel nitelikli kişisel veri (sağlık, inanç, köken…) vardı; modele gitmeden maskelendi. Fuwi kullanıcıya kısa not gösterir. */
+  specialDataRedacted?: boolean;
   services?: import("@/lib/ai/service-recommendations").RecommendedService[];
   /** Fuwi'nin seçtiği en iyi ustalar (ilçe biliniyorsa): en yakın saat, puan ve fiyata göre sıralı. */
   matches?: import("@/lib/ai/assistant-match").AssistantMatch[];
