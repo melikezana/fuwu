@@ -89,6 +89,14 @@ const errors: Record<string, [number, string]> = {
   store_text_invalid: [400, "Hizmetlerini, fiyatlarını ve çalıştığın ilçeleri birkaç kelimeyle yaz (en fazla 1500 karakter)."],
   provider_not_found: [404, "Usta profilin bulunamadı. Önce usta başvurunu tamamla."],
   support_message_not_found: [404, "Destek mesajı bulunamadı."],
+  // İş fotoğrafları (KVKK izni, faz başına 2 fotoğraf, tek cümle not)
+  consent_required: [409, "Müşteri henüz fotoğraf izni vermedi."],
+  phase_full: [409, "Bu aşama için 2 fotoğraf sınırına ulaşıldı."],
+  phase_closed: [409, "Başlangıç fotoğrafı artık eklenemez; bitiş fotoğrafı ekle."],
+  image_processing_failed: [422, "Fotoğraf işlenemedi; başka bir kare dene."],
+  note_invalid: [400, "Not 3–140 karakter arası tek cümle olmalı."],
+  photo_not_found: [404, "Fotoğraf bulunamadı."],
+  storage_unavailable: [503, "Depolama şu anda kullanılamıyor. Biraz sonra tekrar dene."],
 };
 
 // Codes are an exact allowlist. SQL details, processor messages and user input never pass through.

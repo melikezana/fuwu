@@ -65,6 +65,14 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    title: "İş fotoğrafları (işin öncesi ve sonrası)",
+    body: [
+      "Usta, yaptığı işi belgelemek için işe başlarken en fazla iki, işi bitirirken en fazla iki fotoğraf çekebilir ve ne yaptığını tek cümleyle yazar. Bu fotoğraflar evinizin içinden olduğu için kişisel veri sayılır; yalnızca siz sipariş sayfasında açıkça izin verirseniz çekilir. İzin vermezseniz hizmet aynen sunulur, usta fotoğraf çekemez.",
+      "Amaç, yapılan işin öncesini ve sonrasını kayıt altına alarak bir anlaşmazlıkta hem sizi hem ustayı korumaktır. Fotoğraflar reklamda, usta profilinde ya da başka bir amaçla kullanılmaz. Yalnızca siz, bu işin ustası (ya da işe atanmış ekip üyesi) ve bir uyuşmazlık incelemesinde FUWU destek ekibi görür.",
+      "Fotoğraflar FUWU sunucusunda yeniden işlenir: çekim yeri, cihaz ve saat gibi gömülü bilgiler (EXIF) silinir, boyut küçültülür ve herkese kapalı bir alanda saklanır. İş tamamlandıktan en geç 30 gün sonra kendiliğinden silinir. İzninizi istediğiniz an geri alabilirsiniz; o anda çekilen tüm fotoğraflar silinir.",
+    ],
+  },
+  {
     title: "Fuwi yapay zekâ asistanı",
     body: [
       "Fuwi'ye yazdığınız mesaj ve isteğe bağlı olarak eklediğiniz fotoğraf, sorunu anlamak ve uygun hizmeti önermek için FUWU sunucusu üzerinden yapay zekâ hizmet sağlayıcılarımıza (OpenAI ya da Anthropic) iletilir. Bu aktarım hizmetin sunulması için gereklidir; sağlayıcı verileri FUWU adına işler.",
