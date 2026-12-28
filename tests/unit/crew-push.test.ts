@@ -24,7 +24,7 @@ describe("ekip atama bildirimleri", () => {
     expect(message.title).toBe("Sana iş atandı");
     expect(message.body).toContain("09:30");
     expect(message.body).not.toMatch(/TL|₺|\d{3,}/);
-    expect(message.data.webPath).toBe("/orders/o1");
+    expect(message.data).toEqual({ orderId: "o1", path: "/usta-is/o1", webPath: "/orders/o1" });
   });
 
   it("saat yoksa bildirim yine anlamlı", () => {
