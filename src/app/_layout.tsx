@@ -1,10 +1,11 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, useFonts } from "@expo-google-fonts/inter";
 import * as Notifications from "expo-notifications";
-import { Stack, useRootNavigationState, useRouter } from "expo-router";
+import { Stack, useRootNavigationState, useRouter, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { Message } from "@/components/ui";
 import { openWebSignedIn } from "@/lib/web";
 import { pathFromNotification, providerOrderFromPath, registerForPush } from "@/lib/push";
 import { useAuth } from "@/store/auth";
@@ -12,6 +13,18 @@ import { useCatalog } from "@/store/catalog";
 import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Beklenmeyen çalışma hatası: beyaz ekran yerine Türkçe açıklama ve "Tekrar dene". Hata metni kullanıcıya gösterilmez (Sentry'ye gider).
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  // Kök düzende SafeAreaProvider henüz kurulu olmayabilir; kendi sağlayıcısını taşır.
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Message icon="alert-circle" title="Bir şeyler ters gitti" text="Ekran yüklenemedi. Tekrar denediğinde düzelmezse uygulamayı kapatıp aç." action="Tekrar dene" onAction={retry} />
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });

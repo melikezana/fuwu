@@ -338,7 +338,7 @@ export default function OrderScreen() {
                     <Txt w={700}>{`${x.title || x.scope}${(x.quantity ?? 1) > 1 ? ` × ${x.quantity}` : ""}`}</Txt>
                     <Txt size={12} color={colors.muted}>{x.status === "accepted" ? "Onaylandı" : x.status === "declined" ? "Onaylanmadı" : "Onayını bekliyor"}</Txt>
                   </View>
-                  <Txt w={800}>{`+${money(x.extra_minor)}`}</Txt>
+                  <Txt w={800} tabular>{`+${money(x.extra_minor)}`}</Txt>
                 </Row>
                 {x.status === "proposed" ? (
                   <Row gap={8}>

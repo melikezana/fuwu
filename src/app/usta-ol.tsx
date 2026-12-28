@@ -179,7 +179,7 @@ export default function ProviderApply() {
 
   const openFace = async () => {
     setBusy(true);
-    try { await openWebSignedIn("/provider-dashboard/profile#face-id"); } finally { setBusy(false); }
+    try { await openWebSignedIn("/provider-dashboard/team#face-id"); } finally { setBusy(false); }
     // Panelden dönünce cihaz sayısı yenilenir.
     try {
       const s = await api<Onboarding>("/api/provider-onboarding", { auth: true });

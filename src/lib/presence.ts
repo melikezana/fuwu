@@ -37,11 +37,14 @@ export async function askLocationPermission(): Promise<LocationPermission> {
   return status === "granted" ? "granted" : "denied";
 }
 
-async function sendLocation(orderId: string, coords: { latitude: number; longitude: number; accuracy: number | null }) {
+type Fix = { latitude: number; longitude: number; accuracy: number | null; measuredAt?: number | null };
+
+/** Cihazın GPS ölçüm zamanı da gider: sunucu 90 sn'den eski konumu reddeder, hız sıçramasını sahte konum sinyali sayar (web ile aynı sözleşme). */
+async function sendLocation(orderId: string, coords: Fix) {
   const data = await api<{ presence: Presence }>(`/api/commerce/orders/${orderId}`, {
     method: "POST",
     auth: true,
-    body: { action: "location", lat: coords.latitude, lng: coords.longitude, accuracy: Math.round(coords.accuracy ?? 50) },
+    body: { action: "location", lat: coords.latitude, lng: coords.longitude, accuracy: Math.round(coords.accuracy ?? 50), measuredAt: coords.measuredAt ?? undefined },
   });
   return data.presence;
 }
@@ -64,7 +67,7 @@ export function usePresence(orderId: string, status: OrderStatus | undefined) {
   const [error, setError] = useState("");
   // Randevu penceresi dışında (başlamamış işte randevudan 3 saat öncesine kadar) sunucu paylaşımı kabul etmez.
   const [closed, setClosed] = useState(false);
-  const last = useRef<Location.LocationObjectCoords | null>(null);
+  const last = useRef<Fix | null>(null);
   const demoOrder = useDemoOrders((s) => s.orders.find((o) => o.id === orderId));
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export function usePresence(orderId: string, status: OrderStatus | undefined) {
     if (!active || demo || closed || permission !== "granted") return;
     let stopped = false;
     let subscription: Location.LocationSubscription | null = null;
-    Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 }, (position) => { last.current = position.coords; })
+    Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 }, (position) => { last.current = { ...position.coords, measuredAt: position.timestamp }; })
       .then((s) => { if (stopped) s.remove(); else subscription = s; })
       .catch(() => setError("Konum alınamadı. Konum servisinin açık olduğundan emin ol."));
     const send = async () => {
@@ -110,7 +113,7 @@ export function usePresence(orderId: string, status: OrderStatus | undefined) {
         Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000)),
       ]);
-      const coords = position?.coords ?? last.current;
+      const coords: Fix | null = position ? { ...position.coords, measuredAt: position.timestamp } : last.current;
       if (!coords) return null;
       const p = await sendLocation(orderId, coords);
       setRemote(p); setError("");

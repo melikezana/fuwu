@@ -9,12 +9,13 @@ import { colors, fonts, shadow, type Weight } from "@/theme";
 export type IconName = ComponentProps<typeof Feather>["name"];
 
 export function Txt({
-  children, size = 15, w = 400, color = colors.navy, style, lines, center,
-}: { children: ReactNode; size?: number; w?: Weight; color?: string; style?: StyleProp<TextStyle>; lines?: number; center?: boolean }) {
+  children, size = 15, w = 400, color = colors.navy, style, lines, center, tabular,
+}: { children: ReactNode; size?: number; w?: Weight; color?: string; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; tabular?: boolean }) {
   return (
     <Text
       numberOfLines={lines}
-      style={[{ fontFamily: fonts[w], fontSize: size, color, lineHeight: Math.round(size * 1.32) }, center && { textAlign: "center" }, style]}
+      // tabular: fiyat, sayaç ve kod gibi değişen rakamlar eşit genişlikte basılır; satır zıplamaz.
+      style={[{ fontFamily: fonts[w], fontSize: size, color, lineHeight: Math.round(size * 1.32) }, center && { textAlign: "center" }, tabular && { fontVariant: ["tabular-nums"] }, style]}
     >
       {children}
     </Text>
@@ -101,6 +102,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
+      hitSlop={4}
       onPress={() => { tap(); onPress?.(); }}
       style={[styles.chip, selected && { backgroundColor: colors.navy, borderColor: colors.navy }]}
     >
@@ -164,11 +166,11 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "success" 
 export function Stepper({ value, min = 0, max = 20, onChange, label }: { value: number; min?: number; max?: number; onChange: (v: number) => void; label: string }) {
   return (
     <View style={styles.stepper}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} azalt`} disabled={value <= min} onPress={() => { tap(); onChange(value - 1); }} style={[styles.stepBtn, { backgroundColor: "#FFFFFF", opacity: value <= min ? 0.4 : 1 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} azalt`} hitSlop={6} disabled={value <= min} onPress={() => { tap(); onChange(value - 1); }} style={[styles.stepBtn, { backgroundColor: "#FFFFFF", opacity: value <= min ? 0.4 : 1 }]}>
         <Icon name="minus" size={16} />
       </Pressable>
-      <Txt w={800} size={16} style={{ minWidth: 24, textAlign: "center" }}>{value}</Txt>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} artır`} disabled={value >= max} onPress={() => { tap(); onChange(value + 1); }} style={[styles.stepBtn, { backgroundColor: colors.navy, opacity: value >= max ? 0.4 : 1 }]}>
+      <Txt w={800} size={16} tabular style={{ minWidth: 24, textAlign: "center" }}>{value}</Txt>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} artır`} hitSlop={6} disabled={value >= max} onPress={() => { tap(); onChange(value + 1); }} style={[styles.stepBtn, { backgroundColor: colors.navy, opacity: value >= max ? 0.4 : 1 }]}>
         <Icon name="plus" size={16} color="#FFFFFF" />
       </Pressable>
     </View>
