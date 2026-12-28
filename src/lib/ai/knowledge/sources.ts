@@ -90,10 +90,10 @@ export const sourceRegistry: RegisteredSource[] = [
     title: "KVKK — Yapay Zekâ Alanında Kişisel Verilerin Korunmasına Dair Tavsiyeler (21 sayfa)",
     url: "https://www.kvkk.gov.tr/SharedFolderServer/CMSFiles/25a1162f-0e61-4a43-98d0-3e7d057ac31a.pdf",
     publisher: "KVKK",
-    country: "TR", language: "tr", version: null, published: null, retrieved: "2026-12-29",
-    license: "Kamu kaynağı",
+    country: "TR", language: "tr", version: "KVKK Yayınları No: 76", published: "2025-04", retrieved: "2026-12-29",
+    license: "Telifli (KVKK): bireysel kullanım dışında kopyalanamaz → yalnızca kendi sözcüklerimizle özet; PDF depoya konmaz",
     kind: "privacy", review: "verified", authoritativeForTurkey: true, safetyCritical: false,
-    use: "Kurucu 29 Aralık 2026'da tarayıcıdan açıp başlığı doğruladı (otomatik erişim robots.txt nedeniyle kapalı). Fuwi'de karşılığı: veri minimizasyonu (konum yalnızca aktif siparişte, fotoğraf yalnızca özet), aydınlatma (Fuwi yapay zekâ olduğunu söyler), amaç sınırı (model yalnızca ev hizmeti analizi), kişisel veri modele maskelenerek gider (redactForModel). Madde madde özet: hukuk incelemesinde tamamlanacak.",
+    use: "Kurucu 29 Aralık 2026'da açtı, ekip okudu. FUWU eşlemesi docs/ai/KVKK_YAPAY_ZEKA_UYUM.md: tasarımdan itibaren veri koruma, asgari veri, amaç sınırı, aydınlatma ve onay, itiraz/insan müdahalesi, yalnızca otomatik karara maruz bırakmama, işlemeyi durdurma ve silme hakkı, özel nitelikli veride sıkı tedbir, yüksek riskte mahremiyet etki değerlendirmesi.",
   },
   // ——— Türkiye: acil numaralar ———
   {
