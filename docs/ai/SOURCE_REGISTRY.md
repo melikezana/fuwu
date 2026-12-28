@@ -9,7 +9,7 @@ Kural: Türkiye kararında yalnızca TR resmî kaynak tek başına dayanaktır; 
 | tr-elektrik-ic-tesisleri | Elektrik İç Tesisleri Yönetmeliği | TR | güvenlik | verified | 2026-12-22 |
 | tr-acil-numaralar | 112 / 187 / 110 / 155 | TR | güvenlik | verified | 2026-12-22 |
 | tr-kvkk | KVKK | TR | gizlilik | pending | — |
-| tr-kvkk-yapay-zeka | KVKK yapay zekâ tavsiyeleri (PDF) | TR | gizlilik | pending (otomatik erişim başarısız; kurucu elle doğrular) | — |
+| tr-kvkk-yapay-zeka | KVKK Yayınları No: 76 — Yapay Zekâ Alanında Kişisel Verilerin Korunmasına Dair Tavsiyeler (Nisan 2025, 21 s.) → `KVKK_YAPAY_ZEKA_UYUM.md` | TR | gizlilik | verified | 2026-12-29 |
 | us-epa-mold | EPA — Mold, Moisture and Your Home (güncelleme 2026-02-18) | US | alan (tamamlayıcı) | verified | 2026-12-28 |
 | uk-hse-gas-faq | UK HSE — Domestic gas safety FAQs (2023-03-16) | UK | güvenlik (tamamlayıcı) | verified | 2026-12-28 |
 | gl-owasp-llm01 | OWASP LLM01:2025 Prompt Injection | GLOBAL | mühendislik | verified | 2026-12-28 |
