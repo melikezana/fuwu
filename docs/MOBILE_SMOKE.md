@@ -10,3 +10,6 @@ Her madde PASS/FAIL ve cihaz/sürüm ile işaretlenir; çalıştırılmayan madd
 8. Zayıf bağlantı (uçak modu): hata mesajı, tekrar dene; kilitlenme yok.
 9. Klavye form alanını kapatmıyor; safe area (çentik, alt çubuk) doğru.
 10. Hesabım › Hesabı sil akışı.
+11. Uçak modu açıkken üstte "İnternet bağlantısı yok" şeridi çıkar; kapatınca kalkar.
+12. Android: sistem geri hareketi (kenardan kaydırma) sipariş, ödeme ve giriş modalında doğru ekrana döner; ekran yarım kalmaz (tahminî geri hareketi açık).
+13. Sentry DSN girildiyse: Hesabım › test hatası yok, bunun yerine Sentry panosunda build'in "session" kaydı görünür.
