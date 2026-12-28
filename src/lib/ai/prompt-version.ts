@@ -3,4 +3,4 @@
  * admin panelinde "hangi sürüm ne kadar beğenildi / ne kadar yanlış kategori" karşılaştırılabilsin (geri alma kararı için).
  * Biçim: YYYY.MM.DD-kısa-etiket
  */
-export const FUWI_PROMPT_VERSION = "2026.12.23-denetim-v3";
+export const FUWI_PROMPT_VERSION = "2026.12.28-master-v1";

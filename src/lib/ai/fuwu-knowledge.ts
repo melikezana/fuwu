@@ -170,7 +170,7 @@ export const fuwuFacts: Fact[] = [
     topic: "Destek ve şikâyet",
     answer: () => "Sipariş ekranındaki “Sorun Bildir” alanından kayıt açabilir ya da İletişim sayfasından bize yazabilirsin; ekibimiz döner. Can ya da mal güvenliğini tehdit eden bir durum varsa önce 112'yi ara.",
     action: supportAction,
-    patterns: [/sikayet|sorun bildir|musteri hizmet|canli destek|destek (al|ekib|hatt)|kime (ulas|yaz|basvur)|yetkili(yle)? (gorus|konus)/],
+    patterns: [/uygulama\w* (acilm|donuyor|donup|cokuyor|kapaniyor|calismiyor|hata veriyor)|giris yapamiyorum|kod gelmiyor|sayfa (donup|donuyor|acilm)/, /sikayet|sorun bildir|musteri hizmet|canli destek|destek (al|ekib|hatt)|kime (ulas|yaz|basvur)|yetkili(yle)? (gorus|konus)/],
   },
   {
     id: "quality",
@@ -183,7 +183,7 @@ export const fuwuFacts: Fact[] = [
     id: "districts",
     topic: "Hizmet bölgesi",
     answer: () => "Şu an İstanbul'da hizmet veriyoruz. İlçeni yazarsan o bölgede çalışan ustaları ve en yakın boş saati göstereyim.",
-    patterns: [/hangi (ilce|semt|sehir|bolge|il)\w*/, /nerelerde|istanbul disi|(ankara|izmir|bursa|antalya|kocaeli)\w*.{0,20}(var mi|hizmet|gel)/, /(ilce|semt)\w*.{0,15}(hizmet|var mi|geliyor mu)/],
+    patterns: [/hangi (ilce|semt|sehir|bolge|il(ler|lerde|de)?)\b/, /nerelerde|istanbul disi|(ankara|izmir|bursa|antalya|kocaeli)\w*.{0,20}(var mi|hizmet|gel)/, /(ilce|semt)\w*.{0,15}(hizmet|var mi|geliyor mu)/],
   },
   {
     id: "timing",

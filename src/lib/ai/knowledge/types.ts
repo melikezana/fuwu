@@ -46,6 +46,8 @@ export type FaultEntry = {
   scope: string[];
   priceFactors: string[];
   afterChecks: string[];
+  /** Kaynak kütüğü kimlikleri (src/lib/ai/knowledge/sources.ts). Yabancı kaynak varsa bir TR kaynağı da eşlik eder. */
+  sourceIds?: string[];
 };
 
 export type CategoryKnowledge = {
