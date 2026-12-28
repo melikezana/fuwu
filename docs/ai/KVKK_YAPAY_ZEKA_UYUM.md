@@ -25,3 +25,6 @@ Belge, 6698 sayılı Kanun çerçevesinde geliştirici/üretici/servis sağlayı
 2. ✅ Özel nitelikli veri filtresi: `redactSpecialCategories` (sağlık, inanç, köken, cinsel yönelim, siyasi/sendika/mahkûmiyet) model geçidinde ve analiz ucunda uygulanır; kullanıcıya `specialDataNote` gösterilir; metin loglanmaz. Testler: `tests/unit/special-category-redaction.test.ts`, `tests/security/ai-gateway-special-data.test.ts`.
 3. ✅ "Fuwi sohbet geçmişimi sil": `DELETE /api/ai-assistant/history` (yalnızca oturumdaki kullanıcı, aynı köken, oran sınırı, denetim kaydı sayısal); Fuwi başlığında çöp kutusu düğmesi. Test: `tests/security/ai-history-delete-api.test.ts`.
 4. ⏳ P2 — Hukuk: OpenAI/Anthropic DPA ve yurt dışı aktarım dayanağı; aydınlatma metni güncellemesi; kısa DPIA (canlı konum + Face ID). Mobil uygulamada aynı üç madde ayrı PR (mobil dal).
+
+## İlgili: iş fotoğrafları (29 Aralık)
+Usta işin öncesi/sonrası fotoğrafı (2+2) ve tek cümle not; müşteri önceden izin verir, bitişte görüp onaylar. Fotoğraflar Fuwi'ye ya da yapay zekâ sağlayıcısına gönderilmez. KVKK eşlemesi (açık rıza, geri alma, EXIF silme, 30 gün saklama, server-only erişim): `docs/kvkk/IS_FOTOGRAFLARI.md`.
