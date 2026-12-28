@@ -323,13 +323,13 @@ export default function Checkout() {
             <View style={{ height: 120 }}><Loading label="Toplam hesaplanıyor…" /></View>
           ) : (
             <Card style={{ gap: 10 }}>
-              <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{service.name}</Txt><Txt size={14} w={600}>{money(quote.base_price_minor)}</Txt></Row>
+              <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{service.name}</Txt><Txt size={14} w={600} tabular>{money(quote.base_price_minor)}</Txt></Row>
               {quote.addons.map((l) => (
-                <Row key={l.id} style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</Txt><Txt size={14} w={600}>{money(l.total_minor)}</Txt></Row>
+                <Row key={l.id} style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>{l.name}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</Txt><Txt size={14} w={600} tabular>{money(l.total_minor)}</Txt></Row>
               ))}
-              {quote.customer_fee_minor > 0 ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Hizmet bedeli</Txt><Txt size={14} w={600}>{money(quote.customer_fee_minor)}</Txt></Row> : null}
+              {quote.customer_fee_minor > 0 ? <Row style={{ justifyContent: "space-between" }}><Txt size={14} color={colors.muted}>Hizmet bedeli</Txt><Txt size={14} w={600} tabular>{money(quote.customer_fee_minor)}</Txt></Row> : null}
               <Divider />
-              <Row style={{ justifyContent: "space-between" }}><Txt size={17} w={800}>Toplam</Txt><Txt size={17} w={800}>{money(quote.total_minor)}</Txt></Row>
+              <Row style={{ justifyContent: "space-between" }}><Txt size={17} w={800}>Toplam</Txt><Txt size={17} w={800} tabular>{money(quote.total_minor)}</Txt></Row>
             </Card>
           )}
 
