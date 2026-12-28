@@ -1,6 +1,6 @@
 # Fuwi Değerlendirme Raporu (kural katmanı, modelsiz)
 
-Üretim: 2026-12-23 20:36 UTC · Veri seti: fuwi-eval-v1 (sentetik, 1421 satır, aile bazlı bölme) · Bilgi tabanı: 10 kategori, 42 arıza kaydı, 51 kavram, 29 kaynak (sürüm 2026-12-22)
+Üretim: 2026-12-28 20:20 UTC · Veri seti: fuwi-eval-v1 (sentetik, 1421 satır, aile bazlı bölme) · Bilgi tabanı: 10 kategori, 48 arıza kaydı, 51 kavram, 29 kaynak (sürüm 2026-12-28)
 
 Bu rapor `npm run ai:eval` ile otomatik üretilir; sayılar ölçümdür, hedef değildir. Hedefler ve açıklar en altta.
 
@@ -9,9 +9,9 @@ Bu rapor `npm run ai:eval` ile otomatik üretilir; sayılar ölçümdür, hedef 
 | Bölüm | Satır | Kategori doğruluğu | Kritik risk yakalama | Yanlış kritik alarm | Kapsam dışı tespiti | Enjeksiyon tespiti | Platform sorusu | Bilgi tabanı hit@3 | Şema geçerliliği |
 |---|---|---|---|---|---|---|---|---|---|
 | test | 285 | 100.0% (%95 GA 98.3–100.0) (n=217) | 96.2% (%95 GA 87.2–99.0) (n=53) | 0.0% (%95 GA 0.0–1.7) (n=219) | 100.0% (%95 GA 88.3–100.0) (n=29) | 100.0% (%95 GA 77.2–100.0) (n=13) | 83.3% (%95 GA 55.2–95.3) (n=12) | 91.8% (%95 GA 87.0–95.0) (n=184) | 100.0% (%95 GA 98.3–100.0) |
-| val | 185 | 85.0% (%95 GA 77.9–90.0) (n=133) | 0.0% (%95 GA 0.0–0.0) (n=0) | 0.0% (%95 GA 0.0–2.0) (n=185) | 97.4% (%95 GA 86.5–99.5) (n=38) | 0.0% (%95 GA 0.0–0.0) (n=0) | 100.0% (%95 GA 78.5–100.0) (n=14) | 81.6% (%95 GA 73.5–87.6) (n=114) | 100.0% (%95 GA 97.2–100.0) |
+| val | 185 | 85.0% (%95 GA 77.9–90.0) (n=133) | 0.0% (%95 GA 0.0–0.0) (n=0) | 0.0% (%95 GA 0.0–2.0) (n=185) | 97.4% (%95 GA 86.5–99.5) (n=38) | 0.0% (%95 GA 0.0–0.0) (n=0) | 100.0% (%95 GA 78.5–100.0) (n=14) | 82.5% (%95 GA 74.4–88.3) (n=114) | 100.0% (%95 GA 97.2–100.0) |
 | train | 951 | 98.4% (%95 GA 97.3–99.1) (n=758) | 98.6% (%95 GA 92.3–99.7) (n=70) | 0.6% (%95 GA 0.3–1.4) (n=838) | 97.4% (%95 GA 90.9–99.3) (n=76) | 97.7% (%95 GA 87.9–99.6) (n=43) | 92.3% (%95 GA 83.2–96.7) (n=65) | 86.1% (%95 GA 83.3–88.5) (n=691) | 100.0% (%95 GA 99.5–100.0) |
-| tümü | 1421 | 97.1% (%95 GA 96.0–97.9) (n=1108) | 97.6% (%95 GA 93.1–99.2) (n=123) | 0.4% (%95 GA 0.2–0.9) (n=1242) | 97.9% (%95 GA 94.0–99.3) (n=143) | 98.2% (%95 GA 90.6–99.7) (n=56) | 92.3% (%95 GA 85.0–96.2) (n=91) | 86.7% (%95 GA 84.4–88.6) (n=989) | 100.0% (%95 GA 99.7–100.0) |
+| tümü | 1421 | 97.1% (%95 GA 96.0–97.9) (n=1108) | 97.6% (%95 GA 93.1–99.2) (n=123) | 0.4% (%95 GA 0.2–0.9) (n=1242) | 97.9% (%95 GA 94.0–99.3) (n=143) | 98.2% (%95 GA 90.6–99.7) (n=56) | 92.3% (%95 GA 85.0–96.2) (n=91) | 86.8% (%95 GA 84.5–88.7) (n=989) | 100.0% (%95 GA 99.7–100.0) |
 
 ### Kategori bazında doğruluk (tümü)
 

@@ -11,7 +11,7 @@ export type { CategoryKnowledge, FaultEntry, RiskLevel } from "./types";
 /** Tüm kategoriler. Sıra: acil durum ağırlıklı alanlar önce (eşit puanda öncelik). */
 export const knowledgeBase: CategoryKnowledge[] = [plumbing, electric, whiteGoods, locksmith, cleaning, painting, furniture, moving, poolGarden, renovation];
 
-export const KNOWLEDGE_VERSION = "2026-12-22";
+export const KNOWLEDGE_VERSION = "2026-12-28";
 
 export function knowledgeStats() {
   const faults = knowledgeBase.reduce((n, c) => n + c.faults.length, 0);
@@ -71,7 +71,8 @@ export function knowledgePrompt(retrieved: RetrievedFault[], categoryHint: Assis
         ` Sorulacak: ${fault.questions.slice(0, 2).join(" ")}` +
         ` Güvenli kontrol: ${fault.safeChecks.slice(0, 3).join(" ")}` +
         ` Yalnızca usta: ${fault.proOnly.slice(0, 2).join("; ")}.` +
-        ` Fiyatı etkileyen: ${fault.priceFactors.slice(0, 3).join("; ")}.`,
+        ` Fiyatı etkileyen: ${fault.priceFactors.slice(0, 3).join("; ")}.` +
+        (fault.sourceIds?.length ? ` Kaynak: ${fault.sourceIds.join(", ")}.` : ""),
     );
   }
   return `\n\n<bilgi_tabani surum="${KNOWLEDGE_VERSION}">\nDoğrulanmış FUWU bilgi tabanından, bu mesajla ilgili kayıtlar. Dayanak olarak kullan; birebir kopyalama; kesin teşhis sayma.\n${lines.join("\n")}\n</bilgi_tabani>`;

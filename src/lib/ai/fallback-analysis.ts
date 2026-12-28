@@ -201,6 +201,14 @@ const emergencyPatterns: RegExp[] = [
   /(kombi|ocak|sofben|firin|buzdolabi|klima)\w*.{0,40}(duman|kivilcim|\balev(?!\s+alm)|patla|\beriyo|yanik koku|is kokusu|\byaniyo\w* (ve|,)? ?koku)/,
   /(yanik|plastik) koku\w*.{0,40}(priz|pano|kablo|sigorta|anahtar|cihaz|makine|buzdolabi|firin|klima)/,
   /elektrik\w*\s+carp|carpti|carpildi/,
+  // Su + elektrik aynı yerde (MASTER PROMPT Faz 6: water near electrical equipment).
+  /(priz|pano|sigorta|kablo|uzatma|elektrik)\w*.{0,30}(islan|su geldi|suya|su icinde|su doldu|su daml)/,
+  /(su|sizinti|damla)\w*.{0,30}(prize|panoya|kabloya|elektrik(li)? (cihaz|kablo|pano))/,
+  // Yapısal hasar: taşıyıcı eleman; duvardaki ince çatlak boya işidir, buraya girmez.
+  /(kolon|kiris|tasiyici duvar|tavan)\w*.{0,25}(catladi|catlak buyu|egildi|ayrildi|cokuyor|sarkti|dokuluyor)/,
+  // Karbon monoksit belirtileri: yanan cihaz + baş ağrısı/bulantı/baş dönmesi.
+  /(kombi|soba|sofben|ocak)\w*.{0,40}(bas\w* agri|bulan|bas\w* don|bayil|sersem)/,
+  /(bas\w* agri|bulan|bas\w* don)\w*.{0,40}(kombi|soba|sofben|baca)/,
   /boru\w*\s+patla|su\w*\s+bas(ti|kini|iyor)/,
   /(tavan|duvar|balkon|kolon)\w*\s+(coktu|cokuyor|catirdi)/,
   /(cocu[kg](?!\s+odas)|bebe[kg]|yasli|annem|babam)\w*.{0,60}(kilitli|iceride kaldi|mahsur|kapi kapandi)/,

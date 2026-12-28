@@ -12,7 +12,7 @@ const providerPatterns = [/usta (olmak|olabilir|olucam|olacagim|olarak (calis|ka
 // İngilizce, Arapça ve Rusça usta adayı cümleleri (Fuwi çok dilli; başvuru akışı aynı).
 const providerPatternsIntl = [/\b(become|join|register|work) (as )?(a )?(pro|provider|handyman|technician|tradesperson|plumber|electrician|cleaner)\b/, /\bi (am|'m) a (plumber|electrician|handyman|technician|cleaner|painter)\b.*\b(join|work|apply|register)\b/, /(أريد|اريد|أود|اود) (أن |ان )?(أصبح|اصبح|أعمل|اعمل|أنضم|انضم|أسجل|اسجل)/, /(хочу|хотел[аи]?|могу) (стать|работать|зарегистрироваться|присоединиться)/];
 // "usta bul", "bana usta lazım": iş söylenmemiş. Fuwi ne iş olduğunu sorar; kategori de yazıldıysa (ör. "boyacı lazım") normal analiz.
-const findPatterns = [/^(bana |bi(r)? )?(usta|tamirci|eleman) (bul|lazim|ariyorum|istiyorum|gerek|cagir)\W*$/, /^usta\W*$/, /^(bana )?(bir )?usta (bulur musun|bulabilir misin)\W*$/];
+const findPatterns = [/^(bana |bi(r)? )?(en (ucuz|iyi|yakin|hizli|puanli) |ucuz |iyi |yakin )?(usta|tamirci|eleman)(yi|yi\b)? (bul|lazim|ariyorum|istiyorum|gerek|cagir)\W*$/, /^usta\W*$/, /^(bana )?(bir )?usta (bulur musun|bulabilir misin)\W*$/];
 const findPatternsIntl = [/^(find|i need|get) (me )?(a |an )?(pro|handyman|technician|someone)\W*$/, /^(أريد|اريد|ابحث عن) (عامل|فني|صنايعي)\W*$/, /^(найди|нужен) (мне )?(мастер|мастера)\W*$/];
 const orderPatterns = [/siparis(im)? (nerede|ne durumda|takip)/, /usta(m)? (nerede|gelmedi|gec kaldi)/];
 const orderPatternsIntl = [/\bwhere('s| is) my (order|pro|technician|plumber|booking)\b/, /\btrack (my )?(order|booking)\b/, /(أين|اين) (طلبي|الفني|حجزي)/, /где (мой )?(заказ|мастер)/];
