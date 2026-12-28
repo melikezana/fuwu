@@ -9,7 +9,7 @@
  */
 
 import { consumeAiFeatureBudget } from "./budget";
-import { redactForModel } from "./guardrails";
+import { redactForModel, redactSpecialCategories } from "./guardrails";
 import { availableProviders } from "./circuit";
 import { recordAiOutcome } from "./health";
 import { recordAiUsage } from "./usage";
@@ -267,7 +267,8 @@ export async function requestStructuredJson(
   if (!providers.length) throw new AiGatewayError(options.providers || resolveAiProviders().length === 0 ? "ai-provider-not-configured" : "ai-provider-suspended");
   if (options.budget !== false && !(await consumeAiFeatureBudget())) throw new AiGatewayError("ai-budget-exhausted");
   // Kişisel veri sağlayıcıya gitmeden maskelenir (telefon, e-posta, IBAN, kart, T.C. kimlik no, bağlantı).
-  const safeRequest: StructuredJsonRequest = { ...request, userText: redactForModel(request.userText) };
+  // Özel nitelikli veri (sağlık, inanç, köken…) de sağlayıcıya gitmez (KVKK m.6; yapay zekâ tavsiyeleri).
+  const safeRequest: StructuredJsonRequest = { ...request, userText: redactSpecialCategories(redactForModel(request.userText)).text };
   let lastError: unknown = null;
   for (const config of providers) {
     try {
