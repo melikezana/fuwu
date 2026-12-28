@@ -78,9 +78,10 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
    await option.check(step);
    await expect.poll(async () => (await db.from("order_crew_assignments" as never).select("member_id").eq("order_id" as never, id as never).maybeSingle()).data, step).toBeTruthy();
    await expect.poll(async () => (await db.from("notifications").select("title").eq("user_id", customerId).eq("title", "Bu işe kim gelecek?")).data?.length ?? 0, step).toBeGreaterThan(0);
-   const crewNotice = await db.from("notifications").select("title,body").eq("user_id", crewUser).eq("title", "Sana iş atandı");
-   expect(crewNotice.data?.length).toBe(1);
-   expect(crewNotice.data?.[0]?.body).not.toMatch(/850|TL/);
+   // Çırağın bildirimi müşterininkinden hemen sonra yazılır; o da beklenerek okunur.
+   const crewNotices = () => db.from("notifications").select("title,body").eq("user_id", crewUser).eq("title", "Sana iş atandı").then(r => r.data ?? []);
+   await expect.poll(async () => (await crewNotices()).length, step).toBe(1);
+   expect((await crewNotices())[0]?.body).not.toMatch(/850|TL/);
 
    // Usta sipariş listesinde de görür.
    await o.goto("/provider-dashboard/orders?view=active", step);
