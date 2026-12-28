@@ -39,7 +39,7 @@ Kurucu onayı: "onaylıyorum tüm komutu" (28 Aralık, 23:11). Bu rapor 16 fazı
 Yok. RAG eşiği aşılırsa ADR-001'deki tablolar gelir (kurucu onayı).
 
 ## 5. Kaynak kütüğü
-22 kayıt; bkz. `docs/ai/SOURCE_REGISTRY.md`. KVKK yapay zekâ PDF'i otomatik erişimde açılamadı → **pending**; kurucu indirip doğrulayınca `verified`.
+22 kayıt; bkz. `docs/ai/SOURCE_REGISTRY.md`. KVKK yapay zekâ PDF'i kurucu tarafından 29 Aralık'ta açılıp doğrulandı → **verified** (8 doğrulanmış kaynak).
 
 ## 6. Prompt sürümleri
 `2026.12.23-denetim-v3` → **`2026.12.28-master-v1`**. `ai_usage` ve `ai_feedback` sürümü taşır; admin panelinde karşılaştırılır.
@@ -80,7 +80,7 @@ Expo Go'da kurucu açılışı doğruladı (28 Aralık); giriş için yerel `.en
 ## 13. Kalan riskler
 1. OpenAI kredisi yok → model cevabı kapalı, kural katmanı çalışıyor (kurucu).
 2. 54 güvenlik-kritik eval satırı + saha derlemesi uzman onayı bekliyor (tesisat/elektrik uzmanı; ücretsiz olarak MYK belgeli bir usta ile 1 saat).
-3. KVKK yapay zekâ tavsiyeleri okunmadı (pending); yayın öncesi hukuki inceleme (REMAINING_BLOCKERS).
+3. KVKK yapay zekâ tavsiyeleri doğrulandı; madde madde özet ve yayın öncesi hukuki inceleme (REMAINING_BLOCKERS).
 4. "Ses geliyor bir yerden" gibi belirsiz cümlelerde kural katmanı tesisata eğilim gösterebilir; model soru sormalı (prompt kuralı var, model kapalıyken kural katmanı soru soruyor).
 5. Çırak kimlik belgesi (TEAM raporu) kurucu kararı.
 
@@ -91,7 +91,7 @@ Web: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` (yedek), `SUPABASE_SERVICE_ROLE_KEY` 
 - [x] Kapılar yeşil (yerel) · [ ] CI yeşil (PR) · [ ] Kurucu onayı ile main birleştirme ve Vercel · [ ] Yedek dalı `yedek-2026-12-28-fuwi-master`
 - [ ] OpenAI kredisi → model cevapları açılır; ilk 50 gerçek konuşma `ai_feedback` ile izlenir
 - [ ] Uzman onayı: 54 master + 30 expert satırı
-- [ ] KVKK PDF doğrulama → kaynak `verified`
+- [x] KVKK PDF doğrulama → kaynak `verified` (29 Aralık)
 - [ ] Mobil: EAS production build + TestFlight/iç test + 13 maddelik duman testi
 
 Durum ayrımı: **Uygulandı + test edildi**: Faz 2, 3, 5, 6, 8 (guardrail), 13, 14. **Zaten vardı, doğrulandı**: 1, 7, 8, 9, 11, 15, 16. **Karar belgesi**: 4, 12. **Kısmen / BLOCKED**: 10 (gerçek cihaz), model-katmanı ölçümü (kredi).
