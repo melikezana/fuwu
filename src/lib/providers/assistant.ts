@@ -1,6 +1,10 @@
 import { isOrderOverdue, serviceActiveStatuses } from "@/lib/commerce/order-state";
 import { money } from "@/lib/commerce/display";
 import type { SecretaryOrder, SecretaryThread } from "./secretary";
+import { foldTurkish } from "./fold";
+import { TIME_OFF_MAX_DAYS, dayKeyIstanbul, dayLabel, inTimeOffRange, parseDays, weekdayOf } from "./time-off";
+
+export { foldTurkish };
 
 /**
  * "Fuwi'ye sor": usta kendi cümlesiyle sorar, Fuwi ustanın kendi FUWU kayıtlarından cevap verir.
@@ -13,18 +17,23 @@ export type ProviderQuestion =
   | { tool: "earnings_month" }
   | { tool: "cancelled" }
   | { tool: "messages" }
-  | { tool: "handoff"; topic: "calendar" | "quote" | "crew" }
+  | { tool: "free_hours"; day: string }
+  | { tool: "time_off"; days: string[]; partial: boolean }
+  | { tool: "handoff"; topic: "quote" | "crew" }
   | { tool: "unknown" };
 
 export type AssistantOrder = SecretaryOrder;
 export type CompletedOrder = { provider_gross_minor: number; commission_minor: number };
 export type CancelledOrder = { id: string; service_name: string; starts_at: string };
-export type AssistantData = { now: number; orders?: AssistantOrder[]; completed?: CompletedOrder[]; cancelled?: CancelledOrder[]; threads?: SecretaryThread[] };
-export type AssistantAnswer = { text: string; items: { text: string; href: string }[]; link: { href: string; label: string } | null };
+export type WorkingHours = { weekday: number; starts_at: string; ends_at: string };
+export type AssistantData = { now: number; orders?: AssistantOrder[]; completed?: CompletedOrder[]; cancelled?: CancelledOrder[]; threads?: SecretaryThread[]; hours?: WorkingHours[]; daysOff?: string[] };
+/** Onay bekleyen işlem taslağı. Fuwi kaydetmez; usta onaylarsa ayrı uç günleri yeniden doğrulayıp kaydeder. */
+export type AssistantDraft = { action: "time_off"; days: string[]; confirmLabel: string };
+export type AssistantAnswer = { text: string; items: { text: string; href: string }[]; link: { href: string; label: string } | null; draft?: AssistantDraft };
 
 export const ASSISTANT_MAX_CHARS = 300;
 export const ASSISTANT_MAX_ITEMS = 8;
-export const assistantExamples = ["Bugün kaç işim var?", "Geç kalan randevuları göster", "Bu ay ne kadar kazandım?", "İptal edilen işleri listele"];
+export const assistantExamples = ["Bugün kaç işim var?", "Yarın hangi saatlerde boşum?", "Bu ay ne kadar kazandım?", "Cuma izinliyim"];
 
 const zone = "Europe/Istanbul";
 const DAY = 24 * 60 * 60_000;
@@ -33,26 +42,24 @@ const clock = (value: string) => new Intl.DateTimeFormat("tr-TR", { timeZone: zo
 const dayAndClock = (value: string) => new Intl.DateTimeFormat("tr-TR", { timeZone: zone, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 const label = (value: string, max: number) => value.replace(/\s+/g, " ").trim().slice(0, max);
 
-/** Türkçe harfleri sadeleştirir; eşleştirme büyük/küçük harf ve şapkadan etkilenmez. */
-export function foldTurkish(value: string) {
-  return value.toLocaleLowerCase("tr-TR")
-    .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u")
-    .replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
-}
-
 /** İstanbul saatine göre içinde bulunulan ayın başlangıcı (UTC anı). Türkiye yıl boyu UTC+3'tür. */
 export function monthStartIstanbul(now: number) {
   const [year, month] = dayKey(now).split("-");
   return Date.parse(`${year}-${month}-01T00:00:00+03:00`);
 }
 
-export function detectProviderQuestion(input: string): ProviderQuestion {
+export function detectProviderQuestion(input: string, now: number = Date.now()): ProviderQuestion {
   const text = foldTurkish(input.slice(0, ASSISTANT_MAX_CHARS));
   if (!text) return { tool: "unknown" };
-  // Değişiklik isteyen cümleler önce yakalanır: Fuwi bunları ustanın yerine yapmaz, doğru ekranı gösterir.
-  if (/\b(cirag|ciragi|kalfa|ekib|ekipten)\w*/.test(text) && /\b(ata|gonder|yolla|ver)\w*/.test(text)) return { tool: "handoff", topic: "crew" };
+  // Değişiklik isteyen cümleler önce yakalanır. Teklif ve ekip ataması ekrana yönlendirilir; izin günü taslak olur.
+  if (/\b(cirag|ciragi|kalfa|ekib|ekipten)\w*/.test(text) && /\b(ata|gonder|yolla|ver|planla)\w*/.test(text)) return { tool: "handoff", topic: "crew" };
   if (/\bteklif\w*/.test(text)) return { tool: "handoff", topic: "quote" };
-  if (/\b(bosum|musaitim|musait degilim|izinliyim|izin al|calismiyorum|calismayacagim|kapaliyim|tatildeyim|saatimi degistir)\b/.test(text)) return { tool: "handoff", topic: "calendar" };
+  // "İzinliyim / kapalıyım / çalışmıyorum" izin isteğidir. "Boşum / müsaitim" tersidir: usta iş alabileceğini söyler.
+  if (/\b(izinliyim|izin al\w*|izin yap\w*|izin kullan\w*|izne cik\w*|kapaliyim|kapat\w*|calismiyorum|calismayacagim|calismam|yokum|tatildeyim|gelemem|gelemiyorum|is almayacagim|is almiyorum)\b/.test(text)) {
+    const parsed = parseDays(text, now);
+    return { tool: "time_off", days: parsed.days, partial: parsed.partial };
+  }
+  if (/\b(bos\w*|musait\w*|uygun\w*)\b/.test(text)) return { tool: "free_hours", day: parseDays(text, now).days[0] ?? dayKeyIstanbul(now) };
   if (/\b(kazan\w*|hak edis\w*|ciro\w*|gelir\w*|ne kadar para)\b/.test(text)) return { tool: "earnings_month" };
   if (/\biptal\w*/.test(text)) return { tool: "cancelled" };
   if (/\b(gec kalan|gec kaldi\w*|gecik\w*)\b/.test(text)) return { tool: "overdue" };
@@ -62,6 +69,27 @@ export function detectProviderQuestion(input: string): ProviderQuestion {
     return { tool: "schedule", day: /\byarin\w*/.test(text) ? "tomorrow" : /\bbugun\w*/.test(text) ? "today" : "all", district };
   }
   return { tool: "unknown" };
+}
+
+const minutesOf = (value: string) => { const [h, m] = value.split(":").map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : Number.NaN; };
+const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const istanbulMinutes = (time: number) => minutesOf(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(time)));
+const dayName = (key: string, now: number) => { const today = dayKeyIstanbul(now); return key === today ? "Bugün" : key === dayKeyIstanbul(now + DAY) ? "Yarın" : dayLabel(key); };
+
+/** Çalışma saatinden o günün randevuları çıkarılır; kalan en az 30 dakikalık aralıklar boş sayılır. */
+export function freeRanges(day: string, data: AssistantData): { window: [number, number] | null; busy: [number, number][]; free: [number, number][] } {
+  const row = (data.hours ?? []).find(item => item.weekday === weekdayOf(day));
+  const open = row ? minutesOf(row.starts_at) : Number.NaN, close = row ? minutesOf(row.ends_at) : Number.NaN;
+  if (!Number.isFinite(open) || !Number.isFinite(close) || close <= open) return { window: null, busy: [], free: [] };
+  const busy = (data.orders ?? [])
+    .filter(order => serviceActiveStatuses.includes(order.status) && Number.isFinite(Date.parse(order.starts_at)) && Number.isFinite(Date.parse(order.ends_at)) && dayKeyIstanbul(Date.parse(order.starts_at)) === day)
+    .map(order => [Math.max(open, istanbulMinutes(Date.parse(order.starts_at))), Math.min(close, dayKeyIstanbul(Date.parse(order.ends_at)) === day ? istanbulMinutes(Date.parse(order.ends_at)) : close)] as [number, number])
+    .filter(([start, end]) => end > start).sort((a, b) => a[0] - b[0]);
+  let cursor = day === dayKeyIstanbul(data.now) ? Math.max(open, istanbulMinutes(data.now)) : open;
+  const free: [number, number][] = [];
+  for (const [start, end] of busy) { if (start - cursor >= 30) free.push([cursor, start]); cursor = Math.max(cursor, end); }
+  if (close - cursor >= 30) free.push([cursor, close]);
+  return { window: [open, close], busy, free };
 }
 
 const active = (orders: AssistantOrder[]) => orders
@@ -124,8 +152,37 @@ export function answerProviderQuestion(question: ProviderQuestion, data: Assista
         link: { href: "/provider-dashboard/messages", label: "Mesajları aç" },
       };
     }
+    case "free_hours": {
+      const name = dayName(question.day, now);
+      const link = { href: "/provider-dashboard/calendar", label: "Takvimi aç" };
+      if ((data.daysOff ?? []).includes(question.day)) return { text: `${name} izinli görünüyorsun; o gün randevu alınmıyor.`, items: [], link };
+      const { window, busy, free } = freeRanges(question.day, data);
+      if (!window) return { text: `${name} için çalışma saati girmemişsin; müşteriler o gün randevu alamıyor.`, items: [], link: { href: "/provider-dashboard/calendar", label: "Saatlerimi gir" } };
+      const hours = `${name} çalışma saatin ${hhmm(window[0])}–${hhmm(window[1])}.`;
+      const booked = busy.length ? ` ${busy.length} randevun var.` : " Randevun yok.";
+      if (!free.length) return { text: `${hours}${booked} Boş aralığın kalmadı.`, items: [], link };
+      return { text: `${hours}${booked} Boş aralıkların: ${free.map(([start, end]) => `${hhmm(start)}–${hhmm(end)}`).join(", ")}.`, items: [], link };
+    }
+    case "time_off": {
+      const link = { href: "/provider-dashboard/calendar", label: "Takvimi aç" };
+      const note = question.partial ? "Saat aralığı kapatamıyorum; takvim yalnızca tam gün izin tutuyor. " : "";
+      if (!question.days.length) return { text: `${note}Hangi gün izinli olacağını anlayamadım. "Cuma izinliyim" ya da "2 Ocak çalışmıyorum" gibi yazabilirsin.`, items: [], link };
+      if (question.days.length > TIME_OFF_MAX_DAYS) return { text: `Bir seferde en fazla ${TIME_OFF_MAX_DAYS} gün izin ekleyebilirim. Daha uzun izin için Takvim ekranını kullan.`, items: [], link };
+      const tooFar = question.days.filter(day => !inTimeOffRange(day, now));
+      if (tooFar.length) return { text: `${dayLabel(tooFar[0])} için izin ekleyemiyorum; yalnızca bugünden 60 gün ileriye kadar ekleyebilirim.`, items: [], link };
+      const off = new Set(data.daysOff ?? []);
+      const fresh = question.days.filter(day => !off.has(day));
+      if (!fresh.length) return { text: `${question.days.map(dayLabel).join(", ")} zaten izinli.`, items: [], link };
+      const booked = active(data.orders ?? []).filter(order => fresh.includes(dayKeyIstanbul(Date.parse(order.starts_at))));
+      const warning = booked.length ? ` Dikkat: bu ${fresh.length > 1 ? "günlerde" : "günde"} ${booked.length} randevun var; izin onları iptal etmez, işe gitmen gerekir.` : "";
+      return {
+        text: `${note}${fresh.map(dayLabel).join(", ")} ${fresh.length > 1 ? "günlerini" : "gününü"} tam gün izinli işaretleyeyim mi? Müşteriler ${fresh.length > 1 ? "o günlere" : "o güne"} yeni randevu alamaz.${warning}`,
+        items: orderItems(booked, true),
+        link,
+        draft: { action: "time_off", days: fresh, confirmLabel: fresh.length > 1 ? `Evet, ${fresh.length} günü kapat` : "Evet, günü kapat" },
+      };
+    }
     case "handoff":
-      if (question.topic === "calendar") return { text: "Takvimini senin yerine değiştirmiyorum. Boş ya da kapalı olduğun saatleri Takvim ekranından girersen müşteriler yalnızca uygun saatleri görür.", items: [], link: { href: "/provider-dashboard/calendar", label: "Takvimi düzenle" } };
       if (question.topic === "crew") return { text: "Atamayı senin yerine yapmıyorum. Sipariş sayfasındaki \"Bu işe kim gidecek?\" bölümünden ekip üyeni seçebilirsin; müşteri gelecek kişinin adını görür.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
       return { text: "Teklif taslağı henüz hazırlayamıyorum. İş sırasında çıkan ek işi sipariş sayfasındaki ek iş bölümünden müşterinin onayına gönderebilirsin.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
     default:

@@ -580,6 +580,14 @@
       "note": "trust_attach_document() içinde auth.uid() ve başvuru sahipliği doğrulanır."
     },
     {
+      "function": "partner_add_time_off(uuid,jsonb)",
+      "anon": false,
+      "authenticated": true,
+      "guard": "session",
+      "search_path": "\"\"",
+      "note": "Gövdede auth.uid() ile yalnızca profil sahibi; yönetici dahil başkası forbidden alır. Yalnızca izin günü ekler (1-7 gün, bugünden 60 gün ileri, toplam 100), çalışma saatine ve yayın incelemesine dokunmaz; dakikada 20 çağrı."
+    },
+    {
       "function": "partner_save_calendar(uuid,jsonb,jsonb)",
       "anon": false,
       "authenticated": true,

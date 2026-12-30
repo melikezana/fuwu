@@ -9,6 +9,10 @@ import { getServerAuthContext } from "@/services/auth/server";
 import { commerceRateLimit } from "@/lib/commerce/rate";
 import { logWarn } from "@/lib/logger";
 import { POST } from "@/app/api/provider/assistant/route";
+import { POST as CONFIRM } from "@/app/api/provider/assistant/confirm/route";
+import { dayKeyIstanbul, shiftDay } from "@/lib/providers/time-off";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const auth = vi.mocked(getServerAuthContext);
 const userId = "70000000-0000-4000-8000-000000000001";
@@ -28,7 +32,7 @@ function client(options: { provider?: { id: string } | null; rows?: unknown[]; f
     for (const method of ["insert", "update", "upsert", "delete"]) builder[method] = () => { calls.push({ table, method, args: [] }); return builder; };
     return builder;
   });
-  const rpc = vi.fn(async (name: string) => { calls.push({ table: `rpc:${name}`, method: "rpc", args: [] }); return { data: options.rows ?? [], error: options.fail ? { message: "x" } : null }; });
+  const rpc = vi.fn(async (name: string, args?: unknown) => { calls.push({ table: `rpc:${name}`, method: "rpc", args: [args] }); if (name === "partner_add_time_off") return options.fail ? { data: null, error: { code: "42501", message: "forbidden" } } : { data: { added: (args as { p_days: string[] }).p_days }, error: null }; return { data: options.rows ?? [], error: options.fail ? { message: "x" } : null }; });
   auth.mockResolvedValue({ user: { id: userId }, supabase: { from, rpc }, profile: null, error: null, isConfigured: true } as unknown as Awaited<ReturnType<typeof getServerAuthContext>>);
   return { calls, from, rpc };
 }
@@ -64,7 +68,7 @@ describe("usta asistanı API", () => {
     expect(JSON.stringify(calls)).not.toContain(otherProvider);
   });
   it("yalnızca okur: hiçbir soru yazma çağrısı üretmez", async () => {
-    for (const text of ["Bugün kaç işim var?", "Geç kalan randevuları göster", "Bu ay ne kadar kazandım?", "İptal edilen işleri listele", "bana yazan var mı", "Yarın öğleden sonra boşum", "teklif hazırla", "çırağımı işe ata", "siparişleri sil"]) {
+    for (const text of ["Bugün kaç işim var?", "Geç kalan randevuları göster", "Bu ay ne kadar kazandım?", "İptal edilen işleri listele", "bana yazan var mı", "Yarın öğleden sonra boşum", "Cuma izinliyim", "yarın 13-16 kapalıyım", "teklif hazırla", "çırağımı işe ata", "siparişleri sil"]) {
       const { calls } = client();
       expect((await POST(req({ text }))).status, text).toBe(200);
       expect(calls.filter(call => ["insert", "update", "upsert", "delete"].includes(call.method)), text).toEqual([]);
@@ -96,5 +100,64 @@ describe("usta asistanı API", () => {
     expect(JSON.stringify(vi.mocked(logWarn).mock.calls)).not.toContain("gizli-ifade-123");
     vi.mocked(commerceRateLimit).mockResolvedValue(new Response(JSON.stringify({ error: "rate_limit" }), { status: 429 }) as never);
     expect((await POST(req({ text: secret }))).status).toBe(429);
+  });
+});
+
+describe("usta asistanı onay ucu (izin günü)", () => {
+  const today = dayKeyIstanbul(Date.now());
+  const day = (n: number) => shiftDay(today, n);
+  const confirm = (body: unknown, origin = "https://fuwu.test") => CONFIRM(new NextRequest("https://fuwu.test/api/provider/assistant/confirm", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(body) }));
+
+  it("soru ucu izin cümlesinde yalnızca taslak döner, kayıt işlevini çağırmaz", async () => {
+    const { rpc } = client();
+    const response = await POST(req({ text: "yarın izinliyim" }));
+    const body = await response.json();
+    expect(body.answer.draft).toMatchObject({ action: "time_off", days: [day(1)] });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("oturum yoksa 401, başka siteden 403; kayıt işlevi çağrılmaz", async () => {
+    expect((await confirm({ action: "time_off", days: [day(1)] })).status).toBe(401);
+    const { rpc } = client();
+    expect((await confirm({ action: "time_off", days: [day(1)] }, "https://evil.test")).status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("taslağa güvenmez: bozuk işlem, gün biçimi, geçmiş, çok ileri, tekrar ve fazla günü veritabanına gitmeden reddeder", async () => {
+    const { rpc, from } = client();
+    const bad: unknown[] = [
+      { action: "delete_orders", days: [day(1)] }, { action: "time_off" }, { action: "time_off", days: [] }, { action: "time_off", days: "2027-01-01" },
+      { action: "time_off", days: [day(-1)] }, { action: "time_off", days: [day(61)] }, { action: "time_off", days: [day(1), day(1)] },
+      { action: "time_off", days: ["yarın"] }, { action: "time_off", days: ["2027-02-30"] }, { action: "time_off", days: [20270101] },
+      { action: "time_off", days: [`${day(1)}'; drop table providers;--`] }, { action: "time_off", days: Array.from({ length: 8 }, (_, i) => day(i + 1)) },
+    ];
+    for (const body of bad) expect((await confirm(body)).status, JSON.stringify(body)).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
+  });
+  it("usta profili yoksa 404; kayıt işlevi çağrılmaz", async () => {
+    const { rpc } = client({ provider: null });
+    expect((await confirm({ action: "time_off", days: [day(1)] })).status).toBe(404);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("yalnızca oturumdaki ustanın profiline, yalnızca dar izin işleviyle kaydeder", async () => {
+    const { rpc, calls } = client();
+    const response = await confirm({ action: "time_off", days: [day(1), day(2)], provider_id: otherProvider, p_provider_id: otherProvider, hours: [] });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, added: [day(1), day(2)] });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("partner_add_time_off", { p_provider_id: providerId, p_days: [day(1), day(2)] });
+    expect(JSON.stringify(calls)).not.toContain(otherProvider);
+    expect(calls.some(call => call.table === "rpc:partner_save_calendar" || call.table === "rpc:commerce_save_store")).toBe(false);
+    expect(calls.filter(call => ["insert", "update", "upsert", "delete"].includes(call.method))).toEqual([]);
+  });
+  it("veritabanı reddederse başarı demez", async () => {
+    client({ fail: true });
+    const response = await confirm({ action: "time_off", days: [day(1)] });
+    expect(response.status).toBe(403);
+    expect((await response.json()).ok).toBeUndefined();
+  });
+  it("onay ucunun kendi hız sınırı vardır", async () => {
+    client();
+    await confirm({ action: "time_off", days: [day(1)] });
+    expect(vi.mocked(commerceRateLimit).mock.calls[0].slice(1)).toEqual(["provider.assistant.confirm", 10, 600000, userId]);
   });
 });

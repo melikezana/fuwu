@@ -87,6 +87,7 @@ const errors: Record<string, [number, string]> = {
   order_locked: [409, "Usta yola çıkıp işe başladıktan sonra atama değiştirilemez."],
   ai_unavailable: [503, "Fuwi şu anda bu işlemi yapamıyor. Biraz sonra tekrar dene."],
   store_text_invalid: [400, "Hizmetlerini, fiyatlarını ve çalıştığın ilçeleri birkaç kelimeyle yaz (en fazla 1500 karakter)."],
+  invalid_days: [400, "İzin günleri kaydedilemedi. Bugünden en fazla 60 gün ileriye, bir seferde en fazla 7 gün ekleyebilirsin."],
   assistant_text_invalid: [400, "Sorunu birkaç kelimeyle yaz (en fazla 300 karakter)."],
   provider_not_found: [404, "Usta profilin bulunamadı. Önce usta başvurunu tamamla."],
   support_message_not_found: [404, "Destek mesajı bulunamadı."],

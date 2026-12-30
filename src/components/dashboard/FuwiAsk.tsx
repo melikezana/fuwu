@@ -5,6 +5,7 @@ import { ArrowRight, Send } from "lucide-react";
 import { commerceError } from "@/lib/commerce/display";
 import { useHydrated } from "@/lib/useHydrated";
 import { ASSISTANT_MAX_CHARS, assistantExamples, type AssistantAnswer } from "@/lib/providers/assistant";
+import { dayLabel } from "@/lib/providers/time-off";
 
 /** Sekreter kartının altındaki soru kutusu: usta yazar, Fuwi kendi kayıtlarından cevaplar. Yalnızca okur. */
 export function FuwiAsk() {
@@ -14,12 +15,13 @@ export function FuwiAsk() {
   const [asked, setAsked] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
   const inFlight = useRef(false);
 
   async function ask(question: string) {
     const value = question.trim();
     if (!ready || inFlight.current || value.length < 2) return;
-    inFlight.current = true; setBusy(true); setError(""); setAsked(value);
+    inFlight.current = true; setBusy(true); setError(""); setSaved(""); setAsked(value);
     try {
       const response = await fetch("/api/provider/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
       const data = await response.json().catch(() => null);
@@ -27,6 +29,23 @@ export function FuwiAsk() {
       else { setAnswer(data.answer as AssistantAnswer); setText(""); }
     } catch {
       setAnswer(null); setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
+    } finally {
+      inFlight.current = false; setBusy(false);
+    }
+  }
+
+  // Taslak yalnızca ustanın açık onayıyla kaydedilir; sunucu günleri yeniden doğrular. Çift dokunuş tek istek gönderir.
+  async function confirm() {
+    const draft = answer?.draft;
+    if (!ready || inFlight.current || !draft) return;
+    inFlight.current = true; setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/provider/assistant/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: draft.action, days: draft.days }) });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) setError(typeof data?.message === "string" ? data.message : commerceError(typeof data?.error === "string" ? data.error : ""));
+      else { setSaved(`${draft.days.map(dayLabel).join(", ")} izinli olarak kaydedildi. Bu günlere yeni randevu alınmayacak.`); setAnswer(null); }
+    } catch {
+      setError("Bağlantı kurulamadı; izin kaydedilmedi. İnternetini kontrol edip tekrar dene.");
     } finally {
       inFlight.current = false; setBusy(false);
     }
@@ -48,11 +67,18 @@ export function FuwiAsk() {
       <div aria-live="polite">
         {busy && <p className="commerce-help">Kayıtlarına bakıyorum…</p>}
         {error && <p className="commerce-error" role="alert">{error}</p>}
+        {saved && !busy && <p className="commerce-notice" role="status">{saved}</p>}
         {answer && !busy && (
           <div className="fuwi-ask-answer">
             <p className="commerce-help">{asked}</p>
             <p>{answer.text}</p>
             {answer.items.length > 0 && <ul>{answer.items.map(item => <li key={item.href + item.text}><Link href={item.href}>{item.text}</Link></li>)}</ul>}
+            {answer.draft && (
+              <div className="fuwi-ask-examples">
+                <button className="commerce-button" type="button" disabled={!ready || busy} onClick={() => void confirm()}>{answer.draft.confirmLabel}</button>
+                <button className="commerce-secondary" type="button" disabled={busy} onClick={() => setAnswer(null)}>Vazgeç</button>
+              </div>
+            )}
             {answer.link && <Link className="commerce-secondary" href={answer.link.href}>{answer.link.label} <ArrowRight size={17} aria-hidden /></Link>}
           </div>
         )}

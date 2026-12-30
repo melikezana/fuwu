@@ -14,6 +14,7 @@ const orderColumns = "id,service_name,district_name,starts_at,ends_at,status";
 
 /**
  * "Fuwi'ye sor": ustanın sorusunu kendi FUWU kayıtlarından cevaplar. Yalnızca okur, hiçbir şey yazmaz.
+ * İzin günü gibi değişiklikler burada yalnızca taslak olarak döner; kayıt ayrı onay ucundadır (./confirm).
  * Usta kimliği istemciden alınmaz; oturumdaki kullanıcının kendi usta profili kullanılır ve sorgular
  * kullanıcının kendi oturumuyla (RLS) yapılır. Soru metni saklanmaz ve günlüklere yazılmaz.
  */
@@ -28,14 +29,23 @@ async function handlePOST(request: NextRequest) {
   const { data: provider } = await supabase.from("providers").select("id").eq("user_id", user.id).maybeSingle();
   if (!provider) return NextResponse.json({ error: "provider_not_found" }, { status: 404 });
 
-  const question = detectProviderQuestion(text);
   const now = new Date().getTime();
+  const question = detectProviderQuestion(text, now);
   const data: AssistantData = { now };
   const orders = () => supabase.from("commerce_orders");
-  if (question.tool === "schedule" || question.tool === "overdue") {
+  if (question.tool === "schedule" || question.tool === "overdue" || question.tool === "free_hours" || question.tool === "time_off") {
     const result = await orders().select(orderColumns).eq("provider_id", provider.id).in("status", serviceActiveStatuses).order("starts_at").limit(60);
     if (result.error) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
     data.orders = result.data as AssistantData["orders"];
+    if (question.tool === "free_hours" || question.tool === "time_off") {
+      const [hours, off] = await Promise.all([
+        supabase.from("provider_availability").select("weekday,starts_at,ends_at").eq("provider_id", provider.id),
+        supabase.from("provider_time_off").select("day").eq("provider_id", provider.id),
+      ]);
+      if (hours.error || off.error) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
+      data.hours = hours.data as AssistantData["hours"];
+      data.daysOff = ((off.data ?? []) as { day: string }[]).map(row => row.day);
+    }
   } else if (question.tool === "earnings_month") {
     const result = await orders().select("provider_gross_minor,commission_minor").eq("provider_id", provider.id).eq("status", "COMPLETED").gte("ends_at", new Date(monthStartIstanbul(now)).toISOString()).limit(500);
     if (result.error) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });

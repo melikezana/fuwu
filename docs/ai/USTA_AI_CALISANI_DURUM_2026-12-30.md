@@ -57,7 +57,8 @@ içindeki iş, bugün, yarın, yanıtsız değerlendirme.
 | "Geç kalan randevuları göster." | `overdue` | Bitiş saati geçmiş açık işler. |
 | "Bu ay ne kadar kazandım?" | `earnings_month` | Bu ay tamamlanan siparişlerin hak ediş ve komisyon toplamı. |
 | "İptal edilen işleri listele." | `cancelled` | Son 30 günün iptalleri. |
-| "Yarın öğleden sonra boşum." | yönlendirme | Takvimi değiştirmez, Takvim ekranını gösterir. |
+| "Yarın öğleden sonra boşum." / "Yarın hangi saatlerde boşum?" | `free_hours` | Çalışma saatinden o günün randevularını çıkarır, boş aralıkları söyler. "Boşum" izin değil uygunluktur; takvim değişmez. |
+| "Cuma izinliyim." / "2 Ocak çalışmıyorum." | `time_off` (taslak) | Günü okur, önizleme gösterir. Usta onaylarsa ayrı uç kaydeder. |
 | "Bu müşteri için teklif hazırla." | yönlendirme | Teklif hazırlamaz, sipariş ekranını gösterir. |
 | "Çırağımı uygun işe ata." | yönlendirme | Atama yapmaz, sipariş ekranını gösterir. |
 
@@ -71,6 +72,37 @@ Tasarım kararları:
 - Soru metni saklanmaz ve günlüğe yazılmaz.
 - Migration yok, yeni servis yok, yeni maliyet yok.
 
+### Onaylı ilk işlem: izin günü (kurucu kararı, seçenek 1)
+
+`partner_save_calendar` takvimin tamamını yeniden yazar ve profili yayın incelemesine düşürür
+(`provider_is_published` yalnızca `approved` durumunu yayında sayar). Bu, tek bir izin günü için ustayı
+müşterilerden gizlerdi. Bu yüzden dar bir işlev eklendi:
+
+- Migration `20261230100000_partner_time_off_days.sql`: `partner_add_time_off(uuid,jsonb)`. Yalnızca gün ekler;
+  saatlere ve yayın incelemesine dokunmaz. Yalnızca profil sahibi çağırır (yönetici dahil başkası reddedilir),
+  çağrı başına 1-7 gün, bugünden 60 gün ileri, toplam 100 gün, dakikada 20 çağrı, denetim kaydı yazar.
+  `docs/security/security-definer-matrix.json` içine kaydedildi.
+- `POST /api/provider/assistant` izin cümlesinde yalnızca taslak döner; kayıt işlevini çağırmaz.
+- `POST /api/provider/assistant/confirm` taslağa güvenmez: işlem türünü, gün biçimini, sayısını ve aralığını
+  yeniden doğrular, usta kimliğini oturumdan alır.
+- Önizleme o gün randevu varsa uyarır: izin mevcut randevuyu iptal etmez.
+- Saat aralığı ("13-16 kapalıyım") kapatılamaz; takvim tam gün izin tutuyor. Fuwi bunu açıkça söyler ve tam günü önerir.
+
+Çalışma saati değişikliği eskisi gibi incelemeye girer. Bu migration canlı veritabanına uygulanmadı;
+uygulama kurucu onayıyla, yayın akışında yapılır.
+
+## 3b. İkinci şartname ("AI Training & Intelligent Workforce") ile eşleşme
+
+| Şartname bölümü | Durum |
+|---|---|
+| 7. AI Usta Asistanı | Kısmen tamamlandı. Karşılanan sorular: bugünkü işler, yarın boş saatler, bu ay kazanç, geciken randevular. Karşılanmayan: bekleyen teklifler (teklif akışı yok), çırakla planlama (yönlendirme). Araç adları: `schedule`≈get_my_schedule, `earnings_month`≈get_my_earnings; `get_my_quotes`, `get_my_team`, `find_eligible_jobs` yok. |
+| 2. Akademik ve teknik kaynaklar | Yapılmadı. Bu çalışmada Harvard, MIT, Anthropic, OpenAI, Google OR-Tools, Qwen, Datawhale, RUC, MYK, KVKK, ESCO, EPA, Supabase, RAGAS, OWASP sayfaları okunmadı; kaynak kaydı eklenmedi. |
+| 5. RAG / pgvector, Qwen3 karşılaştırması | Yapılmadı. Embedding sağlayıcısı ücretli servis ya da yeni altyapı demek; kurucu kararı. Bilgi tabanı bugün kural tabanlı arama kullanıyor. |
+| 6. AI Müşteri Asistanı | Önceden vardı; bu dalda değiştirilmedi, yeniden ölçülmedi. |
+| 8. Akıllı ekip eşleştirme | Yapılmadı. Rol sütunu migration ister; çırak koşulları hukuki görüş ister. |
+| 9. AI Teklif Asistanı | Yapılmadı. |
+| 13. 200 değerlendirme örneği | Yapılmadı. Depoda 74 senaryo ve 325 satır var; dört özelliğe 50'şer dağılım ve bağımsız test ayrımı kontrol edilmedi. |
+
 ## 4. Doğrulama
 
 Sonuçlar için PR açıklamasına bakın; bu belgeye çalıştırılmamış test PASS diye yazılmadı.
@@ -78,8 +110,7 @@ Tarayıcıda gerçek usta hesabıyla ve telefonda görsel doğrulama **yapılmad
 
 ## 5. Sıradaki dilimler ve kurucu kararı gerekenler
 
-1. **Önizleme ve onayla işlem**: "yarın 13-16 kapalıyım" cümlesinden izin taslağı, usta onaylayınca kayıt.
-   Teknik karar; kurucu onayı gerekmez.
+1. **Saat aralığı kapatma** ("13-16 kapalıyım"): yeni tablo ve randevu saatlerini hesaplayan işlevde değişiklik ister.
 2. **Teklif taslağı** (bölüm 6): tutarı usta girer, eksik tutar boş kalır, usta onaylamadan gitmez.
    Müşteriye teklif gönderme yeni bir sipariş akışıdır; ürün kararı gerekir.
 3. **Müşteriye cevap taslağı**: model kullanır. Ücretli servis kullanımı kurucu kararı.
