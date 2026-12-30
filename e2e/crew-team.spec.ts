@@ -76,8 +76,16 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
   await test.step("usta işi çırağa atar; müşteri gelecek kişiyi görür, önce reddeder sonra onaylar; çırak ancak onaydan sonra işi görür", async () => {
    await o.goto(`/orders/${id}`, step);
    await expect(o.getByRole("heading", { name: "Bu işe kim gidecek?" })).toBeVisible(step);
-   // Çırak rolü yetkinlik işaretlenmeden tek başına gidemez: önce usta rolünde kalır (varsayılan), temizlik işi tehlikesiz → uygun.
+   // Tesisat tehlikeli kategori: yetkinlik işaretlenmeden hiçbir üye tek başına gönderilemez (senaryo 7). Önce kapalı ve gerekçeli,
+   // ana usta Ekip API'sinden üyeyi çırak + tesisat yetkin işaretleyince açılır.
    const option = o.getByRole("radio", { name: new RegExp(memberName) });
+   await expect(option).toBeDisabled(step);
+   await expect(o.getByText("Bu iş mesleki yeterlilik ister", { exact: false })).toBeVisible(step);
+   const memberRow = await db.from("provider_team_members" as never).select("id").eq("provider_id" as never, prepared.provider.id as never).eq("display_name" as never, memberName as never).single();
+   const memberId = (memberRow.data as unknown as { id: string }).id;
+   const roleSet = await ownerContext.request.post(`${local}/api/provider/team`, { data: { action: "role", id: memberId, role: "cirak", qualifiedCategories: ["tesisat"] } });
+   expect(roleSet.ok()).toBeTruthy();
+   await o.reload(step);
    await expect(option).toBeEnabled(step);
    await option.check(step);
    const assignment = () => db.from("order_crew_assignments" as never).select("member_id,customer_decision").eq("order_id" as never, id as never).maybeSingle().then(r => r.data as unknown as { member_id: string; customer_decision: string } | null);
