@@ -47,10 +47,13 @@ Kurucunun "INTELLIGENT PROFESSIONAL NETWORK" komutu (14 bölüm) mevcut FUWU ile
 ## Değiştirilen dosyalar
 `supabase/migrations/20261230100000_crew_roles_customer_consent.sql`, `src/services/trust/team.ts`, `src/app/api/commerce/orders/[id]/crew/route.ts`, `src/app/api/provider/team/route.ts`, `src/services/notifications/push.ts`, `src/components/commerce/CrewDecision.tsx` (yeni), `CrewAssign.tsx`, `OrderView.tsx`, `src/app/orders/[id]/page.tsx`, `src/components/dashboard/ProviderTeam.tsx`, `JoinTeam.tsx`, `src/styles/commerce.css`, `scripts/trust-db-checks.mjs`, `scripts/crew-db-checks.mjs`, `docs/security/security-definer-matrix.json`, `tests/unit/crew-eligibility.test.ts` (yeni), `e2e/crew-team.spec.ts`.
 
+## Yol üstünde bulunan hata (düzeltildi)
+`push.ts orderProviderUsers` Supabase sorgu nesnesinde `.catch()` çağırıyordu; bu metot yok, çağrı TypeError fırlatıyor ve `runLater` sessizce yutuyordu. Sonuç: ustaya (ve ekip üyesine) giden bazı bildirimler — ek iş önerisi, müşteri kararı, fotoğraf izni — hiç yazılmıyordu. Crew e2e'de "kabul etmedi" bildirimi gelmeyince yakalandı. `await` + hata alanı ile düzeltildi; `tests/unit/crew-decision-push.test.ts` sahte istemcide bilerek `.catch` bulundurmayarak hatayı kilitler. Ayrıca onaylanmamış (pending) üye artık usta bildirimlerini almaz.
+
 ## Çalıştırılan testler
 | Test | Sonuç |
 |---|---|
-| `tests/unit/crew-eligibility.test.ts` (5) | PASS |
+| `tests/unit/crew-eligibility.test.ts` (5), `crew-decision-push.test.ts` (3) | PASS |
 | Migration zinciri + DB kontrolleri (125 migration, 88 kontrol; pending üye görünmez, onay sonrası görünür, rol/karar kısıtları) | PASS |
 | `npm run typecheck`, `check:lint`, `test:unit` 80/599, `test:security` 27/191, `test:mock` 77, `check:build` | PASS |
 | `e2e/crew-team.spec.ts` (18+ kutusu, red → yeniden atama → onay, üye ancak onaydan sonra görür) | CI'da koşar (izole Supabase); sonucu PR'da |

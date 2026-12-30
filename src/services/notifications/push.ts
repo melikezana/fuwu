@@ -275,16 +275,12 @@ async function orderProviderUsers(orderId: string) {
   const { data: order } = await db.from("commerce_orders").select("customer_id,provider_id,service_name,starts_at,district_name").eq("id", orderId).maybeSingle();
   if (!order) return null;
   const { data: provider } = await db.from("providers").select("user_id").eq("id", order.provider_id).maybeSingle();
-  // İş ekipten birine atandıysa o kişi de haber alır.
-  const crew = await (db.from("order_crew_assignments" as never) as unknown as {
-    select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { member_id: string; customer_decision?: string } | null }> } };
-  }).select("member_id,customer_decision").eq("order_id", orderId).maybeSingle().catch(() => ({ data: null }));
+  // İş ekipten birine atandıysa ve müşteri onayladıysa o kişi de haber alır.
+  // Not: Supabase sorgu nesnesi thenable'dır ama .catch() yoktur; await + hata alanı kullanılır.
   let crewUser: string | null = null;
-  // Yalnızca müşterinin onayladığı üye iş bildirimlerini alır.
-  if (crew.data?.member_id && (crew.data.customer_decision ?? "approved") === "approved") {
-    const { data: member } = await (db.from("provider_team_members" as never) as unknown as {
-      select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { user_id: string | null } | null }> } };
-    }).select("user_id").eq("id", crew.data.member_id).maybeSingle().catch(() => ({ data: null }));
+  const { data: crew } = await db.from("order_crew_assignments").select("member_id,customer_decision").eq("order_id", orderId).maybeSingle();
+  if (crew?.member_id && crew.customer_decision === "approved") {
+    const { data: member } = await db.from("provider_team_members").select("user_id").eq("id", crew.member_id).maybeSingle();
     crewUser = member?.user_id ?? null;
   }
   const users = [...new Set([provider?.user_id, crewUser].filter((id): id is string => Boolean(id)))];
