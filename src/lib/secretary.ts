@@ -52,8 +52,8 @@ export function buildCustomerAgenda(input: SecretaryInput): SecretaryAgenda {
   }
 
   const finished = orders.filter((order) => order.status === "IN_PROGRESS" && order.service_completed_at && !order.customer_confirmed_at);
-  if (finished.length === 1) notes.push({ kind: "confirm", urgent: true, text: `${label(finished[0].provider_name, 40) || "Ustan"} işi bitirdiğini bildirdi (${label(finished[0].service_name, 50)}). Kontrol edip onayla.`, cta: "Kontrol et", target: { screen: "order", id: finished[0].id } });
-  else if (finished.length > 1) notes.push({ kind: "confirm", urgent: true, text: `${finished.length} hizmette usta işi bitirdiğini bildirdi. Kontrol edip onayla.`, cta: "Siparişleri gör", target: { screen: "orders" } });
+  if (finished.length === 1) notes.push({ kind: "confirm", urgent: true, text: `${label(finished[0].provider_name, 40) || "Ustan"} işi bitirdi (${label(finished[0].service_name, 50)}). Kontrol edip onayla.`, cta: "Kontrol et", target: { screen: "order", id: finished[0].id } });
+  else if (finished.length > 1) notes.push({ kind: "confirm", urgent: true, text: `${finished.length} hizmette usta işi bitirdi. Kontrol edip onayla.`, cta: "Siparişleri gör", target: { screen: "orders" } });
 
   const onTheWay = orders.find((order) => order.status === "PROVIDER_ON_THE_WAY");
   if (onTheWay) notes.push({ kind: "on_the_way", urgent: true, text: `${label(onTheWay.provider_name, 40) || "Ustan"} yola çıktı (${label(onTheWay.service_name, 50)}).`, cta: "Takip et", target: { screen: "order", id: onTheWay.id } });
@@ -63,7 +63,7 @@ export function buildCustomerAgenda(input: SecretaryInput): SecretaryAgenda {
   else if (waiting.length > 1) notes.push({ kind: "message", urgent: true, text: `${waiting.length} siparişinde okunmamış mesajın var.`, cta: "İlk mesajı aç", target: { screen: "chat", id: waiting[0].order_id } });
 
   const hold = orders.find((order) => order.status === "PENDING_PAYMENT" && !!order.expires_at && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) > now);
-  if (hold) notes.push({ kind: "payment", urgent: true, text: `${label(hold.service_name, 50)} randevun ${clock(hold.expires_at!)}'e kadar senin için tutuluyor. Siparişi tamamlamazsan saat başkasına açılır.`, cta: "Siparişi tamamla", target: { screen: "order", id: hold.id } });
+  if (hold) notes.push({ kind: "payment", urgent: true, text: `${label(hold.service_name, 50)} randevun ${clock(hold.expires_at!)}'e kadar tutuluyor.`, cta: "Siparişi tamamla", target: { screen: "order", id: hold.id } });
 
   const confirmed = orders.filter((order) => order.status === "CONFIRMED" && Date.parse(order.starts_at) > now);
   const today = confirmed.filter((order) => dayKey(Date.parse(order.starts_at)) === dayKey(now));

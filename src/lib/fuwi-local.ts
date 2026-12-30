@@ -28,32 +28,32 @@ export function localFuwi(message: string, catalog: Catalog | null): FuwiReply {
     return make("Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Başlayalım.", { likelyIssue: "Usta başvurusu" }, { action: { type: "provider_application", label: "Başvuruya başla" } });
   }
   if (/siparis(im)? (nerede|ne durumda|takip)|usta(m)? (nerede|gelmedi|gec kaldi)/.test(t)) {
-    return make("Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görürsün. Ustana uygulama içinden yazabilir ya da FUWU numarasıyla arayabilirsin; numaran ona görünmez.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
+    return make("Durum, ustanın konumu ve kapı kodu Siparişlerim'de.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
   }
   if (/usta(m|mi|ya|yla|yi)? ?(ara|arama|yaz|mesaj|iletisim|numara|telefon)|(ara|mesaj at|yaz|ulas).{0,12}usta/.test(t)) {
-    return make("Ustanla Martı TAG'deki gibi uygulama içinden iletişim kurarsın: sipariş ekranında \"Mesaj\" ile yazışır, \"Ara\" ile FUWU numarası üzerinden konuşursun. İkinizin de gerçek numarası gizli kalır; mesajlarda yazılan numara ve IBAN otomatik gizlenir.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
+    return make("Sipariş ekranından yaz ya da ara. Numaran gizli kalır.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
   }
   if (/puan|degerlendir|yorum/.test(t)) {
-    return make("FUWU'da puanlama iki taraflıdır: iş bitince sen ustayı puanlarsın, usta da seni (nezaket, adres doğruluğu, iletişim). Kendi müşteri puanını Hesabım'da görürsün.");
+    return make("İş bitince sen ustayı, usta seni puanlar. Puanın Hesabım'da.");
   }
   if (/iptal|vazgec|iade/.test(t)) {
-    return make("Usta hizmete başlayana kadar siparişini ücretsiz iptal edebilirsin. Siparişlerim'den siparişi açıp \"Siparişi iptal et\"e dokun. Ödeme iş bittikten sonra yapıldığı için iptalde para iadesi gerekmez.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
+    return make("İş başlayana kadar iptal ücretsiz. Siparişi açıp \"Siparişi iptal et\"e dokun.", {}, { action: { type: "orders", label: "Siparişlerimi aç" } });
   }
   if (/kapi kodu|kod gelmedi|kod nedir|konum neden/.test(t)) {
-    return make("Kapı kodu, usta yanına geldiğinde ve ikinizin de konumu açıkken sipariş ekranında kendiliğinden belirir. Kodu ancak usta gerçekten yanındayken söyle; hizmet bu kodla başlar.");
+    return make("Kod, usta yanına gelince sipariş ekranında belirir. Yalnızca yanındaki ustaya söyle.");
   }
   if (/odeme|para|guvence|guvenli mi|komisyon/.test(t)) {
-    return make("Önce hizmet, sonra ödeme: iş bitince sabit tutarı ustana nakit verirsin ya da IBAN’ına gönderirsin. Ustanın IBAN’ı iş başlayınca sipariş ekranında görünür. İş bitmeden ödeme yapma.");
+    return make("Ödeme iş bitince: nakit ya da ustanın IBAN’ı. İş bitmeden ödeme yapma.");
   }
   const problems = matchProblem(message);
   const services = catalog ? smartSearch(catalog, message).slice(0, 3) : [];
   if (problems.length || services.length) {
     const p = problems[0];
     return make(
-      p ? `Bu bir ${p.label} işi gibi görünüyor.${services.length ? " Sabit fiyatlı uygun hizmetler aşağıda." : " Bu kategoride hizmetler yakında açılıyor."}` : "Şu hizmetler işine yarayabilir:",
-      { likelyIssue: p?.label ?? "", professionalNeeded: true, safeFirstSteps: p ? [p.firstStep] : [] },
+      p ? `${p.label.charAt(0).toLocaleUpperCase("tr-TR")}${p.label.slice(1)} işi.${services.length ? " Uygun hizmetler aşağıda." : " Bu hizmet yakında açılıyor."}` : "Uygun hizmetler:",
+      { likelyIssue: p?.label ?? "", professionalNeeded: true, safeFirstSteps: [] },
       { services: services.map((s) => ({ id: s.id, name: s.name, description: s.description, startingPriceMinor: catalog ? startingPrice(catalog, s.id) : null, offerCount: 1 })) },
     );
   }
-  return make("Biraz daha anlatır mısın? Ne bozuldu, evin neresinde ve ne zamandan beri? İstersen fotoğrafını çek ya da mikrofona dokunup anlat.", { followUpQuestions: ["Su mu sızdırıyor, elektrik mi?", "Hangi odada?"] });
+  return make("Ne bozuldu? Bir cümle yeter.", { followUpQuestions: ["Ne bozuldu?"] });
 }
