@@ -53,7 +53,8 @@
     "build:ios": "npx eas-cli@latest build --platform ios",
     "build:android": "npx eas-cli@latest build --platform android",
     "lint": "eslint src",
-    "build:web": "expo export --platform web --output-dir dist-web && python3 scripts/prepare-web.py dist-web"
+    "build:web": "expo export --platform web --output-dir dist-web && python3 scripts/prepare-web.py dist-web",
+    "test:secretary": "node --experimental-strip-types scripts/secretary-check.mjs"
   },
   "private": true
 }

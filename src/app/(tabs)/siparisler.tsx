@@ -2,10 +2,13 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SecretaryCard } from "@/components/SecretaryCard";
 import { Card, Icon, Loading, Message, Row, Txt } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { listOrders, statusText } from "@/lib/commerce";
 import { appointment, money } from "@/lib/format";
+import { buildCustomerAgenda, type SecretaryExtra, type SecretaryThread } from "@/lib/secretary";
+import { loadSecretaryExtras } from "@/lib/secretary-data";
 import type { Order } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useCatalog } from "@/store/catalog";
@@ -30,13 +33,21 @@ export default function Orders() {
   const [refreshing, setRefreshing] = useState(false);
 
   const demoOrders = useDemoOrders((s) => s.orders);
+  // Sekreter kartı: ek iş önerisi ve okunmamış mesaj siparişlerden ayrı okunur; okunamazsa kart siparişlerle yetinir.
+  const [side, setSide] = useState<{ extras: SecretaryExtra[]; threads: SecretaryThread[] }>({ extras: [], threads: [] });
+  // Notların "şimdi"si ekran her açıldığında ve yenilendiğinde tazelenir (çizim sırasında saat okunmaz).
+  const [now, setNow] = useState(0);
   const load = useCallback(async () => {
     if (!session) return;
     setError("");
-    try { setOrders(await listOrders()); } catch (e) { setError(errorText(e)); }
+    try {
+      const list = await listOrders();
+      setOrders(list);
+      setSide(await loadSecretaryExtras(list).catch(() => ({ extras: [], threads: [] })));
+    } catch (e) { setError(errorText(e)); }
   }, [session]);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => { setNow(Date.now()); void load(); }, [load]));
 
   const body = () => {
     const list = demo ? demoOrders : orders;
@@ -50,7 +61,8 @@ export default function Orders() {
         data={list}
         keyExtractor={(o) => o.id}
         contentContainerStyle={{ padding: 20, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.muted} />}
+        ListHeaderComponent={now ? <SecretaryCard agenda={buildCustomerAgenda({ now, orders: list, extras: demo ? [] : side.extras, threads: demo ? [] : side.threads })} /> : undefined}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); setNow(Date.now()); await load(); setRefreshing(false); }} tintColor={colors.muted} />}
         renderItem={({ item }) => {
           const t = tone(item.status);
           return (
