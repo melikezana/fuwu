@@ -2,7 +2,15 @@
 import { useEffect, useState } from "react";
 import { Copy, MessageCircle, ScanFace, Trash2, UserPlus, UsersRound } from "lucide-react";
 
-type Member = { id: string; name: string; status: "invited" | "active"; joined_at: string | null; invite_expires_at: string | null; expired: boolean; devices: number };
+type Role = "usta" | "cirak" | "yardimci";
+type Member = { id: string; name: string; status: "invited" | "active"; joined_at: string | null; invite_expires_at: string | null; expired: boolean; devices: number; role: Role; adultAttested: boolean; qualifiedCategories: string[] };
+const roleLabels: Record<Role, string> = { usta: "Usta", cirak: "Çırak", yardimci: "Yardımcı personel" };
+// Yetkinlik işaretlenebilen kategoriler (slug = service_categories.slug). Elektrik, tesisat ve klima/beyaz eşya tehlikeli iş: işaret yoksa kimse tek başına gönderilemez.
+const QUAL_CATEGORIES: { slug: string; label: string; hazardous?: boolean }[] = [
+  { slug: "elektrik-hizmeti", label: "Elektrik", hazardous: true }, { slug: "tesisat", label: "Tesisat / kombi", hazardous: true }, { slug: "klima-beyaz-esya", label: "Klima & beyaz eşya", hazardous: true },
+  { slug: "temizlik", label: "Temizlik" }, { slug: "hali-yikama", label: "Halı yıkama" }, { slug: "cilingir", label: "Çilingir" }, { slug: "mobilya-montaj", label: "Mobilya montaj" },
+  { slug: "boya-badana", label: "Boya badana" }, { slug: "nakliye-yardimi", label: "Nakliye" }, { slug: "bahce-bakimi", label: "Bahçe" }, { slug: "havuz-bakimi", label: "Havuz" },
+];
 type Invite = { id: string; link: string; expires_at: string; provider: string };
 
 // Usta ekibi (çırak / kalfa): usta davet bağlantısı gönderir, kişi kendi FUWU hesabıyla katılır ve kendi telefonunda
@@ -36,11 +44,19 @@ export function ProviderTeam() {
     try {
       const data = await post({ action: "invite", name: name.trim() });
       setInvite(data.invite as Invite);
-      setMembers(list => [...(list ?? []), { id: data.invite.id, name: name.trim(), status: "invited", joined_at: null, invite_expires_at: data.invite.expires_at, expired: false, devices: 0 }]);
+      setMembers(list => [...(list ?? []), { id: data.invite.id, name: name.trim(), status: "invited", joined_at: null, invite_expires_at: data.invite.expires_at, expired: false, devices: 0, role: "usta", adultAttested: false, qualifiedCategories: [] }]);
       setName("");
     } catch (error) { setMessage({ tone: "error", text: error instanceof Error ? error.message : "Davet oluşturulamadı." }); } finally { setBusy(false); }
   }
 
+  async function setRole(member: Member, role: Role, qualifiedCategories: string[]) {
+    setBusy(true); setMessage(null);
+    try {
+      const data = await post({ action: "role", id: member.id, role, qualifiedCategories }) as { members?: Member[] };
+      if (data.members) setMembers(data.members);
+      setMessage({ tone: "ok", text: `${member.name}: ${roleLabels[role]}${qualifiedCategories.length ? ` · yetkin: ${qualifiedCategories.length} kategori` : ""}.` });
+    } catch (e) { setMessage({ tone: "error", text: e instanceof Error ? e.message : "Kaydedilemedi." }); } finally { setBusy(false); }
+  }
   async function remove(member: Member) {
     if (busy || !window.confirm(`${member.name} ekipten çıkarılsın mı? Telefonu ve başlamamış işlerdeki ataması kaldırılır.`)) return;
     setBusy(true); setMessage(null);
@@ -70,13 +86,22 @@ export function ProviderTeam() {
         {members === null ? <li className="text-sm text-[var(--muted)]">Ekip yükleniyor…</li>
           : members.length === 0 ? <li className="rounded-2xl bg-[var(--brand-navy-soft)] p-4 text-sm">Henüz ekibinde kimse yok.</li>
           : members.map(member => (
-            <li key={member.id} className="flex items-center gap-3 rounded-2xl border border-[var(--border)] p-3">
+            <li key={member.id} className="rounded-2xl border border-[var(--border)] p-3">
+              <div className="flex items-center gap-3">
               <UsersRound size={20} aria-hidden className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{member.name}</p>
                 <p className="text-xs text-[var(--muted)]">{member.status === "invited" ? (member.expired ? "Davetin süresi doldu · yeniden davet et" : "Davet gönderildi · katılması bekleniyor") : member.devices > 0 ? <><ScanFace size={12} aria-hidden className="inline" /> Face ID hazır</> : "Katıldı · Face ID kaydı bekleniyor"}</p>
               </div>
               <button type="button" className="commerce-secondary" disabled={busy} onClick={() => remove(member)} aria-label={`${member.name} kişisini ekipten çıkar`}><Trash2 size={16} aria-hidden /> Çıkar</button>
+              </div>
+              <div className="team-role-row">
+                <label className="text-xs">Rol <select value={member.role} disabled={busy} aria-label={`${member.name} rolü`} onChange={e => void setRole(member, e.target.value as Role, member.qualifiedCategories)}>{(Object.keys(roleLabels) as Role[]).map(r => <option key={r} value={r}>{roleLabels[r]}</option>)}</select></label>
+                <span className="text-xs text-[var(--muted)]">{member.adultAttested ? "18+ beyanı var" : "18+ beyanı yok · tek başına gidemez"}</span>
+              </div>
+              <div className="team-qual" role="group" aria-label={`${member.name} yetkin olduğu işler`}>
+                {QUAL_CATEGORIES.map(c => <label key={c.slug}><input type="checkbox" disabled={busy} checked={member.qualifiedCategories.includes(c.slug)} onChange={e => void setRole(member, member.role, e.target.checked ? [...member.qualifiedCategories, c.slug] : member.qualifiedCategories.filter(x => x !== c.slug))} /> {c.label}{c.hazardous ? " ⚠" : ""}</label>)}
+              </div>
             </li>
           ))}
       </ul>

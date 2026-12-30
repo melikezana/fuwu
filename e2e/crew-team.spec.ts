@@ -51,6 +51,9 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
    const davetPath = new URL(inviteLink).pathname + new URL(inviteLink).search;
    await loginWithEmailMagicLink(m, { email: crewEmail, existingUserId: crewUser, nextPath: davetPath });
    await expect(m.getByRole("heading", { name: `${prepared.provider.name} seni ekibine ekledi` })).toBeVisible(step);
+   // 18+ beyanı olmadan katılım düğmesi kapalıdır (reşit olmayan bağımsız iş alamaz).
+   await expect(m.getByRole("button", { name: "Ekibe katıl" })).toBeDisabled(step);
+   await m.getByRole("checkbox", { name: /18 yaşından büyüğüm/ }).check(step);
    await m.getByRole("button", { name: "Ekibe katıl" }).click(step);
    await expect(m.getByRole("heading", { name: `${prepared.provider.name} ekibi` })).toBeVisible(step);
    await expect(m.getByText("Cihazlar yükleniyor…")).toHaveCount(0, step);
@@ -70,16 +73,40 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
    expect(again.ok()).toBe(false);
   });
 
-  await test.step("usta işi çırağa atar; müşteri gelecek kişiyi ve bildirimini görür", async () => {
+  await test.step("usta işi çırağa atar; müşteri gelecek kişiyi görür, önce reddeder sonra onaylar; çırak ancak onaydan sonra işi görür", async () => {
    await o.goto(`/orders/${id}`, step);
    await expect(o.getByRole("heading", { name: "Bu işe kim gidecek?" })).toBeVisible(step);
+   // Çırak rolü yetkinlik işaretlenmeden tek başına gidemez: önce usta rolünde kalır (varsayılan), temizlik işi tehlikesiz → uygun.
    const option = o.getByRole("radio", { name: new RegExp(memberName) });
    await expect(option).toBeEnabled(step);
    await option.check(step);
-   await expect.poll(async () => (await db.from("order_crew_assignments" as never).select("member_id").eq("order_id" as never, id as never).maybeSingle()).data, step).toBeTruthy();
+   const assignment = () => db.from("order_crew_assignments" as never).select("member_id,customer_decision").eq("order_id" as never, id as never).maybeSingle().then(r => r.data as unknown as { member_id: string; customer_decision: string } | null);
+   await expect.poll(async () => (await assignment())?.customer_decision, step).toBe("pending");
+   await expect(o.getByText("Müşteri onayı bekleniyor", { exact: false })).toBeVisible(step);
    await expect.poll(async () => (await db.from("notifications").select("title").eq("user_id", customerId).eq("title", "Bu işe kim gelecek?")).data?.length ?? 0, step).toBeGreaterThan(0);
-   // Çırağın bildirimi müşterininkinden hemen sonra yazılır; o da beklenerek okunur.
    const crewNotices = () => db.from("notifications").select("title,body").eq("user_id", crewUser).eq("title", "Sana iş atandı").then(r => r.data ?? []);
+   // Onay yokken çırak işi göremez ve bildirim almaz.
+   expect((await crewNotices()).length).toBe(0);
+   await m.goto("/ekip", step);
+   await expect(m.getByText("Şu anda sana atanmış bir iş yok", { exact: false })).toBeVisible(step);
+
+   // Müşteri önce reddeder → atama kalkar, ustaya bildirim; usta yeniden atar → yeni onay; müşteri onaylar.
+   const c = await customerContext.newPage();
+   c.on("dialog", dialog => void dialog.accept());
+   await loginWithEmailMagicLink(c, { email: customerEmail, existingUserId: customerId, nextPath: `/orders/${id}` });
+   await expect(c.getByRole("heading", { name: "Bu işe kim gelecek?" })).toBeVisible(step);
+   await expect(c.getByText("Yetişkin beyanı: var")).toBeVisible(step);
+   await c.getByRole("button", { name: "Kabul etmiyorum" }).click(step);
+   await expect.poll(async () => await assignment(), step).toBeNull();
+   await expect.poll(async () => (await db.from("notifications").select("title").eq("user_id", owner).eq("title", "Müşteri gelecek kişiyi kabul etmedi")).data?.length ?? 0, step).toBeGreaterThan(0);
+   await o.reload(step);
+   await o.getByRole("radio", { name: new RegExp(memberName) }).check(step);
+   await expect.poll(async () => (await assignment())?.customer_decision, step).toBe("pending");
+   await c.reload(step);
+   await c.getByRole("button", { name: "Gelecek kişiyi onayla" }).click(step);
+   await expect.poll(async () => (await assignment())?.customer_decision, step).toBe("approved");
+   await expect(c.getByText("Onaylandı · kapıda Face ID ile doğrulanır")).toBeVisible(step);
+   // Çırağın bildirimi onaydan sonra yazılır; ücret içermez.
    await expect.poll(async () => (await crewNotices()).length, step).toBe(1);
    expect((await crewNotices())[0]?.body).not.toMatch(/850|TL/);
 
@@ -87,9 +114,7 @@ test("Ekip: davet → katılım → çırağın Face ID'si → atama → müşte
    await o.goto("/provider-dashboard/orders?view=active", step);
    await expect(o.getByText(`Bu işe ${memberName} gidecek`).first()).toBeVisible(step);
 
-   const c = await customerContext.newPage();
-   c.on("dialog", dialog => void dialog.accept());
-   await loginWithEmailMagicLink(c, { email: customerEmail, existingUserId: customerId, nextPath: "/orders?view=active" });
+   await c.goto("/orders?view=active", step);
    await expect(c.getByText(`Gelecek kişi: ${memberName}`).first()).toBeVisible(step);
    await c.goto(`/orders/${id}`, step);
    await expect(c.getByText("Gelecek kişi", { exact: true })).toBeVisible(step);
