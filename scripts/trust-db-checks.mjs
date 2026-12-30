@@ -248,8 +248,20 @@ export async function trustChecks(db, checks) {
  assert.equal(await scalar('select crew_order_view($1)',[crewOrder]),null,'unassigned member sees nothing');
  assert.equal(await scalar('select fuwu_private.is_order_crew($1)',[crewOrder]).catch(()=>false),false,'is_order_crew hidden/false for unassigned');
  await as('postgres');await db.query("insert into order_crew_assignments(order_id,member_id,assigned_by) values($1,$2,$3)",[crewOrder,memberId,owner]);
- await as('authenticated',customer);const whoComes=await scalar('select commerce_order_crew($1)',[crewOrder]);
+ // 20261230100000: atama 'pending' doğar; müşteri onaylayana kadar üye siparişi göremez, kapı/konum/sohbet yapamaz.
+ await as('authenticated',customer);let whoComes=await scalar('select commerce_order_crew($1)',[crewOrder]);
  assert.equal(whoComes.name,'TEST Cirak Ali','customer sees crew name');assert.equal(whoComes.face_ready,false,'no passkey yet → face not ready');
+ assert.equal(whoComes.decision,'pending','new assignment awaits customer decision');assert.equal(whoComes.role,'usta','default role usta');assert.equal(whoComes.adult_attested,false,'no adult attestation yet');
+ await as('authenticated',crewUser);assert.equal(await scalar('select crew_order_view($1)',[crewOrder]),null,'pending (unapproved) member sees nothing');
+ assert.equal(await scalar('select fuwu_private.is_order_crew($1)',[crewOrder]).catch(()=>false),false,'is_order_crew false while pending');
+ await fails("select order_chat_send($1,'Yoldayım')",[crewOrder],/transition_forbidden/);
+ assert.deepEqual(await scalar('select crew_my_orders()'),[],'pending assignment not in member job list');
+ await as('postgres');await fails("update order_crew_assignments set customer_decision='maybe' where order_id=$1",[crewOrder],/check constraint/);
+ await fails("update provider_team_members set role='patron' where id=$1",[memberId],/check constraint/);
+ await db.query("update order_crew_assignments set customer_decision='approved',customer_decided_at=now() where order_id=$1",[crewOrder]);
+ await db.query("update provider_team_members set role='cirak',adult_attested_at=now(),qualified_categories=array['temizlik'] where id=$1",[memberId]);
+ await as('authenticated',customer);whoComes=await scalar('select commerce_order_crew($1)',[crewOrder]);
+ assert.equal(whoComes.decision,'approved','customer approval recorded');assert.equal(whoComes.role,'cirak','role shown to customer');assert.equal(whoComes.adult_attested,true,'adult attestation shown');assert.equal(typeof whoComes.qualified,'boolean','qualification flag present');
  await as('postgres');await db.query("insert into provider_passkeys(provider_id,member_id,credential_id,public_key,label,created_by) values($1,$2,'test-credential-crew-0001','pQECAyYgASFYIAAAAAAAAAAAAAAB','TEST cirak telefon',$3)",[pid,memberId,crewUser]);
  await as('authenticated',customer);assert.equal((await scalar('select commerce_order_crew($1)',[crewOrder])).face_ready,true,'crew passkey makes face ready');
  await as('authenticated',crewUser);const crewView=await scalar('select crew_order_view($1)',[crewOrder]);
@@ -265,7 +277,7 @@ export async function trustChecks(db, checks) {
  await as('authenticated',customer);assert.equal(await scalar('select commerce_order_crew($1)',[crewOrder]),null,'removed member no longer shown to customer');
  await as('postgres');await db.query("update provider_team_members set status='active',removed_at=null where id=$1",[memberId]);
  await as('authenticated',admin);
- checks.push('Crew/team: tables server-only, one active team per user, unassigned/stranger/removed member sees nothing, crew view hides money and customer id, crew chats and shares location as provider side, customer sees crew name and Face ID readiness');
+ checks.push('Crew/team: tables server-only, one active team per user, pending assignment invisible to member until customer approves (decision/role/adult/qualified exposed to customer), unassigned/stranger/removed member sees nothing, crew view hides money and customer id, crew chats and shares location as provider side, customer sees crew name and Face ID readiness');
  // AI gecikme/hata ölçümü (20261223300000): hata satırı jeton 0 ile yazılır; özet yalnızca admin.
  await as('service_role');await db.query("insert into ai_usage(provider,model,feature,input_tokens,output_tokens,latency_ms,outcome,error_code) values('openai','gpt-test','fuwi',0,0,1200,'error','http_429'),('openai','gpt-test','fuwi',0,0,300,'timeout','AbortError')");
  await as('authenticated',customer);await fails('select admin_ai_latency_summary(30)',[],/forbidden/);

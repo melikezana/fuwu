@@ -297,7 +297,7 @@
       "authenticated": true,
       "guard": "session",
       "search_path": "\"\"",
-      "note": "Yalnızca sipariş tarafları (presence_side) için atanan kişinin adı ve Face ID hazır bilgisi."
+      "note": "Yalnızca sipariş tarafları (presence_side) için atanan kişinin adı, rolü, Face ID hazır / 18+ beyanı / yetkinlik bayrakları ve müşteri kararı (pending/approved). 20261230100000."
     },
     {
       "function": "commerce_order_destination(uuid)",

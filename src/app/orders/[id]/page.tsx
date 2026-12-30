@@ -4,6 +4,7 @@ import { buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { assertSandbox } from "@/lib/commerce/payment";
 import { isSupabaseServiceRoleConfigured } from "@/lib/supabase/serviceRole";
 import { isUuid } from "@/lib/utils/validation";
+import type { CrewInfo } from "@/components/commerce/CrewDecision";
 import { OrderView } from "@/components/commerce/OrderView";
 import type { OrderFinance } from "@/lib/commerce/finance";
 import type { CommerceOrder, OrderEvent } from "@/lib/commerce/types";
@@ -42,7 +43,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     supabase.rpc("commerce_order_trust", { p_order_id: id }),
   ]);
   const { data: crewData } = await supabase.rpc("commerce_order_crew" as never, { p_order_id: id } as never);
-  const crew = crewData && typeof crewData === "object" ? { name: String((crewData as { name: unknown }).name), faceReady: Boolean((crewData as { face_ready: unknown }).face_ready) } : null;
+  const crewRaw = crewData && typeof crewData === "object" ? crewData as { name: unknown; face_ready: unknown; role?: unknown; adult_attested?: unknown; qualified?: unknown; decision?: unknown } : null;
+  const roleOf = (v: unknown): CrewInfo["role"] => (v === "cirak" || v === "yardimci" ? v : "usta");
+  const decisionOf = (v: unknown): CrewInfo["decision"] => (v === "pending" || v === "rejected" ? v : "approved");
+  const crew: CrewInfo | null = crewRaw ? { name: String(crewRaw.name), faceReady: Boolean(crewRaw.face_ready), role: roleOf(crewRaw.role), adultAttested: Boolean(crewRaw.adult_attested), qualified: Boolean(crewRaw.qualified), decision: decisionOf(crewRaw.decision) } : null;
   const trust = !trustResult.error && trustResult.data && typeof trustResult.data === "object" && !Array.isArray(trustResult.data) ? trustResult.data as unknown as OrderTrustData : null;
   let paymentReady = false; try { assertSandbox(); paymentReady = isSupabaseServiceRoleConfigured; } catch { /* Sandbox is explicitly unavailable. */ }
   return <OrderView order={order} events={events ?? []} completionCode={null} isProvider={Boolean(provider) && order.customer_id !== user.id} readOnly={order.customer_id !== user.id && !provider} paymentReady={paymentReady} finance={finance as unknown as OrderFinance | null} hasReview={Boolean(review)} reviewEligible={eligibility.some(source => source.kind === "order" && source.id === order.id)} trust={trust} rebookHref={rebookHref} rescueHref={rescueHref} placed={query.siparis === "alindi"} crew={crew} />;

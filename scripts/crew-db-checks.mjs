@@ -32,7 +32,16 @@ export async function crewChecks(db, checks) {
  await as('postgres');
  await db.query("insert into order_crew_assignments(order_id,member_id,assigned_by) values($1,$2,$3)",[order,mid,owner]);
  await as('authenticated',customer);
- assert.deepEqual(await scalar('select commerce_order_crew($1)',[order]),{name:'TEST Çırak',face_ready:false},'müşteri gelecek kişinin adını görür');
+ const pendingCrew=await scalar('select commerce_order_crew($1)',[order]);
+ assert.equal(pendingCrew.name,'TEST Çırak','müşteri gelecek kişinin adını görür');assert.equal(pendingCrew.face_ready,false);assert.equal(pendingCrew.decision,'pending','atama müşteri onayı bekler');
+ // Müşteri onaylamadan üye hiçbir şey göremez, yola çıkamaz (20261230100000).
+ await as('authenticated',member);
+ assert.equal(await scalar('select crew_order_view($1)',[order]),null,'onaysız üye siparişi göremez');
+ await assert.rejects(db.query("select commerce_transition_order($1,'PROVIDER_ON_THE_WAY')",[order]),/transition_forbidden/,'onaysız üye durum değiştiremez');
+ await as('postgres');
+ await db.query("update order_crew_assignments set customer_decision='approved',customer_decided_at=now() where order_id=$1",[order]);
+ await as('authenticated',customer);
+ assert.equal((await scalar('select commerce_order_crew($1)',[order])).decision,'approved','müşteri onayı görünür');
 
  await as('authenticated',outsider);
  assert.equal(await scalar('select crew_order_view($1)',[order]),null,'yabancı atanmış siparişi göremez');

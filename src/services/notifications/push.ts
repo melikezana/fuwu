@@ -275,15 +275,12 @@ async function orderProviderUsers(orderId: string) {
   const { data: order } = await db.from("commerce_orders").select("customer_id,provider_id,service_name,starts_at,district_name").eq("id", orderId).maybeSingle();
   if (!order) return null;
   const { data: provider } = await db.from("providers").select("user_id").eq("id", order.provider_id).maybeSingle();
-  // İş ekipten birine atandıysa o kişi de haber alır.
-  const crew = await (db.from("order_crew_assignments" as never) as unknown as {
-    select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { member_id: string } | null }> } };
-  }).select("member_id").eq("order_id", orderId).maybeSingle().catch(() => ({ data: null }));
+  // İş ekipten birine atandıysa ve müşteri onayladıysa o kişi de haber alır.
+  // Not: Supabase sorgu nesnesi thenable'dır ama .catch() yoktur; await + hata alanı kullanılır.
   let crewUser: string | null = null;
-  if (crew.data?.member_id) {
-    const { data: member } = await (db.from("provider_team_members" as never) as unknown as {
-      select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { user_id: string | null } | null }> } };
-    }).select("user_id").eq("id", crew.data.member_id).maybeSingle().catch(() => ({ data: null }));
+  const { data: crew } = await db.from("order_crew_assignments").select("member_id,customer_decision").eq("order_id", orderId).maybeSingle();
+  if (crew?.member_id && crew.customer_decision === "approved") {
+    const { data: member } = await db.from("provider_team_members").select("user_id").eq("id", crew.member_id).maybeSingle();
     crewUser = member?.user_id ?? null;
   }
   const users = [...new Set([provider?.user_id, crewUser].filter((id): id is string => Boolean(id)))];
@@ -313,7 +310,7 @@ export function shouldSendChatPush(orderId: string, now = Date.now()) {
 /** Mesaj yazılınca karşı tarafa bildirim: usta yazdıysa müşteriye, müşteri yazdıysa ustaya. İçerik bildirimde yer almaz. */
 /** Usta işi ekibinden birine atadı → müşteri gelecek kişinin adını önceden bilir (TaskRabbit ekip kalıbı). Ad dışında kişisel veri yok. */
 export function crewAssignedPush(serviceName: string, memberName: string, providerName: string, orderId: string): PushMessage {
-  return { title: "Bu işe kim gelecek?", body: `${shortService(serviceName)} için ${providerName} ekibinden ${memberName} gelecek. Kapıda Face ID ile doğrulanır.`, data: { orderId, path: `/siparis/${orderId}` } };
+  return { title: "Bu işe kim gelecek?", body: `${shortService(serviceName)} için ${providerName} ekibinden ${memberName} gelmek istiyor. Sipariş sayfasından onayla ya da reddet; kapıda Face ID ile doğrulanır.`, data: { orderId, path: `/siparis/${orderId}` } };
 }
 /** Usta atamayı kendine geri aldı → müşteri bunu da bilir. */
 export function crewUnassignedPush(serviceName: string, providerName: string, orderId: string): PushMessage {
@@ -332,7 +329,24 @@ export function notifyCrewAssigned(orderId: string, member: { name: string; user
     const { data: order } = await db.from("commerce_orders").select("customer_id,service_name,provider_name,starts_at").eq("id", orderId).maybeSingle();
     if (!order) return;
     await sendToUser(order.customer_id, member ? crewAssignedPush(order.service_name, member.name, order.provider_name, orderId) : crewUnassignedPush(order.service_name, order.provider_name, orderId));
-    if (member?.userId && member.userId !== actorId) await sendToUser(member.userId, crewJobPush(order.service_name, order.starts_at, orderId));
+    // Üye bildirimi müşteri onayından sonra (notifyCrewDecision); onaysız üye işi göremez.
+  });
+}
+
+/** Müşteri kararı: onaylandı → üyeye "sana iş atandı"; reddedildi → ustaya "kendin git ya da başka üye ata". */
+export function crewRejectedPush(serviceName: string, memberName: string, orderId: string): PushMessage {
+  return { title: "Müşteri gelecek kişiyi kabul etmedi", body: `${shortService(serviceName)}: müşteri ${memberName} için onay vermedi. İşe kendin git ya da başka bir ekip üyesi ata.`, data: { orderId, path: `/usta-is/${orderId}`, webPath: `/orders/${orderId}` } };
+}
+export function notifyCrewDecision(orderId: string, decision: "approved" | "rejected", member: { name: string; userId: string | null } | null, actorId: string) {
+  runLater(async () => {
+    const found = await orderProviderUsers(orderId);
+    if (!found || !member) return;
+    if (decision === "approved") {
+      if (member.userId && member.userId !== actorId) await sendToUser(member.userId, crewJobPush(found.order.service_name, found.order.starts_at, orderId));
+      return;
+    }
+    const message = crewRejectedPush(found.order.service_name, member.name, orderId);
+    for (const userId of found.users) if (userId !== actorId && userId !== member.userId) await sendToUser(userId, message);
   });
 }
 
