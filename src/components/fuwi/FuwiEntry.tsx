@@ -313,9 +313,10 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       if (body.action?.type === "provider_application") { void startUsta(); return; }
       if (body.action?.type === "orders" && body.action.href) { push({ kind: "text", text: locale === "tr" && analysis.summary ? analysis.summary : t.orders, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
       if (body.action?.href) { push({ kind: "text", text: analysis.summary || t.followUp, link: { href: body.action.href, label: body.action.label || t.ordersLink } }); return; }
-      // Usta önermeden önce kısa değerlendirme ve güvenli ilk adımlar (en fazla üç): müşteri ne yapacağını bilir.
+      // Kısa konuş: usta gösterilecekse ayrı açıklama balonu yok, sorun kart başlığında yazar. Yalnızca müşterinin
+      // kendi yapabileceği küçük işte (sunucu adım gönderdiyse) tek cümle ve en fazla üç kısa adım gösterilir.
       const steps = (analysis.safeFirstSteps ?? []).slice(0, 3);
-      const guidance = analysis.summary && (body.matches?.length || body.services?.length) ? [analysis.summary, ...steps.map(step => `• ${step}`)].join("\n") : "";
+      const guidance = analysis.summary && steps.length && (body.matches?.length || body.services?.length) ? [analysis.summary, ...steps.map(step => `• ${step}`)].join("\n") : "";
       if (guidance) push({ kind: "text", text: guidance });
       const now = Date.now();
       const matches = (body.matches ?? []).filter(match => match.slot).map(match => ({ ...match, reasons: match.reasons.map(reason => reasonIn(locale, reason)), when: slotLabelIn(locale, match.slot!.starts_at, now) }));
@@ -843,7 +844,7 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
             {best.reasons.length ? <p className="fuwi-reasons">{best.reasons.join(" · ")}</p> : null}
             <dl className="fuwi-facts">
               <div><dt className="sr-only">{t.time}</dt><dd><Clock3 size={18} aria-hidden /> {best.when}</dd><Link href={change}>{t.change}</Link></div>
-              <div><dt className="sr-only">{t.price}</dt><dd>{money(best.priceMinor)}</dd><span>{t.payNote}</span></div>
+              <div><dt className="sr-only">{t.price}</dt><dd>{money(best.priceMinor)}</dd><span>{best.diagnostic ? t.diagnosticNote : t.payNote}</span></div>
             </dl>
             <button type="button" className="fuwi-primary" onClick={() => onBook(best)}>{t.confirm}</button>
           </article>

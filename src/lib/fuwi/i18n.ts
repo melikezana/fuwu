@@ -27,7 +27,7 @@ const tr = {
   askUs: "Usta bul, bana dön", askUsText: "Talebini ekibimize ilet; ilçende usta bulup sana dönelim.", askUsTopic: (service: string, district: string) => `Usta talebi: ${service} · ${district}`,
   bestReady: "En iyisi hazır.", sortBy: "Sırala", sort: { soon: "En erken", price: "En ucuz", distance: "En yakın", rating: "En iyi puan" }, overBudget: "Bütçenin üstünde", understood: (issue: string) => `Anladığım kadarıyla konu: ${issue.charAt(0).toLocaleLowerCase("tr-TR")}${issue.slice(1)}`, noSlot: (district: string) => `${district} için şu an boş saat bulamadım; hizmeti açıp başka gün seçebilirsin.`, noProvider: (district: string) => `${district} için bu işte takvimi açık usta henüz yok. Bize bırak, sana usta bulup dönelim; ya da yakın bir ilçeyi dene.`, services: "Uygun hizmetler",
   followUp: "Biraz daha anlatır mısın? Ne oldu, nerede?", priceFrom: (price: string) => `${price}'den`,
-  suggested: (name: string) => `Önerilen usta: ${name}`, time: "Saat", price: "Fiyat", change: "Değiştir", payNote: "Ödeme iş bitince ustaya geçer", confirm: "Onayla", more: (n: number) => `${n} seçenek daha`,
+  suggested: (name: string) => `Önerilen usta: ${name}`, time: "Saat", price: "Fiyat", change: "Değiştir", payNote: "Ödeme iş bitince ustaya geçer", diagnosticNote: "Keşif ücreti. Ek iş çıkarsa onayınla eklenir.", confirm: "Onayla", more: (n: number) => `${n} seçenek daha`,
   today: "Bugün", tomorrow: "Yarın", orders: "Siparişinin durumunu, ustanın konumunu ve kapı kodunu Siparişlerim'de görebilirsin.", ordersLink: "Siparişlerimi aç",
   usta: {
     intro: "Başvuru 3 adım: bilgilerin, belgelerin, Face ID. Önce giriş yap, sonra buradan devam edelim.", login: "Giriş yap",
@@ -90,7 +90,7 @@ const en: FuwiText = {
   askUs: "Find me a pro", askUsText: "Send your request to our team; we'll find a pro in your district and get back to you.", askUsTopic: (service: string, district: string) => `Pro request: ${service} · ${district}`,
   bestReady: "Best match ready.", sortBy: "Sort", sort: { soon: "Earliest", price: "Cheapest", distance: "Nearest", rating: "Top rated" }, overBudget: "Over your budget", understood: (issue: string) => `Got it: ${issue.charAt(0).toLowerCase()}${issue.slice(1)}`, noSlot: (district: string) => `No free time in ${district} right now; open the service to pick another day.`, noProvider: (district: string) => `No pro has opened their calendar for this job in ${district} yet. Open the service to try another district, or check back later.`, services: "Matching services",
   followUp: "Could you tell me a bit more? What happened, and where?", priceFrom: (price: string) => `from ${price}`,
-  suggested: (name: string) => `Suggested pro: ${name}`, time: "Time", price: "Price", change: "Change", payNote: "Payment goes to the pro after the job", confirm: "Confirm", more: (n: number) => (n === 1 ? "1 more option" : `${n} more options`),
+  suggested: (name: string) => `Suggested pro: ${name}`, time: "Time", price: "Price", change: "Change", payNote: "Payment goes to the pro after the job", diagnosticNote: "Diagnosis fee. Extra work is added only if you approve.", confirm: "Confirm", more: (n: number) => (n === 1 ? "1 more option" : `${n} more options`),
   today: "Today", tomorrow: "Tomorrow", orders: "You can see your order status, your pro's location and the door code in My Orders.", ordersLink: "Open my orders",
   usta: {
     intro: "Applying takes 3 steps: your details, documents, Face ID. Sign in first, then we continue here.", login: "Sign in",
@@ -151,7 +151,7 @@ const ar: FuwiText = {
   askUs: "ابحثوا لي عن فني", askUsText: "أرسل طلبك إلى فريقنا؛ سنجد فنيًا في منطقتك ونعود إليك.", askUsTopic: (service: string, district: string) => `طلب فني: ${service} · ${district}`,
   bestReady: "أفضل خيار جاهز.", sortBy: "ترتيب", sort: { soon: "الأبكر", price: "الأرخص", distance: "الأقرب", rating: "الأعلى تقييمًا" }, overBudget: "فوق ميزانيتك", understood: (issue: string) => `فهمت: ${issue}`, noSlot: (district: string) => `لا يوجد وقت متاح في ${district} الآن؛ افتح الخدمة لاختيار يوم آخر.`, noProvider: (district: string) => `لا يوجد بعد فني فتح جدوله لهذا العمل في ${district}. افتح الخدمة لتجربة حي آخر أو عد لاحقًا.`, services: "خدمات مناسبة",
   followUp: "هل يمكنك أن تخبرني بالمزيد؟ ماذا حدث وأين؟", priceFrom: (price: string) => `ابتداءً من ${price}`,
-  suggested: (name: string) => `الفني المقترح: ${name}`, time: "الوقت", price: "السعر", change: "تغيير", payNote: "يُحوَّل الدفع للفني بعد إنجاز العمل", confirm: "تأكيد", more: (n: number) => `${n} خيارات أخرى`,
+  suggested: (name: string) => `الفني المقترح: ${name}`, time: "الوقت", price: "السعر", change: "تغيير", payNote: "يُحوَّل الدفع للفني بعد إنجاز العمل", diagnosticNote: "رسوم المعاينة. أي عمل إضافي يُضاف بموافقتك فقط.", confirm: "تأكيد", more: (n: number) => `${n} خيارات أخرى`,
   today: "اليوم", tomorrow: "غدًا", orders: "يمكنك رؤية حالة طلبك وموقع الفني ورمز الباب في طلباتي.", ordersLink: "افتح طلباتي",
   usta: {
     intro: "يمكنك إكمال طلبك كاملًا هنا: بياناتك ووثائقك وبصمة الوجه. سجّل الدخول أولًا، ثم نكمل هنا.", login: "تسجيل الدخول",
@@ -212,7 +212,7 @@ const ru: FuwiText = {
   askUs: "Найдите мне мастера", askUsText: "Отправьте запрос нашей команде: мы найдём мастера в вашем районе и свяжемся с вами.", askUsTopic: (service: string, district: string) => `Запрос мастера: ${service} · ${district}`,
   bestReady: "Лучший вариант готов.", sortBy: "Сортировка", sort: { soon: "Раньше всех", price: "Дешевле", distance: "Ближе", rating: "Лучший рейтинг" }, overBudget: "Выше бюджета", understood: (issue: string) => `Понятно: ${issue.charAt(0).toLowerCase()}${issue.slice(1)}`, noSlot: (district: string) => `В районе ${district} сейчас нет свободного времени; откройте услугу и выберите другой день.`, noProvider: (district: string) => `В районе ${district} пока нет мастера с открытым расписанием для этой работы. Откройте услугу, чтобы выбрать другой район, или загляните позже.`, services: "Подходящие услуги",
   followUp: "Расскажете чуть подробнее? Что случилось и где?", priceFrom: (price: string) => `от ${price}`,
-  suggested: (name: string) => `Рекомендуемый мастер: ${name}`, time: "Время", price: "Цена", change: "Изменить", payNote: "Оплата переходит мастеру после работы", confirm: "Подтвердить", more: (n: number) => `Ещё вариантов: ${n}`,
+  suggested: (name: string) => `Рекомендуемый мастер: ${name}`, time: "Время", price: "Цена", change: "Изменить", payNote: "Оплата переходит мастеру после работы", diagnosticNote: "Плата за диагностику. Доп. работы — только с вашего согласия.", confirm: "Подтвердить", more: (n: number) => `Ещё вариантов: ${n}`,
   today: "Сегодня", tomorrow: "Завтра", orders: "Статус заказа, местоположение мастера и код двери — в разделе «Мои заказы».", ordersLink: "Мои заказы",
   usta: {
     intro: "Всю заявку можно оформить здесь: данные, документы и Face ID. Сначала войдите, затем продолжим здесь.", login: "Войти",

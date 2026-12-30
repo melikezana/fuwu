@@ -132,7 +132,7 @@ export function answerProviderQuestion(question: ProviderQuestion, data: Assista
       if (!rows.length) return { text: "Bu ay tamamlanan işin yok; kazanç kaydın da yok.", items: [], link };
       const gross = rows.reduce((sum, row) => sum + row.provider_gross_minor, 0);
       const commission = rows.reduce((sum, row) => sum + row.commission_minor, 0);
-      return { text: `Bu ay ${rows.length} iş tamamladın. Brüt hak edişin ${money(gross)}; FUWU komisyonu ${money(commission)} bundan ayrı tutuldu. Kesinleşen ödeme için kazanç sayfasına bak.`, items: [], link };
+      return { text: `Bu ay ${rows.length} iş tamamladın. Hak edişin ${money(gross)}, komisyon ${money(commission)}.`, items: [], link };
     }
     case "cancelled": {
       const list = [...(data.cancelled ?? [])].filter(order => Number.isFinite(Date.parse(order.starts_at))).sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
@@ -165,7 +165,7 @@ export function answerProviderQuestion(question: ProviderQuestion, data: Assista
     }
     case "time_off": {
       const link = { href: "/provider-dashboard/calendar", label: "Takvimi aç" };
-      const note = question.partial ? "Saat aralığı kapatamıyorum; takvim yalnızca tam gün izin tutuyor. " : "";
+      const note = question.partial ? "Saat aralığı kapatamıyorum, yalnızca tam gün. " : "";
       if (!question.days.length) return { text: `${note}Hangi gün izinli olacağını anlayamadım. "Cuma izinliyim" ya da "2 Ocak çalışmıyorum" gibi yazabilirsin.`, items: [], link };
       if (question.days.length > TIME_OFF_MAX_DAYS) return { text: `Bir seferde en fazla ${TIME_OFF_MAX_DAYS} gün izin ekleyebilirim. Daha uzun izin için Takvim ekranını kullan.`, items: [], link };
       const tooFar = question.days.filter(day => !inTimeOffRange(day, now));
@@ -174,17 +174,17 @@ export function answerProviderQuestion(question: ProviderQuestion, data: Assista
       const fresh = question.days.filter(day => !off.has(day));
       if (!fresh.length) return { text: `${question.days.map(dayLabel).join(", ")} zaten izinli.`, items: [], link };
       const booked = active(data.orders ?? []).filter(order => fresh.includes(dayKeyIstanbul(Date.parse(order.starts_at))));
-      const warning = booked.length ? ` Dikkat: bu ${fresh.length > 1 ? "günlerde" : "günde"} ${booked.length} randevun var; izin onları iptal etmez, işe gitmen gerekir.` : "";
+      const warning = booked.length ? ` Dikkat: bu ${fresh.length > 1 ? "günlerde" : "günde"} ${booked.length} randevun var; izin onları iptal etmez.` : "";
       return {
-        text: `${note}${fresh.map(dayLabel).join(", ")} ${fresh.length > 1 ? "günlerini" : "gününü"} tam gün izinli işaretleyeyim mi? Müşteriler ${fresh.length > 1 ? "o günlere" : "o güne"} yeni randevu alamaz.${warning}`,
+        text: `${note}${fresh.map(dayLabel).join(", ")} ${fresh.length > 1 ? "günlerini" : "gününü"} tam gün kapatayım mı? Yeni randevu alınmaz.${warning}`,
         items: orderItems(booked, true),
         link,
         draft: { action: "time_off", days: fresh, confirmLabel: fresh.length > 1 ? `Evet, ${fresh.length} günü kapat` : "Evet, günü kapat" },
       };
     }
     case "handoff":
-      if (question.topic === "crew") return { text: "Atamayı senin yerine yapmıyorum. Sipariş sayfasındaki \"Bu işe kim gidecek?\" bölümünden ekip üyeni seçebilirsin; müşteri gelecek kişinin adını görür.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
-      return { text: "Teklif taslağı henüz hazırlayamıyorum. İş sırasında çıkan ek işi sipariş sayfasındaki ek iş bölümünden müşterinin onayına gönderebilirsin.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
+      if (question.topic === "crew") return { text: "Atamayı sipariş sayfasındaki \"Bu işe kim gidecek?\" bölümünden sen yaparsın.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
+      return { text: "Teklif hazırlayamıyorum. Ek işi sipariş sayfasından müşterinin onayına gönderebilirsin.", items: [], link: { href: "/provider-dashboard/orders", label: "Siparişleri aç" } };
     default:
       return { text: `Bunu anlayamadım. Şunları sorabilirsin: ${assistantExamples.join(" · ")}`, items: [], link: null };
   }

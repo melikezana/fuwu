@@ -153,7 +153,7 @@ describe("izin günü taslağı", () => {
     const answer = ask("Cuma izinliyim");
     expect(detectProviderQuestion("Cuma izinliyim", now)).toEqual({ tool: "time_off", days: ["2027-01-01"], partial: false });
     expect(answer.draft).toEqual({ action: "time_off", days: ["2027-01-01"], confirmLabel: "Evet, günü kapat" });
-    expect(answer.text).toContain("1 Ocak Cuma gününü tam gün izinli işaretleyeyim mi?");
+    expect(answer.text).toContain("1 Ocak Cuma gününü tam gün kapatayım mı?");
     expect(answer.text).not.toMatch(/kaydettim|kapattım|işaretledim/);
   });
   it("o gün randevu varsa uyarır ve randevuyu gösterir", () => {
@@ -165,7 +165,7 @@ describe("izin günü taslağı", () => {
   it("saat aralığı istenirse tam gün olduğunu açıkça söyler", () => {
     const answer = ask("yarın 13-16 kapalıyım");
     expect(answer.text.startsWith("Saat aralığı kapatamıyorum")).toBe(true);
-    expect(answer.text).toContain("tam gün izinli");
+    expect(answer.text).toContain("tam gün kapatayım");
   });
   it("zaten izinli günü yeniden önermez; kalan günü önerir", () => {
     expect(ask("yarın izinliyim", { daysOff: ["2026-12-31"] }).draft).toBeUndefined();

@@ -1,4 +1,5 @@
 import { trackProductEvent } from "@/services/analytics/product-events";
+import { conciseAnalysis } from "@/lib/ai/concise";
 import { createHash } from "crypto";
 import { detectAssistantIntent, injectionGuardAnalysis } from "@/lib/ai/intents";
 import { NextRequest, NextResponse } from "next/server";
@@ -217,7 +218,9 @@ type AssistantPersistenceClient = {
 };
 
 function assistantJson(body: Record<string, unknown>, init?: ResponseInit) {
-  const response = NextResponse.json(body, init);
+  // Kullanıcıya giden her Fuwi cevabı tek yerden kısaltılır (model, önbellek ve kural tabanlı yedek dahil).
+  const payload = body.analysis && typeof body.analysis === "object" ? { ...body, analysis: conciseAnalysis(body.analysis as AssistantAnalysis) } : body;
+  const response = NextResponse.json(payload, init);
   response.headers.set("Cache-Control", "no-store, max-age=0");
   return response;
 }
