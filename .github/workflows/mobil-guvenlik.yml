@@ -1,0 +1,61 @@
+name: Mobil güvenlik ve kalite
+# Mobil dal için kapı: tip denetimi, lint, sekreter kuralları, yüksek önemde paket açığı, statik güvenlik
+# analizi (Semgrep) ve gizli anahtar taraması (gitleaks). Web'deki secret-scan.yml ve semgrep.yml ile aynı kurallar.
+# Bulgu varsa iş kırmızı olur; gizli anahtar içeriği günlüğe yazılmaz.
+on:
+  pull_request:
+    branches: [mobil-uygulama]
+  push:
+    branches: [mobil-uygulama]
+permissions:
+  contents: read
+jobs:
+  mobil-kalite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tip denetimi
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Sekreter kuralları
+        run: npm run test:secretary
+      # node-forge (yüksek, yalnızca Expo derleme aracında) için yama 27-30 Aralık 2026'da yayımlandı. Yeni çıkan paketi
+      # derleme zincirine hemen almıyoruz (.npmrc min-release-age). Yama 7 günü doldurunca (6 Ocak 2027 sonrası)
+      # node-forge güncellenir ve bu eşik "high" yapılır.
+      - name: Paket açıkları (kritik)
+        run: npm audit --audit-level=critical
+      - name: Paket açıkları (bilgi amaçlı, tam liste)
+        run: npm audit || true
+  mobil-semgrep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Semgrep (OWASP + JS/TS + secrets)
+        run: semgrep scan --config p/owasp-top-ten --config p/javascript --config p/typescript --config p/secrets --error --text --exclude node_modules --exclude .expo --exclude dist --exclude dist-web
+  mobil-gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: "true"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
