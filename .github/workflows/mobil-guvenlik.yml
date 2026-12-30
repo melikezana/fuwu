@@ -28,8 +28,13 @@ jobs:
         run: npx expo lint
       - name: Sekreter kuralları
         run: npm run test:secretary
-      - name: Paket açıkları (yüksek ve üstü)
-        run: npm audit --audit-level=high
+      # node-forge (yüksek, yalnızca Expo derleme aracında) için yama 27-30 Aralık 2026'da yayımlandı. Yeni çıkan paketi
+      # derleme zincirine hemen almıyoruz (.npmrc min-release-age). Yama 7 günü doldurunca (6 Ocak 2027 sonrası)
+      # node-forge güncellenir ve bu eşik "high" yapılır.
+      - name: Paket açıkları (kritik)
+        run: npm audit --audit-level=critical
+      - name: Paket açıkları (bilgi amaçlı, tam liste)
+        run: npm audit || true
   mobil-semgrep:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
