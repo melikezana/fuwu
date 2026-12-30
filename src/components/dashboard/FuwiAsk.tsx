@@ -1,0 +1,62 @@
+"use client";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { ArrowRight, Send } from "lucide-react";
+import { commerceError } from "@/lib/commerce/display";
+import { useHydrated } from "@/lib/useHydrated";
+import { ASSISTANT_MAX_CHARS, assistantExamples, type AssistantAnswer } from "@/lib/providers/assistant";
+
+/** Sekreter kartının altındaki soru kutusu: usta yazar, Fuwi kendi kayıtlarından cevaplar. Yalnızca okur. */
+export function FuwiAsk() {
+  const ready = useHydrated();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState("");
+  const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+
+  async function ask(question: string) {
+    const value = question.trim();
+    if (!ready || inFlight.current || value.length < 2) return;
+    inFlight.current = true; setBusy(true); setError(""); setAsked(value);
+    try {
+      const response = await fetch("/api/provider/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.answer) { setAnswer(null); setError(typeof data?.message === "string" ? data.message : commerceError(typeof data?.error === "string" ? data.error : "")); }
+      else { setAnswer(data.answer as AssistantAnswer); setText(""); }
+    } catch {
+      setAnswer(null); setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
+    } finally {
+      inFlight.current = false; setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fuwi-ask">
+      <form onSubmit={event => { event.preventDefault(); void ask(text); }}>
+        <label className="commerce-field" htmlFor="fuwi-ask-input">Fuwi&apos;ye sor
+          <span className="fuwi-ask-row">
+            <input id="fuwi-ask-input" value={text} onChange={event => setText(event.target.value)} maxLength={ASSISTANT_MAX_CHARS} placeholder="Bugün kaç işim var?" autoComplete="off" enterKeyHint="send" />
+            <button className="commerce-button" type="submit" disabled={!ready || busy || text.trim().length < 2} aria-label="Soruyu gönder"><Send size={18} aria-hidden /></button>
+          </span>
+        </label>
+      </form>
+      <div className="fuwi-ask-examples">
+        {assistantExamples.map(example => <button className="commerce-secondary" type="button" key={example} disabled={!ready || busy} onClick={() => void ask(example)}>{example}</button>)}
+      </div>
+      <div aria-live="polite">
+        {busy && <p className="commerce-help">Kayıtlarına bakıyorum…</p>}
+        {error && <p className="commerce-error" role="alert">{error}</p>}
+        {answer && !busy && (
+          <div className="fuwi-ask-answer">
+            <p className="commerce-help">{asked}</p>
+            <p>{answer.text}</p>
+            {answer.items.length > 0 && <ul>{answer.items.map(item => <li key={item.href + item.text}><Link href={item.href}>{item.text}</Link></li>)}</ul>}
+            {answer.link && <Link className="commerce-secondary" href={answer.link.href}>{answer.link.label} <ArrowRight size={17} aria-hidden /></Link>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

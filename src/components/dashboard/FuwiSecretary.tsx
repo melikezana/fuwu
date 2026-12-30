@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { serviceActiveStatuses } from "@/lib/commerce/order-state";
 import { buildSecretaryAgenda, type SecretaryOrder, type SecretaryThread } from "@/lib/providers/secretary";
 import { getProviderReviews } from "@/services/reviews";
+import { FuwiAsk } from "./FuwiAsk";
 
 const REVIEW_WINDOW_MS = 30 * 24 * 60 * 60_000;
 
@@ -45,6 +46,7 @@ export async function FuwiSecretary({ providerId }: { providerId: string }) {
         </ol>
       ) : <p className="commerce-help">Yeni sipariş, mesaj ya da değerlendirme gelince ilk burada görürsün.</p>}
       {agenda.hidden > 0 && <p className="commerce-help">{agenda.hidden} not daha var; bunlar bitince sıradakini gösteririm.</p>}
+      <FuwiAsk />
     </section>
   );
 }
