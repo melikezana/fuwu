@@ -1,4 +1,5 @@
 import { FuwiFirstStep } from "@/components/dashboard/FuwiFirstStep";
+import { FuwiSecretary } from "@/components/dashboard/FuwiSecretary";
 import { redirect } from "next/navigation";
 import { appRoutes, buildLoginRedirectUrl } from "@/lib/constants/navigation";
 import { getProviderDashboardAccess } from "@/services/providers/dashboard";
@@ -24,6 +25,6 @@ export default async function ProviderDashboardPage() {
  const hasFaceId = access.ok ? await listDevices(access.userId).then(devices => devices.length > 0, () => true) : true;
  return <ProviderDashboardShell active="overview" title="İşin burada." description="Hizmetlerini yönet. Zamanını planla." providerName={access.ok ? access.profile.name : undefined} statusLabel={access.ok ? readiness ? readiness.active ? "Mağaza hazırlığı" : "Hesap pasif" : "Durum okunamadı" : "Başvuru takibi"}>
   <SuspensionNotice suspendedAt={suspendedAt} />
-  {access.ok ? <>{access.profile.privateInfoAvailable && <SellerInfoNotice legalName={access.profile.legalName} taxIdentityNumber={access.profile.taxIdentityNumber} payoutAddress={access.profile.payoutAddress} phone={access.profile.phone} />}{readiness && <FuwiFirstStep readiness={readiness} />}<LaunchReadyCard hasFaceId={hasFaceId} /><PartnerOverview readiness={readiness} />{directPurchaseEnabled() && <ProviderCommerceSummary providerId={access.profile.id} />}<ProviderQualityCard providerId={access.profile.id} /></> : <ProviderDashboardApplicationPlaceholder application={access.application} applicationStatus={access.applicationStatus} message={access.message} reason={access.reason} />}
+  {access.ok ? <>{access.profile.privateInfoAvailable && <SellerInfoNotice legalName={access.profile.legalName} taxIdentityNumber={access.profile.taxIdentityNumber} payoutAddress={access.profile.payoutAddress} phone={access.profile.phone} />}{readiness && <FuwiFirstStep readiness={readiness} />}{directPurchaseEnabled() && <FuwiSecretary providerId={access.profile.id} />}<LaunchReadyCard hasFaceId={hasFaceId} /><PartnerOverview readiness={readiness} />{directPurchaseEnabled() && <ProviderCommerceSummary providerId={access.profile.id} />}<ProviderQualityCard providerId={access.profile.id} /></> : <ProviderDashboardApplicationPlaceholder application={access.application} applicationStatus={access.applicationStatus} message={access.message} reason={access.reason} />}
  </ProviderDashboardShell>;
 }
