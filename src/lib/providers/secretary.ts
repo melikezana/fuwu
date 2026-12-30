@@ -9,7 +9,7 @@ import type { CommerceOrder } from "@/lib/commerce/types";
 export type SecretaryOrder = Pick<CommerceOrder, "id" | "service_name" | "district_name" | "starts_at" | "ends_at" | "status">;
 export type SecretaryThread = { order_id: string; service_name: string; other_name: string; unread: number; open: boolean };
 export type SecretaryNote = {
-  kind: "overdue" | "message" | "soon" | "today" | "tomorrow" | "review";
+  kind: "overdue" | "message" | "soon" | "today" | "tomorrow" | "review" | "extra" | "confirm" | "on_the_way" | "payment";
   urgent: boolean;
   text: string;
   href: string;
