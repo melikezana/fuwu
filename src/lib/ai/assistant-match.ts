@@ -19,6 +19,8 @@ export type AssistantMatch = {
   variantId: string | null;
   variantName: string | null;
   priceMinor: number;
+  /** Keşif ve arıza tespiti hizmeti: fiyat keşif içindir; ek iş yerinde önerilir ve müşteri onayıyla eklenir. */
+  diagnostic: boolean;
   durationMinutes: number;
   rating: number | null;
   reviewCount: number;
@@ -146,6 +148,7 @@ export function rankMatches(candidates: Scored[], districtId: string, now = Date
       profileImageUrl: offer.profile_image_url,
       serviceId: service.id,
       serviceName: service.name,
+      diagnostic: service.pricing_type === "DIAGNOSTIC_SERVICE",
       serviceSlug: service.slug,
       variantId: offer.variant_id,
       variantName: offer.variant_name,

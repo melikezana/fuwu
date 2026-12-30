@@ -42,17 +42,17 @@ export function detectAssistantIntent(message: string): AssistantIntent | null {
     return {
       analysis: {
         ...base,
-        summary: "Tamam, usta bulalım. Ne iş var? Bir cümle yeter: \"musluk damlatıyor\", \"2+1 ev temizliği\", \"klima montajı\" gibi. İstersen fotoğraf da ekle.",
+        summary: "Ne iş var? Örnek: \"musluk damlatıyor\".",
         likelyIssue: "Usta arıyor",
         safeFirstSteps: [],
-        followUpQuestions: ["Ne iş var?", "Hangi ilçedesin?"],
+        followUpQuestions: ["Ne iş var?"],
       },
       action: { type: "find_provider", href: appRoutes.services, label: "Hizmetlere göz at" },
     };
   }
   if (orderPatterns.some(pattern => pattern.test(text)) || orderPatternsIntl.some(pattern => pattern.test(raw))) {
     return {
-      analysis: { ...base, summary: "Siparişinin durumunu, ustanın haritadaki konumunu ve kapı kodunu Siparişlerim'de görürsün. Ustana uygulama içinden yazarsın; numaralar gizli kalır.", likelyIssue: "Sipariş takibi", safeFirstSteps: ["Siparişlerim'i aç ve aktif siparişine dokun."], followUpQuestions: [] },
+      analysis: { ...base, summary: "Durum, ustanın konumu ve kapı kodu Siparişlerim'de.", likelyIssue: "Sipariş takibi", safeFirstSteps: [], followUpQuestions: [] },
       action: { type: "orders", href: appRoutes.orders, label: "Siparişlerimi aç" },
     };
   }

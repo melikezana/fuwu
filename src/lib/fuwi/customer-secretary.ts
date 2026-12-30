@@ -43,7 +43,7 @@ export function buildCustomerAgenda(input: CustomerSecretaryInput): SecretaryAge
   const finished = orders.filter(order => order.status === "IN_PROGRESS" && order.service_completed_at && !order.customer_confirmed_at);
   if (finished.length) {
     const [order] = finished;
-    notes.push({ kind: "confirm", urgent: true, text: finished.length === 1 ? `${label(order.provider_name, 40) || "Ustan"} işi bitirdiğini bildirdi (${label(order.service_name, 50)}). Kontrol edip onayla.` : `${finished.length} hizmette usta işi bitirdiğini bildirdi. Kontrol edip onayla.`, href: finished.length === 1 ? `/orders/${order.id}` : "/account?view=active", cta: "Kontrol et" });
+    notes.push({ kind: "confirm", urgent: true, text: finished.length === 1 ? `${label(order.provider_name, 40) || "Ustan"} işi bitirdi (${label(order.service_name, 50)}). Kontrol edip onayla.` : `${finished.length} hizmette usta işi bitirdi. Kontrol edip onayla.`, href: finished.length === 1 ? `/orders/${order.id}` : "/account?view=active", cta: "Kontrol et" });
   }
 
   // 3. Usta yolda.
@@ -57,7 +57,7 @@ export function buildCustomerAgenda(input: CustomerSecretaryInput): SecretaryAge
 
   // 5. Ödemesi tamamlanmamış, süresi dolmamış randevu.
   const hold = orders.find(order => order.status === "PENDING_PAYMENT" && Number.isFinite(Date.parse(order.expires_at)) && !isHoldExpired(order, now));
-  if (hold) notes.push({ kind: "payment", urgent: true, text: `${label(hold.service_name, 50)} randevun ${clock(hold.expires_at)}'e kadar senin için tutuluyor. Siparişi tamamlamazsan saat başkasına açılır.`, href: `/orders/${hold.id}`, cta: "Siparişi tamamla" });
+  if (hold) notes.push({ kind: "payment", urgent: true, text: `${label(hold.service_name, 50)} randevun ${clock(hold.expires_at)}'e kadar tutuluyor.`, href: `/orders/${hold.id}`, cta: "Siparişi tamamla" });
 
   // 6-7. Bugünkü ve yarınki onaylı randevular.
   const confirmed = orders.filter(order => order.status === "CONFIRMED" && Date.parse(order.starts_at) > now);
@@ -72,7 +72,7 @@ export function buildCustomerAgenda(input: CustomerSecretaryInput): SecretaryAge
   if (tomorrow.length) notes.push({ kind: "tomorrow", urgent: false, text: `Yarın ${clock(tomorrow[0].starts_at)}'te randevun var: ${label(tomorrow[0].service_name, 50)}.${tomorrow.length > 1 ? ` Yarın ${tomorrow.length - 1} randevun daha var.` : ""}`, href: tomorrow.length === 1 ? `/orders/${tomorrow[0].id}` : "/account?view=upcoming", cta: "Randevuyu gör" });
 
   // 8. Değerlendirme bekleyen hizmet.
-  if (input.reviews.length === 1) notes.push({ kind: "review", urgent: false, text: `${label(input.reviews[0].provider_name, 40) || "Ustan"} ile ${label(input.reviews[0].service_name, 50)} işin nasıldı? Yorumun başka müşterilere yol gösterir.`, href: `/orders/${input.reviews[0].id}#order-review`, cta: "Değerlendir" });
+  if (input.reviews.length === 1) notes.push({ kind: "review", urgent: false, text: `${label(input.reviews[0].provider_name, 40) || "Ustan"} ile ${label(input.reviews[0].service_name, 50)} işin nasıldı?`, href: `/orders/${input.reviews[0].id}#order-review`, cta: "Değerlendir" });
   else if (input.reviews.length > 1) notes.push({ kind: "review", urgent: false, text: `${input.reviews.length} hizmetin değerlendirmeni bekliyor.`, href: "/account?view=reviews", cta: "Değerlendir" });
 
   return { greeting: secretaryGreeting(now), notes: notes.slice(0, SECRETARY_MAX_NOTES), hidden: Math.max(0, notes.length - SECRETARY_MAX_NOTES) };

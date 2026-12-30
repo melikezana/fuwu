@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Camera, ShieldCheck, Trash2 } from "lucide-react";
 import { shrinkImageToDataUrl } from "@/lib/browser/shrink-image";
 import type { CommerceOrder } from "@/lib/commerce/types";
+import { HandoverRecord } from "./HandoverRecord";
 
 type Phase = "start" | "finish";
 type Photo = { id: string; phase: Phase; url: string | null; created_at: string; mine: boolean };
@@ -100,7 +101,7 @@ export function OrderWorkPhotos({ order, isProvider, readOnly, onChange }: { ord
     </label>
   );
 
-  return <section className="commerce-panel order-work" aria-labelledby="order-work-title">
+  return <><section className="commerce-panel order-work" aria-labelledby="order-work-title">
     <h2 id="order-work-title"><Camera size={18} aria-hidden /> İş fotoğrafları</h2>
 
     {!worker && <>
@@ -150,5 +151,7 @@ export function OrderWorkPhotos({ order, isProvider, readOnly, onChange }: { ord
 
     {info && <p role="status" className="commerce-notice">{info}</p>}
     {error && <p role="alert" className="commerce-error">{error}</p>}
-  </section>;
+  </section>
+  <HandoverRecord order={order} note={log.note.text} startPhotos={start.length} finishPhotos={finish.length} consentGiven={log.consent.given && !log.consent.revoked} isProvider={worker} />
+  </>;
 }

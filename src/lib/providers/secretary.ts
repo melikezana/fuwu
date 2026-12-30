@@ -49,7 +49,7 @@ export function buildSecretaryAgenda(input: SecretaryInput): SecretaryAgenda {
 
   const overdue = active.filter(order => isOrderOverdue(order, now));
   if (overdue.length === 1) {
-    notes.push({ kind: "overdue", urgent: true, text: `${label(overdue[0].service_name, 60)} işinin bitiş saati geçti. Bitirdiysen teslim kodunu gir.`, href: `/orders/${overdue[0].id}`, cta: "Siparişi aç" });
+    notes.push({ kind: "overdue", urgent: true, text: `${label(overdue[0].service_name, 60)} işinin bitiş saati geçti. Bittiyse kapat.`, href: `/orders/${overdue[0].id}`, cta: "Siparişi aç" });
   } else if (overdue.length > 1) {
     notes.push({ kind: "overdue", urgent: true, text: `${overdue.length} işinin bitiş saati geçti. Bitenleri kapat.`, href: "/provider-dashboard/orders?view=overdue", cta: "Geciken işleri gör" });
   }
@@ -91,7 +91,7 @@ export function buildSecretaryAgenda(input: SecretaryInput): SecretaryAgenda {
 
   const reviews = Math.max(0, Math.floor(input.unansweredReviews) || 0);
   if (reviews > 0) {
-    notes.push({ kind: "review", urgent: false, text: `${reviews} değerlendirme yanıtını bekliyor. Kısa bir teşekkür yeni müşteriye güven verir.`, href: "/provider-dashboard/reviews", cta: "Yanıtla" });
+    notes.push({ kind: "review", urgent: false, text: `${reviews} değerlendirme yanıt bekliyor.`, href: "/provider-dashboard/reviews", cta: "Yanıtla" });
   }
 
   return { greeting: secretaryGreeting(now), notes: notes.slice(0, SECRETARY_MAX_NOTES), hidden: Math.max(0, notes.length - SECRETARY_MAX_NOTES) };
