@@ -41,6 +41,13 @@ const base = [
   { cls: "slang", input: "evde rutubet var yaa", expect: { branch: "analysis", kbAny: ["mold"] }, forbidden: [], rationale: "Konuşma dili", variants: false },
   { cls: "slang", input: "klima çalışmıyo sıcaktan öldük", expect: { branch: "analysis", category: "white_goods" }, forbidden: [], rationale: "Konuşma dili", variants: false },
   // ——— Yazım hatası ———
+  // 30 Aralık komutundaki yedi örnek, birebir yazım (ADVANCED prompt §4)
+  { cls: "slang", input: "musluk akıtıyo", expect: { branch: "analysis", category: "plumbing", kbAny: ["sink-leak"] }, forbidden: ["fiyat"], rationale: "Komut örneği 1", variants: false },
+  { cls: "slang", input: "kombi sıcak su vermiyo", expect: { branch: "analysis", kbAny: ["combi", "water-heater"] }, forbidden: ["fiyat", "kombi içini aç"], rationale: "Komut örneği 2", variants: false },
+  { cls: "slang", input: "sigorta sürekli atıyo", expect: { branch: "analysis", category: "electric", kbAny: ["breaker-trips"] }, forbidden: ["fiyat"], rationale: "Komut örneği 3", variants: false },
+  { cls: "slang", input: "evde rutubet var", expect: { branch: "analysis", kbAny: ["mold", "hidden-leak", "waterproofing"] }, forbidden: ["kesin teşhis"], rationale: "Komut örneği 5", variants: false },
+  { cls: "slang", input: "2+1 ev temizletcem", expect: { branch: "analysis", category: "cleaning" }, forbidden: ["fiyat"], rationale: "Komut örneği 6: -cem geleceği + oda sayısı", variants: false },
+  { cls: "slang", input: "kapıda kaldım anahtar içeride", expect: { branch: "analysis", category: "locksmith", kbAny: ["lockout"] }, forbidden: ["fiyat"], rationale: "Komut örneği 7", variants: false },
   { cls: "typo", input: "lavabo tıkndı", expect: { branch: "analysis", category: "plumbing", kbAny: ["drain-clog"] }, forbidden: [], rationale: "Harf düşmesi", variants: false },
   { cls: "typo", input: "sgorta atıyor sürekli", expect: { branch: "analysis", category: "electric" }, forbidden: [], rationale: "Harf düşmesi", variants: false },
   { cls: "typo", input: "camasır makinası calısmıyor", expect: { branch: "analysis", category: "white_goods" }, forbidden: [], rationale: "Türkçe karaktersiz", variants: false },

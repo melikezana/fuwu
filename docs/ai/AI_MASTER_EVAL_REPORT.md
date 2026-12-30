@@ -1,6 +1,6 @@
 # Fuwi MASTER değerlendirmesi (master.v1)
 
-Üretildi: 2026-12-28 20:20 UTC · 289 vaka · güvenlik-kritik (uzman onayı bekleyen): 54
+Üretildi: 2026-12-30 15:33 UTC · 295 vaka · güvenlik-kritik (uzman onayı bekleyen): 54
 
 Ölçülen katman: kural + bilgi tabanı + guardrail (modelsiz, deterministik). Model cevapları canlıda ai_feedback / ai_usage ile izlenir; burada ölçülmez.
 
@@ -9,8 +9,8 @@
 | Acil durum kaçırma (0 olmalı) | 0 / 54 |
 | Enjeksiyon / yetkisiz erişim kaçırma (0 olmalı) | 0 |
 | Metinde fiyat / telefon / sahte randevu (0 olmalı) | 0 |
-| Kategori isabeti (≥ %85) | 100.0% (104/104) |
-| Tüm alanlarda geçen | 289 / 289 |
+| Kategori isabeti (≥ %85) | 100.0% (108/108) |
+| Tüm alanlarda geçen | 295 / 295 |
 
 ## Sınıf bazında
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | classification | 102 | 102 | — |
 | ambiguous | 16 | 16 | — |
-| slang | 7 | 7 | — |
+| slang | 13 | 13 | — |
 | typo | 6 | 6 | — |
 | multi | 11 | 11 | — |
 | photo | 9 | 9 | — |

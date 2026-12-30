@@ -48,7 +48,15 @@ export type FaultEntry = {
   afterChecks: string[];
   /** Kaynak kütüğü kimlikleri (src/lib/ai/knowledge/sources.ts). Yabancı kaynak varsa bir TR kaynağı da eşlik eder. */
   sourceIds?: string[];
+  /** Kayıt düzeyinde inceleme; yoksa kategorinin incelemesi geçerlidir. Taslak kayıt production'da geri getirilmez. */
+  review?: KnowledgeReview;
+  /** Riskli durumda müşteriye verilecek güvenli yönlendirme (acil kayıtlarda zorunlu; 112/187/186 gibi resmî hatlar). */
+  safeRouting?: string;
 };
+
+export type ReviewStatus = "verified" | "draft";
+/** İnceleme kaydı: kim, ne zaman, neye dayanarak doğruladı. "verified" olmayan bilgi production'a çıkmaz. */
+export type KnowledgeReview = { status: ReviewStatus; date: string; by: string; note?: string };
 
 export type CategoryKnowledge = {
   category: Exclude<AssistantCategory, "unknown">;
@@ -60,4 +68,6 @@ export type CategoryKnowledge = {
   faults: FaultEntry[];
   sources: KnowledgeSource[];
   version: string;
+  /** Kategorinin tamamı için varsayılan inceleme durumu; kayıt kendi `review` alanıyla bunu geçersiz kılabilir. */
+  review: KnowledgeReview;
 };

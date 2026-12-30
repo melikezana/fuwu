@@ -6,6 +6,7 @@ export const locksmith: CategoryKnowledge = {
   category: "locksmith",
   label: "Çilingir",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Barel (silindir): anahtarın girdiği parça; değiştirmek kilidi değiştirmek demektir, kapı gövdesi kalır.",
     "Çelik kapı kilidi: çok noktalı sürgü sistemi; barel standart ya da güvenlik (kopyalanamaz anahtar) olabilir.",
@@ -56,6 +57,7 @@ export const cleaning: CategoryKnowledge = {
   category: "cleaning",
   label: "Temizlik",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Standart ev temizliği: zemin, toz, banyo, mutfak yüzeyleri, çöp; saat bazlı ya da m² bazlı.",
     "Detaylı/derin temizlik: dolap içi, fırın içi, buzdolabı, cam, kireç çözme; standardın 1,5–2 katı süre.",
@@ -170,6 +172,7 @@ export const painting: CategoryKnowledge = {
   category: "painting",
   label: "Boya badana",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Katmanlar: macun/alçı tamiri → astar → iki kat son kat; astar atlanırsa yutma ve renk farkı olur.",
     "Boya tipleri: plastik (mat, silinebilir), saten (silinebilir, parlak), silikonlu (dış/ıslak hacim).",
@@ -220,6 +223,7 @@ export const furniture: CategoryKnowledge = {
   category: "furniture",
   label: "Mobilya montajı ve duvara asma",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Duvar tipi: beton/tuğla (klasik dübel), gazbeton (özel dübel), alçıpan (kelebek dübel ya da dikme bulma).",
     "TV askı aparatı: sabit, eğimli, hareketli kol; ağırlık ve VESA ölçüsü uyumlu olmalı.",
@@ -269,6 +273,7 @@ export const moving: CategoryKnowledge = {
   category: "moving",
   label: "Nakliye",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Evden eve nakliye: paketleme, demontaj, taşıma, montaj; asansörlü/asansörsüz ve kat sayısı fiyatı belirler.",
     "Parça/küçük nakliye: tek koltuk, buzdolabı gibi birkaç eşya; kamyonet + 1–2 kişi.",
@@ -302,6 +307,7 @@ export const poolGarden: CategoryKnowledge = {
   category: "pool_garden",
   label: "Havuz ve bahçe",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Havuz dengesi: pH 7,2–7,6, serbest klor 1–3 ppm; yeşillenme alg, bulanıklık filtrasyon sorunudur.",
     "Filtre: kum filtresi ters yıkama (backwash) haftalık; pompa çalışma süresi günde 8–12 saat.",
@@ -351,6 +357,7 @@ export const renovation: CategoryKnowledge = {
   category: "renovation",
   label: "Tadilat",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Islak hacim tadilatı: fayans sökümü → tesisat → su yalıtımı → şap → seramik → derz → vitrifiye.",
     "Zemin: laminant (klik, şap düz olmalı), parke (masif/lamine), seramik; alt zemin düzgünlüğü belirleyici.",

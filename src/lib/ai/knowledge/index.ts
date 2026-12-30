@@ -4,9 +4,10 @@ import { electric } from "./electric";
 import { plumbing } from "./plumbing";
 import { whiteGoods } from "./white-goods";
 import { cleaning, furniture, locksmith, moving, painting, poolGarden, renovation } from "./home-services";
-import type { CategoryKnowledge, FaultEntry, RiskLevel } from "./types";
+import { sourceById, type RegisteredSource } from "./sources";
+import type { CategoryKnowledge, FaultEntry, KnowledgeReview, RiskLevel } from "./types";
 
-export type { CategoryKnowledge, FaultEntry, RiskLevel } from "./types";
+export type { CategoryKnowledge, FaultEntry, KnowledgeReview, ReviewStatus, RiskLevel } from "./types";
 
 /** Tüm kategoriler. Sıra: acil durum ağırlıklı alanlar önce (eşit puanda öncelik). */
 export const knowledgeBase: CategoryKnowledge[] = [plumbing, electric, whiteGoods, locksmith, cleaning, painting, furniture, moving, poolGarden, renovation];
@@ -19,6 +20,22 @@ export function knowledgeStats() {
 }
 
 export type RetrievedFault = { category: CategoryKnowledge["category"]; fault: FaultEntry; score: number };
+
+/** Kayıt için geçerli inceleme: kaydın kendi `review` alanı yoksa kategorinin incelemesi. */
+export const effectiveReview = (category: CategoryKnowledge, fault: FaultEntry): KnowledgeReview => fault.review ?? category.review;
+
+/**
+ * Kaydın kaynak zinciri: kayıt düzeyi `sourceIds` (kütük) + kategori düzeyi `sources` (başlık/URL/erişim tarihi).
+ * Raporlar ve admin görünümü için; kullanıcıya kaynak adı gösterilmez (bkz. ADR-001).
+ */
+export function faultProvenance(category: CategoryKnowledge, fault: FaultEntry) {
+  const registry = (fault.sourceIds ?? []).map(id => sourceById.get(id)).filter((s): s is RegisteredSource => Boolean(s));
+  return { review: effectiveReview(category, fault), registry, categorySources: category.sources, hasSource: registry.length + category.sources.length > 0 };
+}
+
+/** Production'da yalnızca "verified" kayıtlar geri getirilir; taslaklar geliştirme ve eval ortamında görünür. */
+export const isPublishable = (category: CategoryKnowledge, fault: FaultEntry, env = process.env.NODE_ENV) =>
+  env !== "production" || effectiveReview(category, fault).status === "verified";
 
 /**
  * Hafif geri getirme (retrieval): mesaj sadeleştirilir, her arıza kaydının desenleri ve belirti sözcükleri puanlanır.
@@ -35,6 +52,7 @@ export function retrieveKnowledge(text: string, categoryHint: AssistantCategory 
   const results: RetrievedFault[] = [];
   for (const category of knowledgeBase) {
     for (const fault of category.faults) {
+      if (!isPublishable(category, fault)) continue;
       let score = 0;
       for (const pattern of fault.patterns) if (pattern.test(folded)) score += 3;
       for (const symptom of fault.symptoms) {
@@ -71,6 +89,7 @@ export function knowledgePrompt(retrieved: RetrievedFault[], categoryHint: Assis
         ` Sorulacak: ${fault.questions.slice(0, 2).join(" ")}` +
         ` Güvenli kontrol: ${fault.safeChecks.slice(0, 3).join(" ")}` +
         ` Yalnızca usta: ${fault.proOnly.slice(0, 2).join("; ")}.` +
+        (fault.safeRouting ? ` Güvenli yönlendirme: ${fault.safeRouting}` : "") +
         ` Fiyatı etkileyen: ${fault.priceFactors.slice(0, 3).join("; ")}.` +
         (fault.sourceIds?.length ? ` Kaynak: ${fault.sourceIds.join(", ")}.` : ""),
     );
@@ -92,5 +111,6 @@ export function emergencyWarningFor(analysis: Pick<AssistantAnalysis, "urgency" 
   if (analysis.urgency !== "emergency") return null;
   if (analysis.emergencyMessage) return analysis.emergencyMessage;
   const fault = retrieved.find(r => r.fault.emergency)?.fault;
+  if (fault?.safeRouting) return fault.safeRouting;
   return fault ? fault.safeChecks.slice(0, 2).join(" ") : "Güvenliğin önce: tehlike varsa bölgeden uzaklaş ve 112'yi ara. Usta randevusu bundan sonra.";
 }
