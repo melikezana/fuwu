@@ -21,3 +21,6 @@ Geçişte: `fuwi_documents` (kütük, sürüm, lisans, review), `fuwi_chunks` (p
 ## Sonuçlar
 - RAG "model ağırlığını değiştirmez"; Fuwi için ince ayar gündemde değil (Faz 12: prompt + bilgi tabanı + yapılandırılmış çıktı + eval yeterli; ince ayar yalnızca eval kalıcı sorun gösterirse ve kurucu onayıyla).
 - Kaynak atfı bugün `sourceIds` ile sağlanır; kullanıcıya kaynak adı gösterilmez, admin ve eval raporlarında izlenir.
+
+## Durum kontrolü — 30 Aralık 2026
+Eşikler yeniden ölçüldü: onaylı (review=verified) **belge** sayısı 0 (bilgi tabanı yapılandırılmış kayıtlardan oluşur, PDF/metin külliyatı yok); master setinde `missing_knowledge` sınıfında kural katmanı 12/12 vakayı doğru "bilgi yok" diye işaretliyor (<%20 dayanaksız). Eşik aşılmadı → pgvector/RAG **yine ertelendi**. Qwen3-Embedding ile OpenAI text-embedding karşılaştırması da bu nedenle ve şu kısıtlarla yapılmadı: Vercel'de Qwen3 için çıkarım çalışma zamanı yok (ayrı GPU/CPU servisi gerekir), OpenAI tarafında kredi yok; karşılaştırma ancak bir TR belge külliyatı ve 50 sorguluk etiketli set hazır olduğunda anlamlı. Embedding modelleri karışmasın diye `fuwi_chunks.embedding_model` sütunu tasarımda zorunlu tutuldu (uygulanınca). Bugünkü ek: her kayıt için inceleme durumu/tarihi ve kaynak zinciri (`faultProvenance`), taslak kayıtların production'da geri getirilmemesi (`isPublishable`).

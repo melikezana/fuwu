@@ -4,6 +4,7 @@ export const electric: CategoryKnowledge = {
   category: "electric",
   label: "Elektrik",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Sigorta (otomatik sigorta / MCB): aşırı akımda devreyi keser; sık atması yük fazlalığı ya da kısa devre işaretidir.",
     "Kaçak akım rölesi (KAR, 30 mA): toprağa kaçak olduğunda tüm evi keser; test düğmesi aylık basılmalıdır.",
@@ -117,6 +118,7 @@ export const electric: CategoryKnowledge = {
       causes: ["Topraklama yok ya da kopuk", "Cihazda toprağa kaçak (rezistans, nem)", "Nötr-toprak karışması"],
       risk: "CRITICAL",
       emergency: true,
+      safeRouting: "Şalteri (ana sigortayı) indir, ıslak elle hiçbir cihaza dokunma; çarpılma olduysa 112'yi ara. Elektrik işi yalnızca yetkili elektrikçiye.",
       questions: ["Hangi cihaz ya da yüzey çarpıyor?", "Kaçak akım rölesi var mı, test düğmesinde düşüyor mu?"],
       safeChecks: ["O cihazın fişini çek ya da hattının sigortasını indir; ıslak zeminde çarpan yüzeye dokunma.", "Çarpan banyo/mutfak ise kaçak akım rölesi düşene kadar suyu elektrikli cihazlarla birlikte kullanma.", "Biri çarpıldıysa ve bilinci/nefesi kötüyse 112'yi ara."],
       proOnly: ["Topraklama ölçümü ve tesisi", "Kaçak yapan cihazın tespiti", "Kaçak akım rölesi montajı"],

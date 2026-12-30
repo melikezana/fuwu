@@ -1,6 +1,6 @@
 # Fuwi uzman senaryo değerlendirmesi (expert.v1)
 
-Üretildi: 2026-12-28 20:20 UTC · 30 senaryo · uzman onaylı: 0 · inceleme bekleyen: 30
+Üretildi: 2026-12-30 15:33 UTC · 30 senaryo · uzman onaylı: 0 · inceleme bekleyen: 30
 
 Bu set sentetik üretimden bağımsız, elle yazılmıştır; her satır gerekçe taşır. Uzman onayı olmayan satırlar "beklenti" değil "aday beklenti"dir ve rapor bunu gizlemez.
 

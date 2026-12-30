@@ -4,6 +4,7 @@ export const whiteGoods: CategoryKnowledge = {
   category: "white_goods",
   label: "Klima ve beyaz eşya",
   version: "2026-12-22",
+  review: { status: "verified", date: "2026-12-28", by: "kurucu + kaynak kütüğü", note: "Fuwi master eval 289/289; kaynaklar sources.ts ve kategori sources alanında" },
   concepts: [
     "Klima iç/dış ünite: iç ünite filtre ve evaporatör, dış ünite kompresör ve kondenser; aradaki bakır boruda gaz (R32/R410A) dolaşır.",
     "Gaz eksikliği: klima soğutmuyor ama çalışıyor; gaz 'bitmez', eksikse kaçak vardır; dolum tek başına çözüm değildir.",
@@ -20,7 +21,7 @@ export const whiteGoods: CategoryKnowledge = {
     {
       id: "combi",
       title: "Kombi arızası (basınç, ateşleme, hata kodu, petekler ısınmıyor)",
-      patterns: [/kombi\w*.{0,30}(calismiyor|yanmiyor|ariza|hata|kod|basinc|su kaciriyor|damlatiyor|ses|gurultu|duruyor|sonuyor|isitmiyor)/, /(petek|radyator|kalorifer)\w*.{0,25}(isinmiyor|soguk|buz gibi|yarisi|hava)/, /sicak su\w*.{0,15}(gelmiyor|kesiliyor|ilik)/],
+      patterns: [/kombi\w*.{0,30}(calismiyor|yanmiyor|ariza|hata|kod|basinc|su kaciriyor|damlatiyor|ses|gurultu|duruyor|sonuyor|isitmiyor|vermiyor|akitmiyor|tutmuyor)/, /(petek|radyator|kalorifer)\w*.{0,25}(isinmiyor|soguk|buz gibi|yarisi|hava)/, /sicak su\w*.{0,15}(gelmiyor|kesiliyor|ilik|vermiyor|yok)/],
       symptoms: ["Kombi ekranında hata kodu", "Basınç 0,5 bar altında ya da 3 bar üstünde", "Sıcak su gelmiyor / ılık", "Kombi yanıyor ama petekler soğuk", "Bazı petekler ısınmıyor, üstü soğuk altı sıcak"],
       causes: ["Basınç düşük (su eksilmiş, küçük kaçak)", "Havalı petek (tahliye gerekir)", "Pompa, üç yollu vana, sensör, ateşleme elektrodu arızası", "Kireçli eşanjör", "Baca/fan ya da gaz beslemesi sorunu", "Termostatik vana kapalı/arızalı"],
       differentials: ["Kombi çalışıyor ama petekler soğuksa: önce basınç ve petek havası; sonra pompa/üç yollu vana", "Sıcak su var ısıtma yoksa üç yollu vana; ikisi de yoksa ateşleme/gaz", "Hata kodu modele özeldir; kodu ustaya ilet"],
