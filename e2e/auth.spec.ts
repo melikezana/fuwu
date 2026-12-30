@@ -23,8 +23,11 @@ test.describe("auth flow", () => {
     await page.getByTestId("login-email-code-input").fill(code);
     await page.getByTestId("login-email-code-submit").click();
     // Kod doğrulanınca tam sayfa geçişi (hesap tamamlama ya da hedef); oturum çerezi bu geçişle sunucuya ulaşır.
-    await expect(page.locator("#login-auth-status")).not.toContainText(/hatalı|dolmuş|gönderilemedi/i);
-    await page.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 20_000 });
+    // Geçiş hızlı olursa durum satırı DOM'dan kalkar; bu yüzden önce geçiş beklenir, geçiş olmazsa hata metni raporlanır.
+    await page.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 20_000 }).catch(async (error: unknown) => {
+      await expect(page.locator("#login-auth-status")).not.toContainText(/hatalı|dolmuş|gönderilemedi/i);
+      throw error;
+    });
     await expectAuthenticated(page);
   });
 });
