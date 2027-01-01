@@ -141,3 +141,19 @@ Yapılanlar:
   cevap yine ustanın kendi kaydından kurulur. Enjeksiyon şüphesinde model çağrılmaz.
 - Usta sorusu artık bazı durumlarda model sağlayıcısına gidiyor. KVKK aydınlatma metninde yapay zekâ işleme
   kapsamının usta sorularını da içerdiği avukatla doğrulanmalı.
+
+## 7. Pazar taraması ve müşteri asistanı (1 Ocak 2027)
+
+Yalnızca arama sonucunda okunan açık kaynaklar. Rakamlar kaynağın kendi beyanıdır; FUWU verisi değildir.
+
+| Kaynak | Okunan | FUWU'daki karşılığı |
+|---|---|---|
+| Angi basın duyuruları (Mart ve Kasım 2026) | Ev sahibi işi kendi cümlesiyle anlatıyor, asistan bunu ustanın anlayacağı talebe çeviriyor; asistanı kullananlar yaklaşık üç kat fazla teklif istiyor | **BULUNDU**: Fuwi + ustaya iş özeti (`services/ai/order-assist.ts`) |
+| Thumbtack duyurusu (Nisan 2026) | Aramanın yerini sorunu teşhis eden asistan alıyor | **BULUNDU**: ana sayfadaki Fuwi |
+| Urban Company (Hindistan) | Ustalar için ekranı sesle değiştiren asistan | **YENİ**: "Fuwi'ye sor" kutusunda mikrofon (iki tarafta) |
+| Invoca ev hizmetleri raporu (Temmuz 2026) | Gelen aramaların %52'sine insan cevap veriyor | **BULUNDU** (kısmi): sekreter kartı "cevap bekleyen müşteri" notu, sohbette hazır yanıtlar |
+| Armut (Ekim 2026) | 14 ülke, 50 milyon talep; model teklif toplama | Fark: FUWU'da fiyat baştan belli, teklif beklenmez |
+
+**YENİ: müşterinin "Fuwi'ye sor" kutusu** (`src/lib/fuwi/customer-assistant.ts`, `/api/customer/assistant`).
+Araçlar: `when`, `status`, `price`, `change`, `problem`, `find`. Kural tabanlı, model yok, yazma yok.
+İptal ve saat değişikliği yapılmaz; sipariş ekranına yönlendirilir. Gerçek siparişle canlıda denenmedi (canlıda sipariş yok).
