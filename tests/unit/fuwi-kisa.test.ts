@@ -56,3 +56,12 @@ describe("Fuwi kısa konuşur", () => {
     }
   });
 });
+
+describe("başlıkta yalnızca sorunun adı", () => {
+  it("noktalı virgül, iki nokta ve parantez sonrası atılır", () => {
+    const issue = (likelyIssue: string) => conciseAnalysis({ ...base, likelyIssue }).likelyIssue;
+    expect(issue("Tesisat arızası; belirtiler bilinmiyor")).toBe("Tesisat arızası");
+    expect(issue("Sigorta atması (olası kaçak)")).toBe("Sigorta atması");
+    expect(issue("Musluk damlatması")).toBe("Musluk damlatması");
+  });
+});
