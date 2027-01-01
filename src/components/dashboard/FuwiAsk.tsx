@@ -1,14 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { ArrowRight, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Mic, Send, Square } from "lucide-react";
 import { commerceError } from "@/lib/commerce/display";
 import { useHydrated } from "@/lib/useHydrated";
 import { ASSISTANT_MAX_CHARS, assistantExamples, type AssistantAnswer } from "@/lib/providers/assistant";
 import { dayLabel } from "@/lib/providers/time-off";
+import { useSpeechDictation } from "@/lib/hooks/useSpeechDictation";
 
-/** Sekreter kartının altındaki soru kutusu: usta yazar, Fuwi kendi kayıtlarından cevaplar. Yalnızca okur. */
-export function FuwiAsk() {
+/**
+ * Sekreter kartının altındaki soru kutusu: usta ya da müşteri yazar ya da söyler, Fuwi kendi kayıtlarından cevaplar.
+ * İki asistan ayrıdır: uç ve örnekler çağıran karttan gelir. Mikrofon yalnızca dokununca açılır; ses saklanmaz.
+ */
+export function FuwiAsk({ endpoint = "/api/provider/assistant", examples = assistantExamples, placeholder = "Bugün kaç işim var?" }: { endpoint?: string; examples?: string[]; placeholder?: string }) {
   const ready = useHydrated();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,13 +21,16 @@ export function FuwiAsk() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const inFlight = useRef(false);
+  const askRef = useRef<(question: string) => void>(() => {});
+  // Söylenen cümle kutuda görünür ve bitince kendiliğinden sorulur.
+  const dictation = useSpeechDictation(spoken => askRef.current(spoken.slice(0, ASSISTANT_MAX_CHARS)), interim => setText(interim.slice(0, ASSISTANT_MAX_CHARS)));
 
   async function ask(question: string) {
     const value = question.trim();
     if (!ready || inFlight.current || value.length < 2) return;
     inFlight.current = true; setBusy(true); setError(""); setSaved(""); setAsked(value);
     try {
-      const response = await fetch("/api/provider/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: value }) });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.answer) { setAnswer(null); setError(typeof data?.message === "string" ? data.message : commerceError(typeof data?.error === "string" ? data.error : "")); }
       else { setAnswer(data.answer as AssistantAnswer); setText(""); }
@@ -33,6 +40,8 @@ export function FuwiAsk() {
       inFlight.current = false; setBusy(false);
     }
   }
+
+  useEffect(() => { askRef.current = question => void ask(question); });
 
   // Taslak yalnızca ustanın açık onayıyla kaydedilir; sunucu günleri yeniden doğrular. Çift dokunuş tek istek gönderir.
   async function confirm() {
@@ -56,17 +65,20 @@ export function FuwiAsk() {
       <form onSubmit={event => { event.preventDefault(); void ask(text); }}>
         <label className="commerce-field" htmlFor="fuwi-ask-input">Fuwi&apos;ye sor
           <span className="fuwi-ask-row">
-            <input id="fuwi-ask-input" value={text} onChange={event => setText(event.target.value)} maxLength={ASSISTANT_MAX_CHARS} placeholder="Bugün kaç işim var?" autoComplete="off" enterKeyHint="send" />
+            <input id="fuwi-ask-input" value={text} onChange={event => setText(event.target.value)} maxLength={ASSISTANT_MAX_CHARS} placeholder={dictation.listening ? "Dinliyorum…" : placeholder} autoComplete="off" enterKeyHint="send" />
+            {dictation.supported && <button className="commerce-secondary" type="button" disabled={!ready || busy || dictation.transcribing} aria-label={dictation.listening ? "Dinlemeyi durdur" : "Sesle sor"} onClick={() => (dictation.listening ? dictation.stop() : dictation.start())}>{dictation.listening ? <Square size={18} aria-hidden /> : <Mic size={18} aria-hidden />}</button>}
             <button className="commerce-button" type="submit" disabled={!ready || busy || text.trim().length < 2} aria-label="Soruyu gönder"><Send size={18} aria-hidden /></button>
           </span>
         </label>
       </form>
       <div className="fuwi-ask-examples">
-        {assistantExamples.map(example => <button className="commerce-secondary" type="button" key={example} disabled={!ready || busy} onClick={() => void ask(example)}>{example}</button>)}
+        {examples.map(example => <button className="commerce-secondary" type="button" key={example} disabled={!ready || busy} onClick={() => void ask(example)}>{example}</button>)}
       </div>
       <div aria-live="polite">
         {busy && <p className="commerce-help">Kayıtlarına bakıyorum…</p>}
         {error && <p className="commerce-error" role="alert">{error}</p>}
+        {dictation.error && <p className="commerce-error" role="alert">{dictation.error}</p>}
+        <span className="sr-only">{dictation.listening ? "Mikrofon açık, dinleniyor." : ""}</span>
         {saved && !busy && <p className="commerce-notice" role="status">{saved}</p>}
         {answer && !busy && (
           <div className="fuwi-ask-answer">
