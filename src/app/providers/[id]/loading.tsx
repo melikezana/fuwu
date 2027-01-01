@@ -13,7 +13,7 @@ export default function ProviderProfileLoading() {
     <div className="bg-[var(--background)]">
       <section className="border-b border-[var(--border)] bg-white">
         <Container className="py-6 sm:py-8">
-          <SkeletonBlock className="h-5 w-64" />
+          <SkeletonBlock className="h-5 w-64 max-w-full" />
         </Container>
       </section>
       <Container className="grid gap-6 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,370px)] lg:items-start lg:py-12">
@@ -21,8 +21,8 @@ export default function ProviderProfileLoading() {
           <section className="rounded-lg bg-white p-5 shadow-[var(--shadow-elevated)] ring-1 ring-[rgba(13,20,36,0.08)] sm:p-7">
             <div className="flex gap-5">
               <SkeletonBlock className="h-20 w-20 shrink-0" />
-              <div className="flex-1">
-                <SkeletonBlock className="h-5 w-48" />
+              <div className="min-w-0 flex-1">
+                <SkeletonBlock className="h-5 w-48 max-w-full" />
                 <SkeletonBlock className="mt-4 h-12 max-w-lg" />
                 <SkeletonBlock className="mt-4 h-16 max-w-2xl" />
               </div>
