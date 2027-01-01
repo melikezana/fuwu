@@ -66,3 +66,25 @@ describe("Fuwi: modele giden bilgi mesaja göre seçilir", () => {
     expect(full).toContain("[electric]");
   });
 });
+
+describe("özel nitelikli veri süzgeci: gündelik sözcükleri köken sanmaz", () => {
+  it("'lazım' ve 'kurdum' maskelenmez; kullanıcıya yanlış KVKK notu çıkmaz", async () => {
+    const { redactSpecialCategories } = await import("@/lib/ai/guardrails");
+    for (const text of [...FUWI_TEXT.tr.jobs.map(job => job.message), ...FUWI_TEXT.tr.quick.map(item => item.message), "usta lazım", "Acil tesisatçı lazım", "dolabı kurdum ama kapağı oturmuyor", "çamaşır makinesini yeni kurduk, su almıyor"]) {
+      const result = redactSpecialCategories(text);
+      expect(result.redacted, text).toBe(false);
+      expect(result.text, text).toBe(text);
+    }
+  });
+  it("açık köken beyanı yine maskelenir", async () => {
+    const { redactSpecialCategories } = await import("@/lib/ai/guardrails");
+    for (const text of ["ben Lazım, musluk damlatıyor", "biz Kürdüz, ev temizliği istiyoruz", "Laz kökenliyim", "ben Kürdüm"]) expect(redactSpecialCategories(text).redacted, text).toBe(true);
+  });
+  it("usta yok ve gizlilik notu metinleri kısa", () => {
+    for (const locale of ["tr", "en", "ar", "ru"] as const) {
+      expect(FUWI_TEXT[locale].noProvider("Ataşehir").length, locale).toBeLessThanOrEqual(60);
+      expect(FUWI_TEXT[locale].specialDataNote.length, locale).toBeLessThanOrEqual(90);
+      expect(FUWI_TEXT[locale].askUsText.length, locale).toBeLessThanOrEqual(50);
+    }
+  });
+});

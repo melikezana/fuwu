@@ -99,8 +99,9 @@ const specialCategoryPatterns: RegExp[] = [
   /\b(hamile|gebe|engelli|bedensel engel|gorme engelli|isitme engelli|tekerlekli sandalye|protez|psikolojik tedavi|psikiyatri|terapi goruyor)\w*/,
   // Din ve inanç (kişiyi niteleyen birinci tekil ya da "biz … ız").
   /\b(musluman|hristiyan|hiristiyan|yahudi|musevi|alevi|sunni|ateist|deist|hindu|budist)\w*\s*(im|yim|yiz|iz|uz|um|dir|degilim)\b|\b(ben|biz)\s+(musluman|hristiyan|yahudi|alevi|sunni|ateist)\w*/,
-  // Etnik köken (kişiyi niteleyen).
-  /\b(kurdum|kurduz|kurt(um|uz|uk)|ermeni(yim|yiz)|rumum|rumuz|arabim|arabiz|romanim|romaniz|cerkesim|cerkesiz|lazim\b(?! \w)|zazayim|suryaniyim|turkmenim|afganim|suriyeliyim|iranliyim)\b|\b(kurt|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|turkmen|afgan|suriyeli|iranli|afrikali)\s+(kokenli|asilli)\w*|\b(ben|biz|esim|ailem)\s+(kurt|kurd|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|suriyeli)\w*/,
+  // Etnik köken (kişiyi niteleyen). "lazım" (gerekli) ve "kurdum" (monte ettim) ev hizmeti dilinin en sık sözcükleridir;
+  // tek başlarına köken beyanı sayılmaz, yalnızca "ben/biz …" ya da "… kökenli" kalıbında maskelenir.
+  /\b(kurt(um|uz|uk)|ermeni(yim|yiz)|rumum|rumuz|arabim|arabiz|romanim|romaniz|cerkesim|cerkesiz|zazayim|suryaniyim|turkmenim|afganim|suriyeliyim|iranliyim)\b|\b(kurt|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|turkmen|afgan|suriyeli|iranli|afrikali)\s+(kokenli|asilli)\w*|\b(ben|biz|esim|ailem)\s+(kurt|kurd|ermeni|rum|arap|roman|cerkes|laz|zaza|suryani|suriyeli)\w*/,
   // Cinsel yönelim, siyasi görüş, sendika, mahkûmiyet.
   /\b(escinsel|gey|lezbiyen|biseksuel|trans birey|transim|lgbt)\w*/,
   /\b(akp|chp|mhp|dem parti|hdp|iyi parti|zafer partisi|saadet)\w*\s*(li|liyim|uyesi|secmeni|oy ver)\w*|\b(parti uyesi|sendika uyesi|sendikali|sabika|mahkum oldu|hapis yatti|cezaevi)\w*/,

@@ -30,7 +30,8 @@ export function conciseAnalysis<T extends AssistantAnalysis>(analysis: T): T {
   return {
     ...analysis,
     summary: shorten(analysis.summary ?? "", CONCISE.summary),
-    likelyIssue: shorten(analysis.likelyIssue ?? "", CONCISE.issue).replace(/\.$/, ""),
+    // Başlıkta yalnızca sorunun adı kalır: "Tesisat arızası; belirtiler bilinmiyor" → "Tesisat arızası".
+    likelyIssue: shorten((analysis.likelyIssue ?? "").split(/[;:(]/)[0], CONCISE.issue).replace(/\.$/, ""),
     // Usta gerekiyorsa adım listesi gösterilmez: kullanıcı okuyup uğraşmasın, ustayı seçsin.
     safeFirstSteps: analysis.professionalNeeded && analysis.urgency !== "emergency" ? [] : list(analysis.safeFirstSteps, CONCISE.steps, CONCISE.step),
     avoidDoing: list(analysis.avoidDoing, CONCISE.avoid, CONCISE.step),
