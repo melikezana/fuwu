@@ -444,6 +444,7 @@ export function playbookAnalysis(playbook: HomePlaybook): AssistantAnalysis {
  * kaçınılacaklar artık mesaja özel olarak bilgi tabanından (src/lib/ai/knowledge) kullanıcı turunda verilir; böylece
  * her istekte ~12 bin karakter yerine ~4 bin karakter sabit metin gider.
  */
-export function playbookPrompt() {
-  return homePlaybooks.map(playbook => `- ${playbook.issue} [${playbook.category}]: ${playbook.summary}`).join("\n");
+export function playbookPrompt(category?: string) {
+  const list = category ? homePlaybooks.filter(playbook => playbook.category === category) : homePlaybooks;
+  return list.map(playbook => `- ${playbook.issue} [${playbook.category}]: ${playbook.summary}`).join("\n");
 }

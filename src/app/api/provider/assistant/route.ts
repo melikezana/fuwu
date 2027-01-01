@@ -6,6 +6,8 @@ import { serviceActiveStatuses } from "@/lib/commerce/order-state";
 import { getServerAuthContext } from "@/services/auth/server";
 import { ASSISTANT_MAX_CHARS, answerProviderQuestion, detectProviderQuestion, monthStartIstanbul, type AssistantData } from "@/lib/providers/assistant";
 import type { SecretaryThread } from "@/lib/providers/secretary";
+import { routeProviderQuestion } from "@/services/ai/provider-router";
+import { detectPromptInjection } from "@/lib/ai/guardrails";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,7 @@ const orderColumns = "id,service_name,district_name,starts_at,ends_at,status";
  * İzin günü gibi değişiklikler burada yalnızca taslak olarak döner; kayıt ayrı onay ucundadır (./confirm).
  * Usta kimliği istemciden alınmaz; oturumdaki kullanıcının kendi usta profili kullanılır ve sorgular
  * kullanıcının kendi oturumuyla (RLS) yapılır. Soru metni saklanmaz ve günlüklere yazılmaz.
+ * Kuralların anlamadığı cümle, iletişim ve özel nitelikli veri maskelendikten sonra modele yalnızca araç seçimi için gider.
  */
 async function handlePOST(request: NextRequest) {
   const { user, supabase } = await getServerAuthContext();
@@ -30,7 +33,13 @@ async function handlePOST(request: NextRequest) {
   if (!provider) return NextResponse.json({ error: "provider_not_found" }, { status: 404 });
 
   const now = new Date().getTime();
-  const question = detectProviderQuestion(text, now);
+  // Önce kurallar (anında, ücretsiz). Anlaşılmayan cümle için yapay zekâ yalnızca izinli araç seçer; cevap yine kayıttan kurulur.
+  let question = detectProviderQuestion(text, now);
+  let via: "rules" | "ai" = "rules";
+  if (question.tool === "unknown" && !detectPromptInjection(text)) {
+    question = await routeProviderQuestion(text, now);
+    if (question.tool !== "unknown") via = "ai";
+  }
   const data: AssistantData = { now };
   const orders = () => supabase.from("commerce_orders");
   if (question.tool === "schedule" || question.tool === "overdue" || question.tool === "free_hours" || question.tool === "time_off") {
@@ -59,7 +68,7 @@ async function handlePOST(request: NextRequest) {
     if (result.error) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
     data.threads = (Array.isArray(result.data) ? result.data : []).filter((row: { side?: string }) => row.side === "provider") as SecretaryThread[];
   }
-  return NextResponse.json({ tool: question.tool, answer: answerProviderQuestion(question, data) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ tool: question.tool, via, answer: answerProviderQuestion(question, data) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export const POST = withCommerceApi(handlePOST);

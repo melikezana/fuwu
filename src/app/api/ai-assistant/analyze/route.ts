@@ -872,8 +872,9 @@ async function persistAssistantExchange(
 }
 
 /** Fuwi'nin talimatı: güvenlik kuralları + FUWU bilgi tabanı ve uzman notları + yanıt dili. */
-function fuwiInstructions(locale: FuwiLocale, ctx: KnowledgeContext) {
-  return fuwuAssistantSystemPrompt + fuwuKnowledgePrompt(undefined, ctx) + localeInstruction(locale);
+function fuwiInstructions(locale: FuwiLocale, ctx: KnowledgeContext, message: string) {
+  // Sabit sistem talimatı başta kalır (sağlayıcı önbelleği için); mesaja özel kısa bilgi sona eklenir.
+  return fuwuAssistantSystemPrompt + fuwuKnowledgePrompt(undefined, ctx, message) + localeInstruction(locale);
 }
 
 const assistantSchemaName = "fuwu_ai_assistant_analysis";
@@ -910,7 +911,7 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
         const effort = openAiReasoningEffort(config.model);
         const openAiResult = await callOpenAi({
           input,
-          instructions: fuwiInstructions(parsedRequest.locale, knowledge),
+          instructions: fuwiInstructions(parsedRequest.locale, knowledge, parsedRequest.message),
           max_output_tokens: openAiOutputBudget(config.model, 1200),
           model: config.model,
           ...(effort ? { reasoning: { effort } } : {}),
@@ -934,8 +935,8 @@ async function analyzeWithConfiguredModels(parsedRequest: ParsedAssistantRequest
         {
           feature: "fuwi",
           imageDataUrl: parsedRequest.imageDataUrl,
-          instructions: fuwiInstructions(parsedRequest.locale, knowledge),
-          maxOutputTokens: 1200,
+          instructions: fuwiInstructions(parsedRequest.locale, knowledge, parsedRequest.message),
+          maxOutputTokens: 600,
           schema: assistantAnalysisJsonSchema as unknown as Record<string, unknown>,
           schemaDescription: assistantSchemaDescription,
           schemaName: assistantSchemaName,

@@ -77,6 +77,7 @@ type Turn =
   | { id: number; kind: "ask-district"; purpose: "usta" }
   | { id: number; kind: "ask-location" }
   | { id: number; kind: "ask-category" }
+  | { id: number; kind: "ask-job" }
   | { id: number; kind: "usta-login"; href: string }
   | { id: number; kind: "usta-consent" }
   | { id: number; kind: "usta-docs"; state: Signed }
@@ -456,6 +457,8 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
     if (detectAssistantIntent(text)?.action.type === "provider_application") { void startUsta(); return; }
     // "Ödeme nasıl?", "kapı kodu ne?" gibi sorular için ilçe sorulmaz; cevap doğrudan gelir.
     if (locale === "tr" && !withPhoto && isPlatformQuestion(text)) { void ask(text, districtName ?? ""); return; }
+    // "Usta bul" gibi işi söylemeyen istek: önce ilçe sorulmaz, iş dokunmalık seçeneklerle sorulur (iki dokunuşta usta).
+    if (!withPhoto && detectAssistantIntent(text)?.action.type === "find_provider") { push({ kind: "text", text: t.jobAsk }, { kind: "ask-job" }); return; }
     if (!districtName) {
       setPending(text);
       push({ kind: "text", text: t.loc.ask }, { kind: "ask-location" });
@@ -565,7 +568,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
       }
       return [];
     }).filter(Boolean);
-    const listenAfter = (last.kind === "text" && !last.link) || last.kind === "ask-location" || last.kind === "result" || last.kind === "order" || last.kind === "ask-district" || last.kind === "ask-category";
+    const listenAfter = (last.kind === "text" && !last.link) || last.kind === "ask-location" || last.kind === "result" || last.kind === "order" || last.kind === "ask-district" || last.kind === "ask-category" || last.kind === "ask-job";
     // Yeni bir cevap gelirse önceki planın "sonra dinle" adımı iptal olur.
     const plan = ++speechPlan.current;
     void speakRef.current(lines.join(" ")).then(() => {
@@ -668,7 +671,7 @@ export function FuwiEntry({ districts, categories }: { districts: Option[]; cate
           <TurnView key={turn.id} turn={turn} districts={districts} categories={categories} busy={busy} t={t} locale={locale}
             expanded={expanded === turn.id} onToggleMore={() => setExpanded(current => (current === turn.id ? null : turn.id))} onSort={key => setTurns(current => current.map(item => (item.id === turn.id && item.kind === "result" ? { ...item, sort: key } : item)))}
             locating={locating} locError={locError} onLocate={() => void shareLocation()} onPickDistrict={chooseDistrict}
-            onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onConsent={() => void submitApplication()}
+            onDistrict={chooseUstaDistrict} onCategory={chooseCategory} onJob={send} onConsent={() => void submitApplication()}
             onDocsSent={async () => { drop("usta-docs"); say(t.usta.docsSent); const state = await getUstaState(); if (state.signedIn) faceStep(state); }}
             onBook={startOrder} order={order} onOrderChange={patch => setOrder(current => current && { ...current, ...patch })} onOrderGo={finishOrder} onOrderLocate={() => void fillAddressFromLocation()} payOptions={payOptions} />
         ))}
@@ -746,10 +749,10 @@ function LocationPicker({ t, districts, locating, error, onLocate, onPick }: {
   );
 }
 
-function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, onSort, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate , payOptions}: {
+function TurnView({ turn, districts, categories, busy, t, locale, expanded, onToggleMore, onSort, locating, locError, onLocate, onPickDistrict, onDistrict, onCategory, onJob, onConsent, onDocsSent, onBook, order, onOrderChange, onOrderGo, onOrderLocate , payOptions}: {
   turn: Turn; districts: Option[]; categories: Option[]; busy: boolean; t: FuwiText; locale: FuwiLocale;
   expanded: boolean; onToggleMore: () => void; onSort: (key: SortKey) => void; locating: boolean; locError: LocateError | null; onLocate: () => void; onPickDistrict: (option: Option) => void;
-  onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onConsent: () => void; onDocsSent: () => void;
+  onDistrict: (option: Option) => void; onCategory: (option: Option) => void; onJob: (message: string) => void; onConsent: () => void; onDocsSent: () => void;
   onBook: (match: Match) => void; order: OrderForm | null; onOrderChange: (patch: Partial<Omit<OrderForm, "match">>) => void; onOrderGo: () => void; onOrderLocate: () => void; payOptions: PayOptions;
 }) {
   const [filter, setFilter] = useState("");
@@ -780,6 +783,8 @@ function TurnView({ turn, districts, categories, busy, t, locale, expanded, onTo
       // Meslek listesi okunamazsa başvuru formu doğrudan açılır (form kendi listesini yeniden yükler).
       if (!categories.length) return <Link className="fuwi-primary" href="/provider-application">{t.usta.form}</Link>;
       return <div className="fuwi-options">{categories.map(option => <button type="button" key={option.id} onClick={() => onCategory(option)}>{option.name}</button>)}</div>;
+    case "ask-job":
+      return <div className="fuwi-options">{t.jobs.map(item => <button type="button" key={item.label} disabled={busy} onClick={() => onJob(item.message)}>{item.label}</button>)}</div>;
     case "ask-district": {
       const needle = fold(filter.trim());
       const list = needle ? districts.filter(option => fold(option.name).includes(needle)) : districts.slice(0, 8);
