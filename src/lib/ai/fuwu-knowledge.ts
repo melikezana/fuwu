@@ -234,12 +234,42 @@ const categoryGuide = [
   "renovation: fayans, seramik, parke, mutfak/banyo yenileme, tadilat",
 ].join("\n");
 
+/** Her istekte giden çekirdek bilgi: en sık sorulan dört kural, tek satırda. */
+const fuwuCore = (pay: ReturnType<typeof paymentCopy>) =>
+  `Hizmet sabit fiyatlıdır, teklif ve pazarlık yoktur. ${pay.journey} İş başlayana kadar iptal ücretsizdir. Ek iş ancak müşteri onaylarsa ücrete eklenir. Sorun olursa destek ekibine yazılır.`;
+
+/** Modele gidecek en fazla bu kadar FUWU kuralı seçilir (mesajla eşleşenler). */
+export const KNOWLEDGE_MAX_FACTS = 3;
+
 /**
- * Sistem talimatına eklenen bilgi bölümü. Sabit metindir (önbelleğe alınır); yalnızca ödeme durumu değişince değişir.
+ * Sistem talimatına eklenen bilgi bölümü.
+ *
+ * Mesaj verilirse yalnızca o mesajla ilgili bölüm gider: eşleşen en fazla üç FUWU kuralı ve mesajın kategorisine ait
+ * uzman notları. Canlı ölçüm (Aralık 2026): her istekte ~6.400 girdi jetonu gidiyordu, ortalama yanıt 5,2 sn idi ve
+ * dakikalık jeton sınırı beş istekte doluyordu; bu bölümün tamamı (13 bin karakter) her mesaja ekleniyordu.
+ * Mesaj verilmezse tam metin döner (belge ve testler için).
  */
-export function fuwuKnowledgePrompt(card = onlineCardLive(), ctx: KnowledgeContext = defaultContext()) {
+export function fuwuKnowledgePrompt(card = onlineCardLive(), ctx: KnowledgeContext = defaultContext(), message?: string) {
   const pay = paymentCopy(card);
-  const facts = fuwuFacts.map(fact => `- ${fact.topic}: ${fact.answer(pay, ctx)}`).join("\n");
+  const line = (fact: Fact) => `- ${fact.topic}: ${fact.answer(pay, ctx)}`;
+  if (message !== undefined) {
+    const folded = foldText(message);
+    const matched = fuwuFacts.filter(fact => fact.patterns.some(pattern => pattern.test(folded))).slice(0, KNOWLEDGE_MAX_FACTS);
+    const category = detectCategory(message);
+    const notes = category !== "unknown" ? playbookPrompt(category) : "";
+    return `
+
+FUWU: İstanbul'da evin her işi sabit fiyatla, ustanın gerçek takviminden, güvenle. Sen bu deneyimin sesisin: hızlı, net, kısa.
+${fuwuCore(pay)}
+${matched.length ? `\nİLGİLİ FUWU KURALLARI (yalnızca bunlara dayan):\n${matched.map(line).join("\n")}\n` : ""}
+Burada olmayan bir FUWU kuralı, fiyat, süre ya da kampanya uydurma; bilmiyorsan destek ekibine yazmasını öner.
+FUWU'nun işleyişiyle ilgili soruda: category "unknown", professionalNeeded false, providerSearchRecommended false.
+
+KATEGORİ REHBERİ (category alanı için):
+${categoryGuide}
+${notes ? `\nUZMAN NOTLARI (dayanak bilgidir, kesin teşhis değildir):\n${notes}\n` : ""}`;
+  }
+  const facts = fuwuFacts.map(line).join("\n");
   return `
 
 FUWU'NUN VİZYONU: İstanbul'da evin her işi tek dokunuşla, güvenle çözülsün. Müşteri teklif toplamaz, pazarlık

@@ -119,3 +119,25 @@ Tarayıcıda gerçek usta hesabıyla ve telefonda görsel doğrulama **yapılmad
 5. **Sesli karşılama** (bölüm 3): numara, ses sağlayıcı ve KVKK aydınlatması gerekir. Hepsi kurucu kararı
    ve maliyet kalemi. Önce yazılı akış ölçülmeli.
 6. **Mobil** (bölüm 13): kartın Expo uygulamasındaki karşılığı (`mobil-uygulama` dalı).
+
+## 6. 1 Ocak 2027: iki ayrı asistan ve canlı ölçüme göre düzeltmeler
+
+Canlı `ai_usage` kaydı (son 30 gün, 13 çağrı): model çalışıyor (OpenAI), ama istek başına ortalama 6.400 girdi
+jetonu gidiyordu, ortalama yanıt 5,2 saniyeydi ve beş istekten sonra dakikalık jeton sınırı (429) doluyor,
+Fuwi kural tabanlı yedeğe düşüyordu. Neden: 13 bin karakterlik FUWU bilgi bölümü her mesaja ekleniyordu.
+
+| Asistan | Özellik adı | Model ne yapar | Sınır |
+|---|---|---|---|
+| Müşteri (Fuwi) | `fuwi` | Sorunu anlar, kategori ve aciliyet belirler | Yanıt sunucuda kısaltılır; usta ve fiyat katalogdan gelir |
+| Usta | `usta-asistan` | Yalnızca izinli araçlardan birini seçer | Cevap yazmaz, veri görmez; tarih cümleden sunucuda okunur; yazma aracı yok |
+
+Yapılanlar:
+
+- Modele giden bilgi mesaja göre seçiliyor: eşleşen en fazla üç FUWU kuralı ve yalnızca ilgili kategorinin uzman
+  notları. Talimat uzunluğu yaklaşık yarıya indi (birim testiyle sabitlendi). Gerçek jeton ve süre kazancı canlıda
+  `ai_usage` üzerinden ölçülmeli; bu çalışmada ölçülmedi.
+- Müşteri: "usta bul" artık önce ilçe sormuyor; altı dokunmalık iş seçeneği gösteriyor.
+- Usta: kurallar önce çalışır (anında, ücretsiz). Anlaşılmayan cümle maskelenip modele gider; model araç seçer,
+  cevap yine ustanın kendi kaydından kurulur. Enjeksiyon şüphesinde model çağrılmaz.
+- Usta sorusu artık bazı durumlarda model sağlayıcısına gidiyor. KVKK aydınlatma metninde yapay zekâ işleme
+  kapsamının usta sorularını da içerdiği avukatla doğrulanmalı.
